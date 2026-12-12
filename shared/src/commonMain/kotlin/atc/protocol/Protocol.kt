@@ -1,0 +1,60 @@
+package atc.protocol
+
+import kotlinx.serialization.SerialName
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.Json
+
+/** WebSocket protocol, /ws. Every frame is one JSON object; "type" is the discriminator. */
+val ProtocolJson = Json { classDiscriminator = "type"; ignoreUnknownKeys = true; encodeDefaults = true }
+
+// ---- server → client ----
+
+@Serializable sealed interface ServerMsg
+
+@Serializable data class RunwayDto(val id: String, val x: Double, val y: Double, val course: Double, val active: Boolean)
+@Serializable data class FixDto(val name: String, val x: Double, val y: Double, val entry: Boolean)
+@Serializable data class StarDto(val name: String, val runway: String, val legs: List<String>)
+
+/** Sent once on connect: airspace geometry in NM around the ARP, x east, y north. */
+@Serializable @SerialName("static")
+data class StaticMsg(val sectorNm: Double, val runways: List<RunwayDto>, val fixes: List<FixDto>, val stars: List<StarDto>) : ServerMsg
+
+@Serializable data class PlaneDto(
+    val cs: String, val spoken: String, val type: String, val heavy: Boolean,
+    val x: Double, val y: Double, val alt: Double, val hdg: Double, val ias: Double, val gs: Double, val vs: Double,
+    val phase: String, val label: String,
+    val cmdHdg: Double, val cmdAlt: Double, val cmdIas: Double,
+    val star: String, val origin: String, val rwy: String? = null, val emergency: String? = null,
+)
+
+/** Sent every tick and after every change. */
+@Serializable @SerialName("state")
+data class StateMsg(
+    val running: Boolean, val speed: Int,
+    val time: Double = 0.0, val score: Int = 0, val landed: Int = 0, val info: String = "",
+    val windFrom: Int = 0, val windKt: Int = 0,
+    val gameOver: String? = null,
+    val conflicts: List<List<String>> = emptyList(),
+    val runwayBusy: Map<String, Double> = emptyMap(),
+    val notes: List<String> = emptyList(),
+    val planes: List<PlaneDto> = emptyList(),
+) : ServerMsg
+
+/** A radio transmission or a system line. from: atc | pilot | emergency | alert | system. */
+@Serializable @SerialName("radio")
+data class RadioMsg(val t: Double, val from: String, val text: String, val cs: String? = null) : ServerMsg
+
+@Serializable @SerialName("error")
+data class ErrorMsg(val text: String) : ServerMsg
+
+// ---- client → server ----
+
+@Serializable sealed interface ClientMsg
+
+/** action: start | stop | speed (value 1, 2 or 4). */
+@Serializable @SerialName("control")
+data class ControlMsg(val action: String, val value: Int? = null) : ClientMsg
+
+/** A controller transmission. Without callsign the text must begin with one ("MAS123 H270", "Malaysian one two tree, …"). */
+@Serializable @SerialName("cmd")
+data class CommandMsg(val text: String, val callsign: String? = null) : ClientMsg

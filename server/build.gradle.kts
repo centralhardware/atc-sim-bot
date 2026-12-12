@@ -1,0 +1,44 @@
+plugins {
+    kotlin("jvm")
+    kotlin("plugin.serialization")
+    id("com.google.cloud.tools.jib")
+}
+
+val ktorVersion: String by rootProject.extra
+
+
+dependencies {
+    implementation(project(":shared"))
+    implementation("io.ktor:ktor-server-netty:$ktorVersion")
+    implementation("io.ktor:ktor-server-websockets:$ktorVersion")
+    implementation("io.ktor:ktor-server-sessions:$ktorVersion")
+    implementation("org.jetbrains.kotlinx:kotlinx-serialization-json:1.10.0")
+    implementation("io.github.nsk90:kstatemachine:0.40.0")
+    implementation("org.slf4j:slf4j-simple:2.0.17")
+    testImplementation(kotlin("test"))
+    testImplementation("io.ktor:ktor-server-test-host:$ktorVersion")
+}
+
+tasks.test {
+    useJUnitPlatform()
+    testLogging { events("passed", "skipped", "failed") }
+}
+
+jib {
+    from { image = "eclipse-temurin:25-jre" }
+    to {
+        val repo = System.getenv("GITHUB_REPOSITORY")?.lowercase() ?: "local/atc-sim-bot"
+        image = "ghcr.io/$repo:latest"
+        tags = setOf("sha-${System.getenv("GITHUB_SHA")?.take(7) ?: "dev"}")
+    }
+    container {
+        mainClass = "atc.MainKt"
+        ports = listOf("8080")
+        creationTime = "USE_CURRENT_TIMESTAMP"
+    }
+}
+
+// The Compose for Web bundle (wasmJs) is served from the jar under /static.
+tasks.named<ProcessResources>("processResources") {
+    from(project(":web").tasks.named("wasmJsBrowserDistribution")) { into("static"); exclude("**/*.map") }
+}

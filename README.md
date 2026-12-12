@@ -1,11 +1,19 @@
 # atc-sim-bot
 
-A Telegram bot that simulates approach control at Kuala Lumpur (KUL / WMKK). It is fully deterministic: no LLM anywhere. Physics, pilot readbacks and scoring are all code and templates. Built in Kotlin with [ktgbotapi](https://github.com/InsanusMokrassar/ktgbotapi). Each plane is a [KStateMachine](https://github.com/KStateMachine/kstatemachine) state machine (`Fsm.kt`); the physics only reads its phase.
+A web-based approach-control simulator for Kuala Lumpur (KUL / WMKK). It is deterministic: physics, pilot behaviour and phraseology are code and data. Command input can additionally go through a small local ONNX classifier (`Nlu.kt`); that is not an LLM.
 
-- `/start` opens a `📡 Scope` forum topic with one radar table that the bot keeps editing. Every arrival gets its own `✈️ CALLSIGN · TYPE` topic.
-- Commands in a plane's topic: `H270`, `L270`/`R270`, `A50`, `FL120`, `S210`, `DCT VKL`, `ILS 32L`/`ILS 32R`, `GA`, `HO`. Put several on one line, or use the inline buttons.
-- `/speed 1|2|4`, `/stop`, `/help`.
+Modules:
+- `shared`: the WebSocket protocol DTOs (Kotlin Multiplatform, JVM + wasmJs).
+- `server`: Ktor/Netty. It holds the sim core, a [KStateMachine](https://github.com/KStateMachine/kstatemachine) state machine per plane (`Fsm.kt`), ICAO phraseology and the phrase parser (`Phrase.kt`). It serves the web bundle and `/ws`.
+- `web`: Compose Multiplatform for Web (Kotlin/Wasm). Radar scope, flight strips, radio log, command input and sim controls.
 
-Airspace data lives in `src/main/resources/airspace.json`. Runway thresholds come from OurAirports. The STAR fix names are real, but the positions marked `approximate: true` are placeholders, not AIP coordinates. Not for real navigation.
+## Protocol (`/ws`, JSON text frames, `type` discriminator)
+- Server → client: `static` (geometry, once), `state` (every tick), `radio` (transmissions and alerts; `from` is atc, pilot, emergency, alert or system), `error`.
+- Client → server: `control` (`action`: start, stop or speed with `value` 1/2/4), `cmd` (`text`, optional `callsign`).
 
-Env: `TELEGRAM_BOT_TOKEN` (required), `ALLOWED_CHAT_ID` (defaults to the owner).
+Commands use the short grammar `H270 L270 R270 A50 FL120 S210 DCT VKL ILS 32L GA HO RS` or full phrases ("Malaysian one two tree, turn left heading two seven zero").
+
+## Running
+Env: `ATC_PASSWORD` (login), `PORT` (default 8080). There is one sim session per server.
+
+Airspace data lives in `server/src/main/resources/airspace.json`. Runway thresholds come from OurAirports. The STAR fix names are real, but positions marked `approximate` and the STAR leg designs are simplified. Not for real navigation.

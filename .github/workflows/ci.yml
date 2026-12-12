@@ -27,7 +27,7 @@ jobs:
         env:
           JIB_USER: ${{ github.actor }}
           JIB_PASS: ${{ secrets.GITHUB_TOKEN }}
-        run: ./gradlew --no-daemon jib -Djib.to.auth.username="$JIB_USER" -Djib.to.auth.password="$JIB_PASS"
+        run: ./gradlew --no-daemon :server:jib -Djib.to.auth.username="$JIB_USER" -Djib.to.auth.password="$JIB_PASS"
       - name: Trigger Coolify deploy
         if: github.event_name == 'push'
         env:

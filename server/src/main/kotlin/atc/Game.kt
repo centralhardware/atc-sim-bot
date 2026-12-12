@@ -1,0 +1,182 @@
+package atc
+
+import kotlinx.coroutines.*
+import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.SharedFlow
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import atc.protocol.*
+import kotlin.math.roundToInt
+import kotlin.random.Random
+
+/**
+ * The one sim session of this server. Owns the tick loop and turns sim events into radio transmissions.
+ * Everything leaves as JSON text frames on [out]; see the protocol in README.
+ */
+class Game(
+    private val air: Airspace,
+    private val scope: CoroutineScope,
+    private val tickMs: Long = 1000,
+    private val rnd: () -> Random = { Random.Default },
+    private val configure: Sim.() -> Unit = {},
+) {
+    private val lock = Mutex()
+    private val _out = MutableSharedFlow<String>(extraBufferCapacity = 1024)
+    val out: SharedFlow<String> = _out
+
+    var sim: Sim? = null; private set
+    var speed = 1; private set
+    private var job: Job? = null
+    private var info = "Alpha"
+    private val radio = ArrayDeque<RadioMsg>()
+
+    // ---- protocol: server → client ----
+
+    private fun encode(m: ServerMsg) = ProtocolJson.encodeToString(ServerMsg.serializer(), m)
+
+    fun staticMsg() = StaticMsg(
+        sectorNm = SECTOR_NM,
+        runways = air.runways.map { RunwayDto(it.id, it.thr.x, it.thr.y, it.course, it.active) },
+        fixes = air.fixes.map { FixDto(it.name, it.pos.x, it.pos.y, it.entry) },
+        stars = air.stars.map { s -> StarDto(s.name, s.runway, s.legs.map { it.fix.name }) },
+    )
+
+    fun stateMsg(): StateMsg {
+        val s = sim ?: return StateMsg(running = false, speed = speed)
+        return StateMsg(
+            running = job?.isActive == true, speed = speed,
+            time = s.simTime, score = s.score, landed = s.landed, info = info,
+            windFrom = s.windFrom.roundToInt(), windKt = s.windKt.roundToInt(),
+            gameOver = s.gameOver,
+            conflicts = s.conflicts.map { listOf(it.first, it.second) },
+            runwayBusy = s.runwayBusyUntil.filter { it.value > s.simTime }.mapValues { it.value - s.simTime },
+            notes = s.log.toList(),
+            planes = s.active().map { p ->
+                PlaneDto(
+                    cs = p.callsign, spoken = Phrase.callsign(p), type = p.type.code, heavy = p.type.heavy,
+                    x = p.pos.x, y = p.pos.y, alt = p.alt, hdg = p.hdg, ias = p.ias, gs = p.vel.len() * 3600, vs = p.vs,
+                    phase = p.phase.name, label = s.stateLabel(p),
+                    cmdHdg = p.cmdHdg, cmdAlt = p.cmdAlt, cmdIas = p.cmdIas,
+                    star = p.fsm.star.name, origin = p.origin, rwy = p.fsm.rwy?.id, emergency = p.emergency?.label,
+                )
+            },
+        )
+    }
+
+    private fun pushState() { _out.tryEmit(encode(stateMsg())) }
+
+    private fun emit(cs: String?, from: String, text: String) {
+        val m = RadioMsg(sim?.simTime ?: 0.0, from, text, cs)
+        radio.addLast(m); while (radio.size > 500) radio.removeFirst()
+        _out.tryEmit(encode(m))
+    }
+
+    /** Sent to a client when it connects: geometry, state, and the recent radio log. */
+    suspend fun hello(): List<String> = lock.withLock { listOf(encode(staticMsg()), encode(stateMsg())) + radio.map(::encode) }
+
+    // ---- protocol: client → server ----
+
+    suspend fun handle(frame: String) {
+        val msg = runCatching { ProtocolJson.decodeFromString(ClientMsg.serializer(), frame) }.getOrNull()
+            ?: return error("bad message")
+        when (msg) {
+            is ControlMsg -> when (msg.action) {
+                "start" -> start()
+                "stop" -> stop()
+                "speed" -> setSpeed(msg.value ?: 1)
+                else -> error("unknown control ${msg.action}")
+            }
+            is CommandMsg -> command(msg.callsign, msg.text)
+        }
+    }
+
+    private fun error(text: String) { _out.tryEmit(encode(ErrorMsg(text))) }
+
+    suspend fun start() = lock.withLock {
+        if (job?.isActive == true) return@withLock
+        val s = Sim(air, rnd()).apply(configure)
+        sim = s
+        radio.clear()
+        info = listOf("Alpha", "Bravo", "Charlie", "Delta").random(s.rnd)
+        emit(null, "system", "Kuala Lumpur Approach open. Runways 32L and 32R, information $info.")
+        job = scope.launch { loop(s) }
+        pushState()
+    }
+
+    suspend fun stop() = lock.withLock { end(null) }
+
+    /** Must hold the lock. */
+    private fun end(reason: String?) {
+        val s = sim ?: return
+        emit(null, "system", (reason?.let { "$it. GAME OVER. " } ?: "") + "Approach closed. Final score ${s.score}, ${s.landed} landed.")
+        val j = job
+        job = null
+        pushState()
+        j?.cancel()
+    }
+
+    suspend fun setSpeed(v: Int) = lock.withLock {
+        if (v !in setOf(1, 2, 4)) return@withLock error("speed must be 1, 2 or 4")
+        speed = v
+        pushState()
+    }
+
+    private suspend fun loop(s: Sim) {
+        while (currentCoroutineContext().isActive) {
+            delay(tickMs)
+            lock.withLock {
+                if (sim !== s || job == null) return
+                for (e in s.tick(speed.toDouble())) onEvent(s, e)
+                pushState()
+                s.gameOver?.let { end(it) }
+            }
+        }
+    }
+
+    /** A controller transmission. [callsign] may be null: then the text must start with one. */
+    suspend fun command(callsign: String?, text: String) = lock.withLock {
+        val s = sim ?: return@withLock error("no session, press Start")
+        val split = splitCallsign(text, air)
+        val cs = callsign ?: split?.first ?: text.substringBefore(' ')
+        val p = s.find(cs) ?: return@withLock error("unknown callsign $cs")
+        val line = when {
+            callsign == null && split != null -> split.second
+            callsign == null -> text.substringAfter(' ', "")
+            split != null && split.first.equals(p.callsign, true) -> split.second
+            else -> text
+        }
+        emit(p.callsign, "atc", "${Phrase.callsign(p)}, ${line.trim()}")
+        val cmds = parseLine(line, air)
+        if (cmds == null) { emit(p.callsign, "pilot", "Say again, ${Phrase.callsign(p)}"); return@withLock }
+        val (reply, _) = s.apply(p, cmds)
+        emit(p.callsign, "pilot", reply)
+        pushState()
+    }
+
+    private fun onEvent(s: Sim, e: Event) {
+        val p = e.plane
+        val cs = Phrase.callsign(p)
+        when (e) {
+            is Event.Spawned -> emit(p.callsign, "pilot", s.initialCall(p, info))
+            is Event.PilotCall -> emit(p.callsign, if (p.emergency != null && e.text.startsWith(p.emergency!!.call)) "emergency" else "pilot", e.text)
+            is Event.SepLoss -> emit(null, "alert", "Separation lost: ${p.callsign} / ${e.other.callsign} (−5)")
+            is Event.Wake -> emit(p.callsign, "alert", "Wake spacing %.1f NM behind ${e.leader.callsign}, %.0f required (−3)".format(e.gapNm, e.requiredNm))
+            is Event.Collision -> emit(null, "alert", "MID-AIR COLLISION ${p.callsign} / ${e.other.callsign}")
+            is Event.Changed -> when (e.to) {
+                Phase.ESTABLISHED -> emit(p.callsign, "pilot", "$cs, established localiser ${p.fsm.rwy?.id?.let(Phrase::runway)}")
+                Phase.GO_AROUND -> emit(p.callsign, "pilot", "$cs, going around, ${p.fsm.goAroundReason}")
+                Phase.TCAS_RA -> emit(p.callsign, "pilot", "$cs, TCAS RA")
+                Phase.VECTORED, Phase.DIRECT, Phase.CLEARED, Phase.INTERCEPTING -> when {
+                    e.from == Phase.TCAS_RA -> emit(p.callsign, "pilot", "$cs, clear of conflict, returning to ${Phrase.level(p.cmdAlt)}")
+                    e.to == Phase.VECTORED && e.from == Phase.ON_STAR -> emit(p.callsign, "pilot", "$cs, end of STAR, ${Phrase.heading(p.hdg)}, request vectors")
+                    e.to == Phase.VECTORED && e.from == Phase.GO_AROUND ->
+                        emit(p.callsign, "pilot", "$cs, missed approach completed, maintaining ${Phrase.level(p.cmdAlt)}, request vectors")
+                    else -> {}
+                }
+                Phase.LANDED -> emit(p.callsign, "system", "${p.callsign} landed runway ${p.fsm.rwy?.id}" + if (e.from == Phase.HANDED_OFF) " (+10)" else " without handoff (+5)")
+                Phase.LEFT_SECTOR -> emit(p.callsign, "alert", "${p.callsign} left the sector (−10)")
+                else -> {}
+            }
+        }
+    }
+}
