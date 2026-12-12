@@ -122,7 +122,7 @@ private val PHRASE_RULES = listOf(
     PhraseRule(Regex("""(?:climb|descend)(?: and maintain)?(?: to)? (\d{2,3})(?!\d)(?! ?(?:feet|ft|knots|kt))""")) { m ->
         m.groupValues[1].toInt().takeIf { it in 20..450 }?.let { Cmd.Altitude(it * 100) }
     },
-    PhraseRule(Regex("""expect(?: vectors)?(?: (?:for )?(?:the )?ils)?(?: approach)?(?: runway)? (\\d\\d ?[lrc]?)""")) { m ->
+    PhraseRule(Regex("""expect(?: vectors)?(?: (?:for )?(?:the )?ils)?(?: approach)?(?: runway)? (\d\d ?[lrc]?)""")) { m ->
         Cmd.Expect(m.groupValues[1].replace(" ", "").uppercase())
     },
     // a speed needs a speed word: a bare number is never read as a speed
