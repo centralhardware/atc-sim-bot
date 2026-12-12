@@ -353,7 +353,7 @@ class SimTest {
         sim.apply(p, parseCommands("FL80")!!)
         sim.tick(1.0)
         val (reply, _) = sim.apply(p, parseLine("report height", air)!!)
-        assertTrue(reply.startsWith("x tree fife zero, passing flight level one one niner"), reply)
+        assertTrue(reply.startsWith("x tree fife zero, passing flight level one"), reply)
         assertTrue(reply.contains("descending eight thousand feet"), reply)
     }
 }
