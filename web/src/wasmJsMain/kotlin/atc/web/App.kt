@@ -64,116 +64,15 @@ fun App() {
     MaterialTheme(colorScheme = darkColorScheme(primary = MID, surface = PANEL, background = BG)) {
         ProvideTextStyle(TextStyle(fontFamily = mono, color = GREEN, fontSize = 13.sp)) {
             Row(Modifier.fillMaxSize().background(BG)) {
-                Radar(store, mono, Modifier.weight(1f).fillMaxHeight())
+                Scope(store, mono, Modifier.weight(1f).fillMaxHeight())
                 SidePanel(store, Modifier.width(420.dp).fillMaxHeight().background(PANEL))
             }
         }
     }
 }
 
-// ---------------- radar ----------------
-
-@Composable
-private fun Radar(store: Store, mono: FontFamily, modifier: Modifier) {
-    val measurer = rememberTextMeasurer()
-    var scale by remember { mutableStateOf(9f) } // px per NM
-    var pan by remember { mutableStateOf(Offset.Zero) } // NM, centre of view
-    val planes = store.state.planes
-    val currentPlanes by rememberUpdatedState(planes)
-    var canvasSize by remember { mutableStateOf(Offset.Zero) }
-
-    fun toScreen(x: Double, y: Double) = Offset(
-        canvasSize.x / 2 + ((x - pan.x) * scale).toFloat(),
-        canvasSize.y / 2 - ((y - pan.y) * scale).toFloat(),
-    )
-
-    Canvas(
-        modifier
-            .background(BG)
-            .pointerInput(Unit) { detectDragGestures { _, d -> pan = Offset(pan.x - d.x / scale, pan.y + d.y / scale) } }
-            .pointerInput(Unit) {
-                detectTapGestures { tap ->
-                    val hit = currentPlanes.minByOrNull { (toScreen(it.x, it.y) - tap).getDistance() }
-                    store.selected = hit?.takeIf { (toScreen(it.x, it.y) - tap).getDistance() < 24 }?.cs ?: store.selected
-                }
-            }
-            .onPointerEvent(PointerEventType.Scroll) { e ->
-                val dy = e.changes.firstOrNull()?.scrollDelta?.y ?: 0f
-                scale = (scale * if (dy > 0) 0.88f else 1.12f).coerceIn(2f, 60f)
-            }
-    ) {
-        canvasSize = Offset(size.width, size.height)
-        val st = store.static
-        val label = TextStyle(fontFamily = mono, fontSize = 11.sp, color = MID)
-
-        // range rings every 10 NM, sector boundary
-        for (r in 10..60 step 10) drawCircle(DIM, radius = r * scale, center = toScreen(0.0, 0.0), style = Stroke(if (r == 60) 2f else 1f))
-        if (st != null) {
-            // STAR routes
-            val fixes = st.fixes.associateBy { it.name }
-            for (s in st.stars) s.legs.mapNotNull { fixes[it] }.zipWithNext().forEach { (a, b) ->
-                drawLine(DIM.copy(alpha = 0.7f), toScreen(a.x, a.y), toScreen(b.x, b.y), 1f, pathEffect = PathEffect.dashPathEffect(floatArrayOf(4f, 6f)))
-            }
-            // runways and extended centrelines
-            for (r in st.runways) {
-                val ux = sin(r.course * PI / 180); val uy = cos(r.course * PI / 180)
-                drawLine(if (r.active) GREEN else MID, toScreen(r.x, r.y), toScreen(r.x + ux * 2.2, r.y + uy * 2.2), 3f)
-                if (r.active) {
-                    drawLine(MID.copy(alpha = 0.6f), toScreen(r.x, r.y), toScreen(r.x - ux * 18, r.y - uy * 18), 1f,
-                        pathEffect = PathEffect.dashPathEffect(floatArrayOf(10f, 8f)))
-                    for (nm in listOf(5, 10, 15)) {
-                        val c = toScreen(r.x - ux * nm, r.y - uy * nm)
-                        val px = (uy * 4).toFloat(); val py = (ux * 4).toFloat()
-                        drawLine(MID, Offset(c.x - px, c.y - py), Offset(c.x + px, c.y + py), 1f)
-                    }
-                    drawText(measurer, r.id, toScreen(r.x - ux * 1.2, r.y - uy * 1.2) + Offset(6f, 0f), label)
-                }
-            }
-            // fixes
-            for (f in st.fixes) {
-                val p = toScreen(f.x, f.y)
-                drawTriangle(p, if (f.entry) MID else DIM)
-                drawText(measurer, f.name, p + Offset(6f, -14f), label.copy(color = if (f.entry) MID else DIM, fontSize = 10.sp))
-            }
-        }
-        // aircraft
-        val conflicted = store.state.conflicts.flatten().toSet()
-        for (p in planes) {
-            val colour = when {
-                p.cs in conflicted -> ALERT
-                p.emergency != null -> EMERG
-                p.cs == store.selected -> SEL
-                else -> GREEN
-            }
-            store.trails[p.cs]?.forEachIndexed { i, (x, y) ->
-                drawCircle(colour.copy(alpha = 0.15f + 0.05f * i), 1.6f, toScreen(x, y))
-            }
-            val c = toScreen(p.x, p.y)
-            // one-minute prediction vector
-            val nm = p.gs / 60
-            drawLine(colour.copy(alpha = 0.7f), c, toScreen(p.x + sin(p.hdg * PI / 180) * nm, p.y + cos(p.hdg * PI / 180) * nm), 1f)
-            drawRect(colour, Offset(c.x - 4f, c.y - 4f), androidx.compose.ui.geometry.Size(8f, 8f), style = Stroke(1.5f))
-            if (p.cs in conflicted) drawCircle(ALERT, 3f * scale / 2, c, style = Stroke(1f))
-            val trend = when { p.vs > 100 -> "↑"; p.vs < -100 -> "↓"; else -> " " }
-            val block = "${p.cs}${if (p.emergency != null) " " + p.emergency else ""}\n" +
-                "%03d%s %02d\n%s %s".fmt((p.alt / 100).roundToInt(), trend, (p.gs / 10).roundToInt(), p.type, p.label)
-            drawLine(colour.copy(alpha = 0.6f), c, c + Offset(14f, -14f), 1f)
-            drawText(measurer, block, c + Offset(16f, -40f), TextStyle(fontFamily = mono, fontSize = 11.sp, color = colour, lineHeight = 13.sp))
-        }
-        // scale bar
-        drawLine(MID, Offset(16f, size.height - 18f), Offset(16f + 10 * scale, size.height - 18f), 2f)
-        drawText(measurer, "10 NM", Offset(18f, size.height - 36f), label)
-    }
-}
-
-private fun DrawScope.drawTriangle(p: Offset, c: Color) {
-    drawLine(c, Offset(p.x, p.y - 4f), Offset(p.x - 4f, p.y + 3f), 1f)
-    drawLine(c, Offset(p.x - 4f, p.y + 3f), Offset(p.x + 4f, p.y + 3f), 1f)
-    drawLine(c, Offset(p.x + 4f, p.y + 3f), Offset(p.x, p.y - 4f), 1f)
-}
-
 /** Minimal %d / %0Nd / %s formatter (String.format is JVM-only). */
-private fun String.fmt(vararg args: Any): String {
+internal fun String.fmt(vararg args: Any): String {
     var i = 0
     return Regex("%(-?)(0?)(\\d*)([ds])").replace(this) { m ->
         val v = args[i++].toString()

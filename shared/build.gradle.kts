@@ -8,10 +8,11 @@ plugins {
 kotlin {
     jvm()
     @OptIn(ExperimentalWasmDsl::class)
-    wasmJs { browser() }
+    wasmJs { browser { testTask { enabled = false } } }
     sourceSets {
         commonMain.dependencies {
             implementation("org.jetbrains.kotlinx:kotlinx-serialization-json:1.10.0")
         }
+        commonTest.dependencies { implementation(kotlin("test")) }
     }
 }

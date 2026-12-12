@@ -32,6 +32,8 @@ class Game(
 
     // ---- protocol: server → client ----
 
+    private val coastline by lazy { Airspace.coastline() }
+
     private fun encode(m: ServerMsg) = ProtocolJson.encodeToString(ServerMsg.serializer(), m)
 
     fun staticMsg() = StaticMsg(
@@ -39,6 +41,7 @@ class Game(
         runways = air.runways.map { RunwayDto(it.id, it.thr.x, it.thr.y, it.course, it.active) },
         fixes = air.fixes.map { FixDto(it.name, it.pos.x, it.pos.y, it.entry) },
         stars = air.stars.map { s -> StarDto(s.name, s.runway, s.legs.map { it.fix.name }) },
+        coastline = coastline,
     )
 
     fun stateMsg(): StateMsg {
@@ -46,7 +49,7 @@ class Game(
         return StateMsg(
             running = job?.isActive == true, speed = speed,
             time = s.simTime, score = s.score, landed = s.landed, info = info,
-            windFrom = s.windFrom.roundToInt(), windKt = s.windKt.roundToInt(),
+            windFrom = s.windFrom.roundToInt(), windKt = s.windKt.roundToInt(), qnh = s.qnh,
             gameOver = s.gameOver,
             conflicts = s.conflicts.map { listOf(it.first, it.second) },
             runwayBusy = s.runwayBusyUntil.filter { it.value > s.simTime }.mapValues { it.value - s.simTime },

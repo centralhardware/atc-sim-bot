@@ -20,6 +20,7 @@ import kotlin.math.*
 )
 @Serializable data class StarLegDef(val fix: String, val altFt: Int? = null, val speedKt: Int? = null)
 @Serializable data class StarDef(val name: String, val entry: String, val runway: String, val legs: List<StarLegDef>)
+@Serializable data class CoastlineDef(val lines: List<List<List<Double>>>)
 @Serializable data class AirspaceDef(
     val arp: LatLon, val runways: List<RunwayDef>, val fixes: List<FixDef>,
     val types: List<TypeDef>, val airlines: List<AirlineDef>, val stars: List<StarDef> = emptyList(),
@@ -63,6 +64,12 @@ class Airspace(val def: AirspaceDef) {
 
     companion object {
         private val json = Json { ignoreUnknownKeys = true }
+
+        /** Video map coastline: polylines in NM around the ARP (see coastline.json for the source). */
+        fun coastline(): List<List<List<Double>>> {
+            val text = Airspace::class.java.getResource("/coastline.json")?.readText() ?: return emptyList()
+            return json.decodeFromString<CoastlineDef>(text).lines
+        }
 
         fun load(): Airspace {
             val text = Airspace::class.java.getResource("/airspace.json")!!.readText()

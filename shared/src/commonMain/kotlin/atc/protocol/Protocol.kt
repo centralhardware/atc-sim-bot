@@ -17,7 +17,11 @@ val ProtocolJson = Json { classDiscriminator = "type"; ignoreUnknownKeys = true;
 
 /** Sent once on connect: airspace geometry in NM around the ARP, x east, y north. */
 @Serializable @SerialName("static")
-data class StaticMsg(val sectorNm: Double, val runways: List<RunwayDto>, val fixes: List<FixDto>, val stars: List<StarDto>) : ServerMsg
+data class StaticMsg(
+    val sectorNm: Double, val runways: List<RunwayDto>, val fixes: List<FixDto>, val stars: List<StarDto>,
+    /** Video map coastline polylines, each a list of [x, y] NM points. */
+    val coastline: List<List<List<Double>>> = emptyList(),
+) : ServerMsg
 
 @Serializable data class PlaneDto(
     val cs: String, val spoken: String, val type: String, val heavy: Boolean,
@@ -32,7 +36,7 @@ data class StaticMsg(val sectorNm: Double, val runways: List<RunwayDto>, val fix
 data class StateMsg(
     val running: Boolean, val speed: Int,
     val time: Double = 0.0, val score: Int = 0, val landed: Int = 0, val info: String = "",
-    val windFrom: Int = 0, val windKt: Int = 0,
+    val windFrom: Int = 0, val windKt: Int = 0, val qnh: Int = 1013,
     val gameOver: String? = null,
     val conflicts: List<List<String>> = emptyList(),
     val runwayBusy: Map<String, Double> = emptyMap(),

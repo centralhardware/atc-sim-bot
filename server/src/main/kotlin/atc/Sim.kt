@@ -92,6 +92,7 @@ class Sim(val air: Airspace, val rnd: Random = Random.Default) {
     /** Session wind: direction it blows from (true) and speed. Favours the 32s. */
     var windFrom = 290.0 + rnd.nextInt(0, 61)
     var windKt = 4.0 + rnd.nextInt(0, 11)
+    val qnh = 1007 + rnd.nextInt(0, 8)
     val log = ArrayDeque<String>()
 
     fun active() = planes.filter { !it.phase.terminal }
