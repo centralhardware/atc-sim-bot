@@ -20,7 +20,7 @@ kotlin {
         binaries.executable()
     }
     sourceSets {
-        wasmJsMain.dependencies {
+        commonMain.dependencies {
             implementation(project(":shared"))
             implementation(compose.runtime)
             implementation(compose.foundation)
