@@ -101,7 +101,7 @@ class PlaneFsm(val star: Star) {
             transition<Sensed> {
                 this.guard = { event.facts.let { f -> !f.collided && !f.outOfSector && f.raSense == 0 && guard(f) } }
                 targetState = st(target)
-            }.onTriggered { effect((it.event as Sensed).facts) }
+            }.onTriggered { effect(it.event.facts) }
 
         fun State.goAroundWhenNeeded() =
             sensed(Phase.GO_AROUND, { it.goAround != null }) { goAroundReason = it.goAround!! }
@@ -113,9 +113,9 @@ class PlaneFsm(val star: Star) {
             if (SpeedEvent in kinds) transition<SpeedEvent>()
         }
         fun State.directTo() = transition<DirectEvent> { targetState = st(Phase.DIRECT) }
-            .onTriggered { fix = (it.event as DirectEvent).fix; rwy = null }
+            .onTriggered { fix = it.event.fix; rwy = null }
         fun State.clearedIls() = transition<IlsEvent> { targetState = st(Phase.CLEARED) }
-            .onTriggered { rwy = (it.event as IlsEvent).rwy }
+            .onTriggered { rwy = it.event.rwy }
         fun State.vectors() = transition<HeadingEvent> { targetState = st(Phase.VECTORED) }
             .onTriggered { rwy = null; fix = null }
         fun State.atcGoAround() = transition<GoAroundEvent> { targetState = st(Phase.GO_AROUND) }
@@ -131,20 +131,20 @@ class PlaneFsm(val star: Star) {
             if (p != Phase.TCAS_RA) state.transition<Sensed> {
                 guard = { event.facts.let { !it.collided && !it.outOfSector && it.raSense != 0 } }
                 targetState = st(Phase.TCAS_RA)
-            }.onTriggered { raSense = (it.event as Sensed).facts.raSense; beforeRa = p }
+            }.onTriggered { raSense = it.event.facts.raSense; beforeRa = p }
         }
 
         fun State.resumeStar() = transition<ResumeStarEvent> { targetState = st(Phase.ON_STAR) }
-            .onTriggered { leg = (it.event as ResumeStarEvent).leg; fix = null }
+            .onTriggered { leg = it.event.leg; fix = null }
 
         with(st(Phase.ON_STAR)) {
             vectors(); accepts(AltitudeEvent, SpeedEvent)
             // direct to a fix further down the STAR keeps the STAR, anything else leaves it
-            transition<DirectEvent> { guard = { event.starLeg != null } }.onTriggered { leg = (it.event as DirectEvent).starLeg!! }
+            transition<DirectEvent> { guard = { event.starLeg != null } }.onTriggered { leg = it.event.starLeg!! }
             transition<DirectEvent> { guard = { event.starLeg == null }; targetState = st(Phase.DIRECT) }
-                .onTriggered { fix = (it.event as DirectEvent).fix; rwy = null }
+                .onTriggered { fix = it.event.fix; rwy = null }
             // cleared for the approach via the STAR: intercepts after the last fix
-            transition<IlsEvent>().onTriggered { rwy = (it.event as IlsEvent).rwy }
+            transition<IlsEvent>().onTriggered { rwy = it.event.rwy }
             transition<Sensed> { guard = { event.facts.let { !it.collided && !it.outOfSector && it.raSense == 0 && it.fixReached } && !lastLeg } }
                 .onTriggered { leg++ }
             transitionOn<Sensed> {
