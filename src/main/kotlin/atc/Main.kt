@@ -121,6 +121,7 @@ class Bot(private val tg: Telegram, private val chat: Long, private val air: Air
                 val events = s.sim.tick(TICK_MS / 1000.0 * s.speed)
                 for (e in events) onEvent(s, e)
                 renderScope(s)
+                s.sim.gameOver?.let { endSession(s, it); return }
             }
             delay(TICK_MS)
         }
@@ -142,12 +143,17 @@ class Bot(private val tg: Telegram, private val chat: Long, private val air: Air
                     Phase.ESTABLISHED -> t?.let { tg.send(chat, it, "🧑‍✈️ Established localiser ${p.fsm.rwy?.id}, ${p.callsign}", buttons = planeButtons(p)) }
                     Phase.GO_AROUND -> if (e.from != Phase.ESTABLISHED && e.from != Phase.ON_GLIDESLOPE || p.fsm.goAroundReason != "ATC instruction")
                         t?.let { tg.send(chat, it, "🧑‍✈️ Going around, ${p.fsm.goAroundReason}, ${p.callsign} (−5)", buttons = planeButtons(p)) }
-                    Phase.VECTORED -> if (e.from == Phase.GO_AROUND) t?.let { tg.send(chat, it, "🧑‍✈️ Level 3000 ft, heading %03d, request vectors, ${p.callsign}".format(p.cmdHdg.roundToInt()), buttons = planeButtons(p)) }
+                    Phase.VECTORED, Phase.DIRECT, Phase.CLEARED, Phase.INTERCEPTING -> if (e.from == Phase.TCAS_RA)
+                        t?.let { tg.send(chat, it, "🧑‍✈️ Clear of conflict, returning to ${altLabel(p.cmdAlt)}, ${p.callsign}", buttons = planeButtons(p)) }
+                        else if (e.to == Phase.VECTORED && e.from == Phase.GO_AROUND) t?.let { tg.send(chat, it, "🧑‍✈️ Level 3000 ft, heading %03d, request vectors, ${p.callsign}".format(p.cmdHdg.roundToInt()), buttons = planeButtons(p)) }
+                    Phase.TCAS_RA -> t?.let { tg.send(chat, it, "🚨 TCAS RA, ${if (p.fsm.raSense > 0) "climbing" else "descending"}, ${p.callsign}") }
                     Phase.LANDED -> retire(p, "🛬 Landed ${p.fsm.rwy?.id} (${if (e.from == Phase.HANDED_OFF) "+10" else "+5, no handoff"})")
                     Phase.LEFT_SECTOR -> retire(p, "↗️ Left the sector (−10)")
                     else -> {}
                 }
             }
+            is Event.Collision -> {}
+            is Event.Wake -> p.topicId?.let { tg.send(chat, it, "🌀 Wake spacing %.1f NM behind ${e.leader.callsign}, need %.0f (−3)".format(e.gapNm, e.requiredNm)) }
             is Event.SepLoss -> { for (q in listOf(p, e.other)) q.topicId?.let { tg.send(chat, it, "⚠️ Separation lost with ${if (q === p) e.other.callsign else p.callsign} (−5)") } }
         }
     }
@@ -179,12 +185,17 @@ class Bot(private val tg: Telegram, private val chat: Long, private val air: Air
 
     private suspend fun stop(): Unit = lock.withLock {
         val s = session ?: run { tg.send(chat, null, "No session running."); return }
+        endSession(s, null)
+    }
+
+    /** Must be called under lock. */
+    private suspend fun endSession(s: Session, reason: String?) {
         session = null
-        s.job?.cancel()
-        for (p in s.sim.active()) p.topicId?.let { tg.closeTopic(chat, it); tg.deleteTopic(chat, it) }
+        for (p in s.sim.planes) p.topicId?.let { if (!p.phase.terminal || p.phase == Phase.COLLIDED) { tg.closeTopic(chat, it); tg.deleteTopic(chat, it) } }
         renderScope(s)
         tg.closeTopic(chat, s.scopeTopic)
-        tg.send(chat, null, "Approach closed. Final score ${s.sim.score}, ${s.sim.landed} landed.")
+        tg.send(chat, null, (reason?.let { "$it — GAME OVER.\n" } ?: "") + "Approach closed. Final score ${s.sim.score}, ${s.sim.landed} landed.")
+        s.job?.cancel() // last: endSession may run inside this job
     }
 }
 
@@ -196,7 +207,8 @@ val HELP = """
 <code>GA</code> go around · <code>HO</code> hand off to tower (once established)
 Several per line: <code>H300 A40 S200</code>
 /start · /stop · /speed 1|2|4
-Score: landing +10 (+5 without handoff), handoff +2, separation loss −5, go-around −5, leaving the sector −10. Separation 3 NM / 1000 ft.
+Score: landing +10 (+5 without handoff), handoff +2, separation loss −5, wake spacing −3, go-around −5, leaving the sector −10. Separation 3 NM / 1000 ft; wake on final 4 NM heavy→heavy, 5 NM heavy→medium, else 3.
+TCAS RAs override you until clear of conflict. A landed plane occupies its runway ~55 s. A collision ends the session.
 """.trimIndent()
 
 fun main() {

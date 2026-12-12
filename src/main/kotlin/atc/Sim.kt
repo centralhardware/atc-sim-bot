@@ -9,6 +9,13 @@ const val LATERAL_SEP_NM = 3.0
 const val VERTICAL_SEP_FT = 1000.0
 const val TRANSITION_ALT = 11000
 const val MISSED_APPROACH_ALT = 3000.0
+const val COLLISION_NM = 0.1
+const val COLLISION_FT = 100.0
+const val TCAS_LOOKAHEAD_S = 35.0
+const val TCAS_NM = 0.5
+const val TCAS_FT = 600.0
+const val WAKE_GA_MARGIN_NM = 1.5
+const val RUNWAY_OCCUPANCY_S = 55.0
 
 class Plane(
     val callsign: String, val telephony: String, val type: TypeDef,
@@ -23,6 +30,7 @@ class Plane(
     var cmdAlt = alt
     var cmdIas = ias
     var vs = 0.0 // ft/min, for the trend arrow
+    var vel = Vec(0.0, 0.0) // ground velocity, NM/s
     var topicId: Long? = null
 
     /** Distance before the threshold along the approach course, and cross-track (positive = right of centreline). */
@@ -44,6 +52,8 @@ sealed interface Event {
     data class Spawned(override val plane: Plane, val fix: String) : Event
     data class Changed(override val plane: Plane, val from: Phase, val to: Phase) : Event
     data class SepLoss(override val plane: Plane, val other: Plane) : Event
+    data class Collision(override val plane: Plane, val other: Plane) : Event
+    data class Wake(override val plane: Plane, val leader: Plane, val gapNm: Double, val requiredNm: Double) : Event
 }
 
 class Sim(val air: Airspace, val rnd: Random = Random.Default) {
@@ -53,6 +63,12 @@ class Sim(val air: Airspace, val rnd: Random = Random.Default) {
     var simTime = 0.0
     var nextSpawn = 0.0
     val conflicts = mutableSetOf<Pair<String, String>>()
+    val wakeConflicts = mutableSetOf<Pair<String, String>>()
+    val runwayBusyUntil = mutableMapOf<String, Double>()
+    var gameOver: String? = null
+    /** Session wind: direction it blows from (true) and speed. Favours the 32s. */
+    var windFrom = 290.0 + rnd.nextInt(0, 61)
+    var windKt = 4.0 + rnd.nextInt(0, 11)
     val log = ArrayDeque<String>()
 
     fun active() = planes.filter { !it.phase.terminal }
@@ -77,20 +93,118 @@ class Sim(val air: Airspace, val rnd: Random = Random.Default) {
     fun tick(dt: Double): List<Event> {
         val ev = mutableListOf<Event>()
         simTime += dt
+        driftWind(dt)
         if (simTime >= nextSpawn) {
             spawn()?.let { ev += Event.Spawned(it, air.fixes.minBy { f -> (f.pos - it.pos).len() }.name) }
             nextSpawn = simTime + rnd.nextInt(120, 241)
         }
+        for (p in active()) fly(p, dt)
+        val collided = detectCollisions(ev)
+        val ra = tcasAdvisories()
+        val wakeGa = checkWake(ev)
         for (p in active()) {
-            fly(p, dt)
             val before = p.phase
-            p.fsm.process(Sensed(sense(p)))
-            // reaching the fix or the missed-approach altitude: hold the present heading
+            p.fsm.process(Sensed(sense(p, p.callsign in collided, ra, p.callsign in wakeGa)))
+            // reaching the fix, the missed-approach altitude or clear of conflict: hold the present heading
             if (p.phase == Phase.VECTORED && before != Phase.VECTORED) { p.cmdHdg = p.hdg; p.turnDir = null }
             entered(p, before)?.let { ev += it }
         }
         checkSeparation(ev)
         return ev
+    }
+
+    // ---- wind ----
+
+    /** Slow random walk of the session wind. */
+    var windDrifts = true
+
+    private fun driftWind(dt: Double) {
+        if (!windDrifts) return
+        windFrom = norm360(windFrom + (rnd.nextDouble() - 0.5) * 0.1 * dt)
+        windKt = (windKt + (rnd.nextDouble() - 0.5) * 0.05 * dt).coerceIn(0.0, 30.0)
+    }
+
+    /** Wind velocity in NM/s (blowing towards windFrom + 180). */
+    fun windVec(): Vec = unit(windFrom + 180).let { Vec(it.x * windKt / 3600, it.y * windKt / 3600) }
+
+    // ---- collision ----
+
+    private fun detectCollisions(ev: MutableList<Event>): Set<String> {
+        val a = active()
+        val out = mutableSetOf<String>()
+        for (i in a.indices) for (j in i + 1 until a.size) {
+            val p = a[i]; val q = a[j]
+            if ((p.pos - q.pos).len() < COLLISION_NM && abs(p.alt - q.alt) < COLLISION_FT) {
+                out += p.callsign; out += q.callsign
+                gameOver = "💥 MID-AIR COLLISION ${p.callsign} / ${q.callsign}"
+                ev += Event.Collision(p, q)
+            }
+        }
+        return out
+    }
+
+    // ---- TCAS ----
+
+    /**
+     * Predicts each pair's closest point of approach over the next [TCAS_LOOKAHEAD_S] seconds; a pair predicted
+     * inside [TCAS_NM] / [TCAS_FT] gets coordinated opposite senses: the higher plane climbs, the lower descends.
+     * Planes already following an RA keep their sense while the threat lasts. RAs are inhibited below 1100 ft.
+     */
+    fun tcasAdvisories(): Map<String, Int> {
+        val a = active().filter { it.alt > 1100 }
+        val sense = mutableMapOf<String, Int>()
+        for (i in a.indices) for (j in i + 1 until a.size) {
+            val p = a[i]; val q = a[j]
+            val rel = q.pos - p.pos
+            val relV = q.vel - p.vel
+            val v2 = relV.x * relV.x + relV.y * relV.y
+            val t = if (v2 < 1e-12) 0.0 else (-(rel.x * relV.x + rel.y * relV.y) / v2).coerceIn(0.0, TCAS_LOOKAHEAD_S)
+            val d = Vec(rel.x + relV.x * t, rel.y + relV.y * t).len()
+            val dz = (q.alt + q.vs / 60 * t) - (p.alt + p.vs / 60 * t)
+            if (d >= TCAS_NM || abs(dz) >= TCAS_FT) continue
+            val pUp = when {
+                p.phase == Phase.TCAS_RA -> p.fsm.raSense > 0
+                q.phase == Phase.TCAS_RA -> q.fsm.raSense < 0
+                p.alt != q.alt -> p.alt > q.alt
+                else -> p.callsign < q.callsign
+            }
+            sense.putIfAbsent(p.callsign, if (pUp) 1 else -1)
+            sense.putIfAbsent(q.callsign, if (pUp) -1 else 1)
+        }
+        return sense
+    }
+
+    // ---- wake turbulence ----
+
+    /** Required spacing on final behind [leader], in NM. */
+    fun wakeSpacing(leader: TypeDef, follower: TypeDef) = when {
+        leader.heavy && follower.heavy -> 4.0
+        leader.heavy -> 5.0
+        else -> 3.0
+    }
+
+    /** Penalises each new wake-spacing violation on final; returns followers so close they must go around. */
+    private fun checkWake(ev: MutableList<Event>): Set<String> {
+        val ga = mutableSetOf<String>()
+        val now = mutableSetOf<Pair<String, String>>()
+        active().filter { it.phase.onLocaliser && it.fsm.rwy != null }.groupBy { it.fsm.rwy!!.id }.values.forEach { onFinal ->
+            val sorted = onFinal.map { it to it.ilsGeometry(it.fsm.rwy!!).first }.sortedBy { it.second }
+            for ((lead, follow) in sorted.zipWithNext()) {
+                val gap = follow.second - lead.second
+                val need = wakeSpacing(lead.first.type, follow.first.type)
+                if (gap >= need) continue
+                val key = lead.first.callsign to follow.first.callsign
+                now += key
+                if (key !in wakeConflicts) {
+                    score -= 3
+                    note("WAKE ${follow.first.callsign} behind ${lead.first.callsign} %.1f/%.0f NM −3".format(gap, need))
+                    ev += Event.Wake(follow.first, lead.first, gap, need)
+                }
+                if (gap < need - WAKE_GA_MARGIN_NM && follow.second < 6) ga += follow.first.callsign
+            }
+        }
+        wakeConflicts.retainAll(now); wakeConflicts += now
+        return ga
     }
 
     /** Entry actions + scoring after the machine moved from [prev]. Returns an event if the phase changed. */
@@ -107,20 +221,27 @@ class Sim(val air: Airspace, val rnd: Random = Random.Default) {
             Phase.LANDED -> {
                 val pts = if (prev == Phase.HANDED_OFF) 10 else 5
                 score += pts; landed++; note("${p.callsign} landed ${p.fsm.rwy?.id} +$pts")
+                p.fsm.rwy?.let { runwayBusyUntil[it.id] = simTime + RUNWAY_OCCUPANCY_S }
             }
             Phase.LEFT_SECTOR -> { score -= 10; note("${p.callsign} left the sector −10") }
+            Phase.TCAS_RA -> note("${p.callsign} TCAS RA ${if (p.fsm.raSense > 0) "climb" else "descend"}")
+            Phase.COLLIDED -> score -= 100
             else -> {}
         }
         return Event.Changed(p, prev, next)
     }
 
-    fun sense(p: Plane): Facts {
-        val out = p.pos.len() > SECTOR_NM
+    fun sense(p: Plane, collided: Boolean = false, ra: Map<String, Int> = emptyMap(), wakeGa: Boolean = false): Facts {
         val ph = p.phase
+        val base = Facts(
+            outOfSector = p.pos.len() > SECTOR_NM,
+            collided = collided,
+            raSense = if (ph == Phase.TCAS_RA) 0 else ra[p.callsign] ?: 0,
+            raClear = ph == Phase.TCAS_RA && p.callsign !in ra,
+        )
         val fix = p.fsm.fix.takeIf { ph == Phase.DIRECT }
         val rwy = p.fsm.rwy.takeIf { ph in setOf(Phase.CLEARED, Phase.INTERCEPTING) || ph.onLocaliser }
-        if (rwy == null) return Facts(
-            outOfSector = out,
+        if (rwy == null) return base.copy(
             fixReached = fix != null && (fix.pos - p.pos).len() < 1.5,
             missedApproachAltReached = ph == Phase.GO_AROUND && p.alt >= MISSED_APPROACH_ALT - 50,
         )
@@ -128,16 +249,24 @@ class Sim(val air: Airspace, val rnd: Random = Random.Default) {
         val gsAlt = rwy.elevationFt + along * GS_FT_PER_NM
         val converging = abs(angleDiff(p.hdg, rwy.course)) < 90 &&
             (xt == 0.0 || sign(angleDiff(rwy.course, p.hdg)) != sign(xt) || abs(xt) < 0.6)
-        return Facts(
-            outOfSector = out,
+        val atThreshold = ph.onLocaliser && along <= 0.05
+        val goAround = if (!ph.onLocaliser) null else when {
+            wakeGa -> "wake turbulence"
+            along < 1.0 && runwayBusy(rwy) -> "runway occupied"
+            along < 3 && p.alt > gsAlt + 500 -> "unstable, too high"
+            atThreshold && !(p.fsm.onGs && p.alt - rwy.elevationFt < 300) -> "not stabilised"
+            else -> null
+        }
+        return base.copy(
             inInterceptZone = along in 0.5..25.0 && abs(xt) < 4 && converging,
             locCapture = along in 0.5..25.0 && abs(xt) < 0.6 && abs(angleDiff(p.hdg, rwy.course)) < 60,
             gsCapture = p.alt <= gsAlt + 100,
-            unstable = ph.onLocaliser && along < 3 && p.alt > gsAlt + 500,
-            atThreshold = ph.onLocaliser && along <= 0.05,
-            lowEnough = p.alt - rwy.elevationFt < 300,
+            atThreshold = atThreshold,
+            goAround = goAround,
         )
     }
+
+    fun runwayBusy(r: Runway) = (runwayBusyUntil[r.id] ?: -1.0) > simTime
 
     /** Physics: derive targets from the state, then move. */
     fun fly(p: Plane, dt: Double) {
@@ -151,6 +280,10 @@ class Sim(val air: Airspace, val rnd: Random = Random.Default) {
         val r = p.fsm.rwy
         when {
             (ph == Phase.INBOUND || ph == Phase.DIRECT) && fix != null -> { tgtHdg = (fix.pos - p.pos).bearing(); turnDir = null }
+            ph == Phase.TCAS_RA -> {
+                tgtHdg = p.hdg; turnDir = null
+                tgtAlt = p.alt + p.fsm.raSense * 1000; descentFpm = 2500.0
+            }
             ph.onLocaliser && r != null -> {
                 val (along, xt) = p.ilsGeometry(r)
                 tgtHdg = norm360(r.course - (xt * 60).coerceIn(-30.0, 30.0)); turnDir = null
@@ -175,13 +308,16 @@ class Sim(val air: Airspace, val rnd: Random = Random.Default) {
         p.ias = if (abs(dv) <= acc * dt) tgtIas else p.ias + sign(dv) * acc * dt
         // altitude
         val dh = tgtAlt - p.alt
-        val maxDh = (if (dh > 0) p.type.climbFpm.toDouble() else descentFpm) / 60.0 * dt
+        val climbFpm = if (ph == Phase.TCAS_RA) 2500.0 else p.type.climbFpm.toDouble()
+        val maxDh = (if (dh > 0) climbFpm else descentFpm) / 60.0 * dt
         val before = p.alt
         p.alt = if (abs(dh) <= maxDh) tgtAlt else p.alt + sign(dh) * maxDh
         p.vs = (p.alt - before) / dt * 60
-        // move (TAS ≈ IAS + 2 % per 1000 ft)
-        val nm = p.ias * (1 + p.alt / 1000 * 0.02) * dt / 3600
-        p.pos = p.pos + unit(p.hdg).let { Vec(it.x * nm, it.y * nm) }
+        // move: air vector (TAS ≈ IAS + 2 % per 1000 ft) plus wind
+        val tasNmS = p.ias * (1 + p.alt / 1000 * 0.02) / 3600
+        val w = windVec()
+        p.vel = unit(p.hdg).let { Vec(it.x * tasNmS + w.x, it.y * tasNmS + w.y) }
+        p.pos = p.pos + Vec(p.vel.x * dt, p.vel.y * dt)
     }
 
     private fun checkSeparation(ev: MutableList<Event>) {
@@ -216,11 +352,15 @@ class Sim(val air: Airspace, val rnd: Random = Random.Default) {
         Phase.GO_AROUND -> "GA"
         Phase.LANDED -> "LND"
         Phase.LEFT_SECTOR -> "OUT"
+        Phase.TCAS_RA -> if (p.fsm.raSense > 0) "RA↑" else "RA↓"
+        Phase.COLLIDED -> "XXX"
     }
 
     fun renderScope(speed: Int): String {
         val sb = StringBuilder()
-        sb.append("KUL APP  32L/32R  x$speed  T+${simTime.toInt() / 60}m\n")
+        sb.append("KUL APP  32L/32R  x$speed  T+${simTime.toInt() / 60}m  WIND %03d/%02d\n".format(windFrom.roundToInt().let { if (it == 0) 360 else it }, windKt.roundToInt()))
+        gameOver?.let { sb.append("\n$it — GAME OVER\n\n") }
+        runwayBusyUntil.filter { it.value > simTime }.forEach { (id, t) -> sb.append("RWY $id occupied %.0fs\n".format(t - simTime)) }
         sb.append("CS       TYP  ALT   ↕ HDG SPD  DST/BRG  CLR\n")
         val conflicted = conflicts.flatMap { listOf(it.first, it.second) }.toSet()
         for (p in active().sortedBy { it.pos.len() }) {

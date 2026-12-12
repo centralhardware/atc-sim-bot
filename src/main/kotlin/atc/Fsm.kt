@@ -26,26 +26,31 @@ enum class Phase {
     HANDED_OFF,
     /** Climbing on runway heading to the missed-approach altitude. */
     GO_AROUND,
+    /** Following a TCAS resolution advisory: ignores ATC, climbs or descends away from the threat. */
+    TCAS_RA,
     LANDED,
-    LEFT_SECTOR;
+    LEFT_SECTOR,
+    COLLIDED;
 
-    val terminal get() = this == LANDED || this == LEFT_SECTOR
+    val terminal get() = this == LANDED || this == LEFT_SECTOR || this == COLLIDED
     val onLocaliser get() = this == ESTABLISHED || this == ON_GLIDESLOPE || this == HANDED_OFF
 }
 
-/** Geometry the sim measures each tick. */
+/** What the sim measured this tick. [goAround] is the reason the approach must be abandoned, if any. */
 data class Facts(
     val outOfSector: Boolean = false,
+    val collided: Boolean = false,
+    /** TCAS RA sense for this plane: +1 climb, −1 descend, 0 no advisory. */
+    val raSense: Int = 0,
+    /** The TCAS threat has passed. */
+    val raClear: Boolean = false,
     val fixReached: Boolean = false,
     /** Converging on the cleared localiser, within the intercept zone. */
     val inInterceptZone: Boolean = false,
     val locCapture: Boolean = false,
     val gsCapture: Boolean = false,
-    /** Within 3 NM and more than 500 ft above the glideslope. */
-    val unstable: Boolean = false,
     val atThreshold: Boolean = false,
-    /** Below 300 ft above the threshold elevation. */
-    val lowEnough: Boolean = false,
+    val goAround: String? = null,
     val missedApproachAltReached: Boolean = false,
 )
 
@@ -66,22 +71,33 @@ class PlaneFsm(initialFix: Fix) {
     var rwy: Runway? = null; private set
     var onGs = false; private set
     var goAroundReason = ""; private set
+    var raSense = 0; private set
+    /** The phase the RA interrupted; the plane returns to it when clear of conflict. */
+    var beforeRa = Phase.VECTORED; private set
+
+    private var currentPhase = Phase.INBOUND
 
     val machine: StateMachine = createStdLibStateMachine("plane") {
         val s = Phase.entries.associateWith { p ->
-            if (p.terminal) addFinalState(DefaultFinalState(p.name)) as State
-            else if (p == Phase.INBOUND) addInitialState(DefaultState(p.name)) else addState(DefaultState(p.name))
+            val st = when {
+                p.terminal -> addFinalState(DefaultFinalState(p.name))
+                p == Phase.INBOUND -> addInitialState(DefaultState(p.name))
+                else -> addState(DefaultState(p.name))
+            }
+            st.onEntry { currentPhase = p }
+            st as State
         }
+        fun st(p: Phase) = s.getValue(p)
 
-        /** A sensed-geometry transition; leaving the sector always wins, so other guards exclude it. */
-        fun State.sensed(target: Phase, guard: (Facts) -> Boolean, effect: () -> Unit = {}) =
+        /** Normal sensed transition: collision, leaving the sector and TCAS take precedence, so they are excluded here. */
+        fun State.sensed(target: Phase, guard: (Facts) -> Boolean, effect: (Facts) -> Unit = {}) =
             transition<Sensed> {
-                this.guard = { !event.facts.outOfSector && guard(event.facts) }
-                targetState = s.getValue(target)
-            }.onTriggered { effect() }
+                this.guard = { event.facts.let { f -> !f.collided && !f.outOfSector && f.raSense == 0 && guard(f) } }
+                targetState = st(target)
+            }.onTriggered { effect((it.event as Sensed).facts) }
 
-        fun State.goAroundOn(cond: (Facts) -> Boolean, reason: String) =
-            sensed(Phase.GO_AROUND, cond) { goAroundReason = reason }
+        fun State.goAroundWhenNeeded() =
+            sensed(Phase.GO_AROUND, { it.goAround != null }) { goAroundReason = it.goAround!! }
 
         // ATC commands that never change the phase
         fun State.accepts(vararg kinds: AtcEvent) {
@@ -89,79 +105,92 @@ class PlaneFsm(initialFix: Fix) {
             if (AltitudeEvent in kinds) transition<AltitudeEvent>()
             if (SpeedEvent in kinds) transition<SpeedEvent>()
         }
-        fun State.directTo() = transition<DirectEvent> { targetState = s.getValue(Phase.DIRECT) }
+        fun State.directTo() = transition<DirectEvent> { targetState = st(Phase.DIRECT) }
             .onTriggered { fix = (it.event as DirectEvent).fix; rwy = null }
-        fun State.clearedIls() = transition<IlsEvent> { targetState = s.getValue(Phase.CLEARED) }
+        fun State.clearedIls() = transition<IlsEvent> { targetState = st(Phase.CLEARED) }
             .onTriggered { rwy = (it.event as IlsEvent).rwy }
-        fun State.vectors() = transition<HeadingEvent> { targetState = s.getValue(Phase.VECTORED) }
+        fun State.vectors() = transition<HeadingEvent> { targetState = st(Phase.VECTORED) }
             .onTriggered { rwy = null; fix = null }
+        fun State.atcGoAround() = transition<GoAroundEvent> { targetState = st(Phase.GO_AROUND) }
+            .onTriggered { goAroundReason = "ATC instruction" }
 
-        for ((p, st) in s) if (!p.terminal) st.transition<Sensed> {
-            guard = { event.facts.outOfSector }
-            targetState = s.getValue(Phase.LEFT_SECTOR)
+        // Every airborne phase: collision, leaving the sector, TCAS RA
+        for ((p, state) in s) if (!p.terminal) {
+            state.transition<Sensed> { guard = { event.facts.collided }; targetState = st(Phase.COLLIDED) }
+            state.transition<Sensed> {
+                guard = { !event.facts.collided && event.facts.outOfSector }
+                targetState = st(Phase.LEFT_SECTOR)
+            }
+            if (p != Phase.TCAS_RA) state.transition<Sensed> {
+                guard = { event.facts.let { !it.collided && !it.outOfSector && it.raSense != 0 } }
+                targetState = st(Phase.TCAS_RA)
+            }.onTriggered { raSense = (it.event as Sensed).facts.raSense; beforeRa = p }
         }
 
-        with(s.getValue(Phase.INBOUND)) {
+        with(st(Phase.INBOUND)) {
             vectors(); directTo(); clearedIls()
             // a level or speed instruction answers the call; the plane keeps flying its STAR
-            transition<AltitudeEvent> { targetState = s.getValue(Phase.DIRECT) }
-            transition<SpeedEvent> { targetState = s.getValue(Phase.DIRECT) }
+            transition<AltitudeEvent> { targetState = st(Phase.DIRECT) }
+            transition<SpeedEvent> { targetState = st(Phase.DIRECT) }
         }
-        with(s.getValue(Phase.VECTORED)) { accepts(HeadingEvent, AltitudeEvent, SpeedEvent); directTo(); clearedIls() }
-        with(s.getValue(Phase.DIRECT)) {
+        with(st(Phase.VECTORED)) { accepts(HeadingEvent, AltitudeEvent, SpeedEvent); directTo(); clearedIls() }
+        with(st(Phase.DIRECT)) {
             vectors(); accepts(AltitudeEvent, SpeedEvent); directTo(); clearedIls()
             sensed(Phase.VECTORED, { it.fixReached }) { fix = null }
         }
-        with(s.getValue(Phase.CLEARED)) {
+        with(st(Phase.CLEARED)) {
             // a vector while cleared keeps the clearance (vector to intercept)
             accepts(HeadingEvent, AltitudeEvent, SpeedEvent); directTo(); clearedIls()
             sensed(Phase.ESTABLISHED, { it.locCapture })
             sensed(Phase.INTERCEPTING, { !it.locCapture && it.inInterceptZone })
         }
-        with(s.getValue(Phase.INTERCEPTING)) {
-            transition<HeadingEvent> { targetState = s.getValue(Phase.CLEARED) }
+        with(st(Phase.INTERCEPTING)) {
+            transition<HeadingEvent> { targetState = st(Phase.CLEARED) }
             accepts(AltitudeEvent, SpeedEvent); directTo(); clearedIls()
             sensed(Phase.ESTABLISHED, { it.locCapture })
             sensed(Phase.CLEARED, { !it.locCapture && !it.inInterceptZone })
         }
-        with(s.getValue(Phase.ESTABLISHED)) {
-            vectors(); accepts(AltitudeEvent, SpeedEvent); directTo()
-            transition<GoAroundEvent> { targetState = s.getValue(Phase.GO_AROUND) }.onTriggered { goAroundReason = "ATC instruction" }
-            transition<HandoffEvent> { targetState = s.getValue(Phase.HANDED_OFF) }.onTriggered { onGs = false }
-            goAroundOn({ it.atThreshold }, "not stabilised")
-            goAroundOn({ !it.atThreshold && it.unstable }, "unstable, too high")
-            sensed(Phase.ON_GLIDESLOPE, { !it.atThreshold && !it.unstable && it.gsCapture }) { onGs = true }
+        with(st(Phase.ESTABLISHED)) {
+            vectors(); accepts(AltitudeEvent, SpeedEvent); directTo(); atcGoAround()
+            transition<HandoffEvent> { targetState = st(Phase.HANDED_OFF) }
+            goAroundWhenNeeded()
+            sensed(Phase.ON_GLIDESLOPE, { it.goAround == null && it.gsCapture }) { onGs = true }
         }
-        with(s.getValue(Phase.ON_GLIDESLOPE)) {
-            vectors(); accepts(SpeedEvent)
-            transition<GoAroundEvent> { targetState = s.getValue(Phase.GO_AROUND) }.onTriggered { goAroundReason = "ATC instruction" }
-            transition<HandoffEvent> { targetState = s.getValue(Phase.HANDED_OFF) }
-            sensed(Phase.LANDED, { it.atThreshold && it.lowEnough })
-            goAroundOn({ it.atThreshold && !it.lowEnough }, "not stabilised")
-            goAroundOn({ !it.atThreshold && it.unstable }, "unstable, too high")
+        with(st(Phase.ON_GLIDESLOPE)) {
+            vectors(); accepts(SpeedEvent); atcGoAround()
+            transition<HandoffEvent> { targetState = st(Phase.HANDED_OFF) }
+            goAroundWhenNeeded()
+            sensed(Phase.LANDED, { it.goAround == null && it.atThreshold })
         }
-        with(s.getValue(Phase.HANDED_OFF)) {
-            sensed(Phase.LANDED, { it.atThreshold && it.lowEnough && onGs })
-            goAroundOn({ it.atThreshold && !(it.lowEnough && onGs) }, "not stabilised")
-            goAroundOn({ !it.atThreshold && it.unstable }, "unstable, too high")
-            transition<Sensed> { guard = { !onGs && !event.facts.outOfSector && !event.facts.atThreshold && !event.facts.unstable && event.facts.gsCapture } }
-                .onTriggered { onGs = true }
+        with(st(Phase.HANDED_OFF)) {
+            goAroundWhenNeeded()
+            sensed(Phase.LANDED, { it.goAround == null && it.atThreshold })
+            transition<Sensed> {
+                guard = { event.facts.let { !onGs && !it.collided && !it.outOfSector && it.raSense == 0 && it.goAround == null && it.gsCapture } }
+            }.onTriggered { onGs = true }
         }
-        with(s.getValue(Phase.GO_AROUND)) {
+        with(st(Phase.GO_AROUND)) {
             vectors(); accepts(AltitudeEvent, SpeedEvent); directTo(); clearedIls()
             sensed(Phase.VECTORED, { it.missedApproachAltReached })
+            onEntry { onGs = false }
         }
-        s.getValue(Phase.GO_AROUND).onEntry { onGs = false }
+        with(st(Phase.TCAS_RA)) {
+            // clear of conflict: back to the interrupted clearance; an approach is not resumed
+            transitionOn<Sensed> {
+                guard = { event.facts.let { !it.collided && !it.outOfSector && it.raClear } }
+                targetState = { if (beforeRa.onLocaliser || beforeRa == Phase.GO_AROUND) st(Phase.GO_AROUND) else st(beforeRa) }
+            }.onTriggered { if (beforeRa.onLocaliser || beforeRa == Phase.GO_AROUND) goAroundReason = "TCAS RA"; raSense = 0 }
+        }
     }
 
-    val phase: Phase
-        get() = machine.activeStates().firstNotNullOfOrNull { st -> Phase.entries.firstOrNull { it.name == st.name } } ?: Phase.INBOUND
+    val phase: Phase get() = currentPhase
 
     fun process(e: Event): ProcessingResult = machine.processEventBlocking(e)
 }
 
 /** Templated reason for a command the current phase refused (the machine ignored the event). */
 fun refusal(phase: Phase, cmd: Cmd): String = when {
+    phase == Phase.TCAS_RA -> "TCAS RA"
     phase == Phase.HANDED_OFF -> "with tower"
     phase.terminal -> "no longer on frequency"
     cmd is Cmd.GoAround -> "not on final"
