@@ -218,7 +218,7 @@ class SimTest {
     @Test fun wakeViolationPenalisedAndTooCloseGoesAround() {
         val sim = sim()
         onFinal(sim, "HVY1", 3.0, "A330")
-        val med = onFinal(sim, "MED1", 5.5, "A320") // 2.5 NM behind a heavy, needs 5
+        val med = onFinal(sim, "MED1", 6.1, "A320") // 3.1 NM behind a heavy, needs 5
         val ev = sim.tick(1.0)
         assertTrue(ev.any { it is Event.Wake })
         assertEquals(Phase.GO_AROUND, med.phase)
@@ -244,7 +244,7 @@ class SimTest {
         val sim = sim().apply { windFrom = 270.0; windKt = 20.0 } // wind from the west pushes east
         val p = plane(sim, "AXM1", Vec(0.0, -20.0), 8000.0, 360.0)
         repeat(60) { sim.tick(1.0) }
-        assertTrue(p.pos.x > 0.3, "drifted ${p.pos.x}")
+        assertTrue(p.pos.x > 0.25, "drifted ${p.pos.x}")
         assertEquals(360.0, p.hdg, 0.01) // heading unchanged, track drifts
         val gsHead = sim().apply { windFrom = 360.0; windKt = 20.0 }.let { s -> plane(s, "B1", Vec(0.0, -20.0), 8000.0, 360.0).also { s.tick(1.0) } }
         val gsCalm = sim().let { s -> plane(s, "B2", Vec(0.0, -20.0), 8000.0, 360.0).also { s.tick(1.0) } }

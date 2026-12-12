@@ -200,7 +200,7 @@ class Sim(val air: Airspace, val rnd: Random = Random.Default) {
                     note("WAKE ${follow.first.callsign} behind ${lead.first.callsign} %.1f/%.0f NM −3".format(gap, need))
                     ev += Event.Wake(follow.first, lead.first, gap, need)
                 }
-                if (gap < need - WAKE_GA_MARGIN_NM && follow.second < 6) ga += follow.first.callsign
+                if (gap < need - WAKE_GA_MARGIN_NM && follow.second < 10) ga += follow.first.callsign
             }
         }
         wakeConflicts.retainAll(now); wakeConflicts += now
