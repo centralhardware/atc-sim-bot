@@ -6,6 +6,7 @@ import io.ktor.server.engine.*
 import io.ktor.http.content.*
 import io.ktor.server.http.content.*
 import io.ktor.server.plugins.compression.*
+import io.ktor.server.plugins.autohead.*
 import io.ktor.server.netty.*
 import io.ktor.server.response.*
 import io.ktor.server.routing.*
@@ -25,6 +26,7 @@ private const val FAVICON_SVG =
 private val SID = Regex("[A-Za-z0-9_-]{8,64}")
 
 fun Application.module(sessions: Sessions) {
+    install(AutoHeadResponse)
     install(WebSockets) { pingPeriod = 15.seconds }
     // on-the-fly compression for what has no precompressed copy (static files are served from .gz below)
     install(Compression) {
