@@ -1,5 +1,6 @@
 package atc
 
+import kotlin.math.abs
 import kotlin.math.roundToInt
 import ru.nsk.kstatemachine.statemachine.ProcessingResult
 
@@ -12,7 +13,12 @@ sealed interface Cmd {
     data object GoAround : Cmd
     data object Handoff : Cmd
     data object ResumeStar : Cmd
+    /** An information request: the pilot answers with the current value, nothing changes. */
+    data class Report(val kind: ReportKind) : Cmd
 }
+
+enum class ReportKind { LEVEL, HEADING, SPEED, POSITION, INTENTIONS, ESTABLISHED, STAR }
+
 
 private val HDG = Regex("([HLR])(\\d{1,3})")
 private val ALT = Regex("A(\\d{1,3})")
@@ -46,6 +52,11 @@ fun parseCommands(line: String): List<Cmd>? {
             tok == "GA" -> { out += Cmd.GoAround; i++ }
             tok == "HO" -> { out += Cmd.Handoff; i++ }
             tok == "RS" -> { out += Cmd.ResumeStar; i++ }
+            tok == "?A" -> { out += Cmd.Report(ReportKind.LEVEL); i++ }
+            tok == "?H" -> { out += Cmd.Report(ReportKind.HEADING); i++ }
+            tok == "?S" -> { out += Cmd.Report(ReportKind.SPEED); i++ }
+            tok == "?P" -> { out += Cmd.Report(ReportKind.POSITION); i++ }
+            tok == "?I" -> { out += Cmd.Report(ReportKind.INTENTIONS); i++ }
             else -> return null
         }
     }
@@ -63,6 +74,7 @@ fun Sim.apply(p: Plane, cmds: List<Cmd>): Pair<String, Event?> {
     var refusal: String? = null
     p.lastAtcAt = simTime
     for (c in cmds) {
+        if (c is Cmd.Report) { parts += report(p, c.kind); continue }
         val ev = when (c) {
             is Cmd.Heading -> HeadingEvent
             is Cmd.Altitude -> if (c.ft in 2000..25000) AltitudeEvent else null.also { refusal = Phrase.level(c.ft.toDouble()) }
@@ -72,6 +84,7 @@ fun Sim.apply(p: Plane, cmds: List<Cmd>): Pair<String, Event?> {
             Cmd.GoAround -> GoAroundEvent
             Cmd.Handoff -> HandoffEvent
             Cmd.ResumeStar -> ResumeStarEvent(rejoinLeg(p))
+            is Cmd.Report -> null
         } ?: break
         val phaseBefore = p.phase
         if (p.fsm.process(ev) != ProcessingResult.PROCESSED) { refusal = refusal(p.phase, c); break }
@@ -98,12 +111,15 @@ fun Sim.apply(p: Plane, cmds: List<Cmd>): Pair<String, Event?> {
             }
             Cmd.GoAround -> "going around"
             Cmd.Handoff -> "contact Kuala Lumpur Tower one one eight decimal eight, good day"
+            is Cmd.Report -> ""
             Cmd.ResumeStar -> "resuming ${p.fsm.star.name.let { n -> n.substringBefore(' ') + " " + Phrase.digits(n.substringAfter(' ')) + " " + n.last().let(::phonetic) }} arrival, next ${p.fsm.legFix.name}"
         }
     }
     val event = entered(p, before)
     if (p.phase == Phase.GO_AROUND && before != Phase.GO_AROUND) parts += "${Phrase.heading(p.cmdHdg)}, climb ${Phrase.level(p.cmdAlt)}"
     refusal?.let { parts += "unable $it" }
+    // a pure information request is answered callsign first: "Thai tree fife zero, maintaining …"
+    if (cmds.all { it is Cmd.Report }) return "${Phrase.callsign(p)}, ${parts.joinToString(", ")}" to event
     return parts.joinToString(", ").replaceFirstChar { it.uppercase() } + ", ${Phrase.callsign(p)}" to event
 }
 
@@ -118,3 +134,31 @@ fun rejoinLeg(p: Plane): Int =
 
 private val PHONETIC = mapOf('A' to "Alpha", 'B' to "Bravo", 'C' to "Charlie", 'D' to "Delta", 'G' to "Golf", 'H' to "Hotel")
 fun phonetic(c: Char) = PHONETIC[c.uppercaseChar()] ?: c.toString()
+
+private val CARDINAL = listOf("north", "north-east", "east", "south-east", "south", "south-west", "west", "north-west")
+
+/** The pilot's answer to an information request, in ICAO phraseology. */
+fun Sim.report(p: Plane, kind: ReportKind): String {
+    val star = p.fsm.star.name.let { n -> "${n.substringBefore(' ')} ${Phrase.digits(n.substringAfter(' '))} ${phonetic(n.last())} arrival" }
+    return when (kind) {
+        ReportKind.LEVEL -> {
+            val moving = abs(p.alt - p.cmdAlt) > 50 && p.phase != Phase.ON_GLIDESLOPE
+            val now = (if (moving) "passing " else "maintaining ") + Phrase.level(p.alt)
+            if (!moving) now else now + ", ${if (p.cmdAlt > p.alt) "climbing" else "descending"} ${Phrase.level(p.cmdAlt)}"
+        }
+        ReportKind.HEADING -> Phrase.heading(p.hdg)
+        ReportKind.SPEED -> Phrase.speed(p.ias)
+        ReportKind.POSITION -> {
+            val r = p.fsm.rwy
+            if (p.phase.onLocaliser && r != null) "${Phrase.digits(p.ilsGeometry(r).first.roundToInt())} miles final ${Phrase.runway(r.id)}"
+            else "${Phrase.digits(p.pos.len().roundToInt())} miles ${CARDINAL[((p.pos.bearing() + 22.5) / 45).toInt() % 8]} of Kuala Lumpur"
+        }
+        ReportKind.ESTABLISHED -> if (p.phase.onLocaliser) "established localiser ${Phrase.runway(p.fsm.rwy!!.id)}" else "negative, not established"
+        ReportKind.STAR -> "$star, next ${p.fsm.legFix.name}"
+        ReportKind.INTENTIONS -> when (p.phase) {
+            Phase.ON_STAR -> "continuing the $star, expecting ILS ${Phrase.runway(p.fsm.star.runway)}"
+            Phase.GO_AROUND -> "request vectors for another ILS approach"
+            else -> "request vectors for the ILS ${Phrase.runway(p.fsm.rwy?.id ?: p.fsm.star.runway)}"
+        }
+    }
+}

@@ -331,4 +331,29 @@ class SimTest {
         assertTrue(p.cmdHdg == 260.0 || p.cmdHdg == 280.0)
         assertFalse(reply.contains("two seven zero"), reply)
     }
+
+    // ---- parser regressions ----
+
+    @Test fun typoVerbAndBareLevelIsNotASpeed() {
+        val (cs, rest) = splitCallsign("Red Cap two tree seven six, decent 200", air)!!
+        assertEquals("AXM2376", cs)
+        assertEquals(listOf(Cmd.Altitude(20000)), parseLine(rest, air))
+        assertEquals(listOf(Cmd.Altitude(5000)), parseLine("clime 50", air))
+        assertEquals(listOf(Cmd.Altitude(8000)), parseLine("desend 8000 feet", air))
+        assertEquals("descend", canonicalWord("decent"))
+        assertEquals("left", canonicalWord("left"))
+    }
+
+    @Test fun informationRequests() {
+        assertEquals(listOf(Cmd.Report(ReportKind.LEVEL)), parseLine("report height", air))
+        assertEquals(listOf(Cmd.Report(ReportKind.HEADING)), parseLine("say heading", air))
+        assertEquals(listOf(Cmd.Report(ReportKind.SPEED)), parseLine("?S", air))
+        val sim = sim()
+        val p = plane(sim, "THA350", Vec(0.0, -20.0), 12000.0, 360.0)
+        sim.apply(p, parseCommands("FL80")!!)
+        sim.tick(1.0)
+        val (reply, _) = sim.apply(p, parseLine("report height", air)!!)
+        assertTrue(reply.startsWith("x tree fife zero, passing flight level one one niner"), reply)
+        assertTrue(reply.contains("descending eight thousand feet"), reply)
+    }
 }

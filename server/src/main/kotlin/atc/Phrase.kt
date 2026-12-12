@@ -73,10 +73,37 @@ fun normalisePhrase(text: String): String {
             }
             continue
         }
-        out += w
+        out += canonicalWord(w)
         i++
     }
     return out.joinToString(" ")
+}
+
+/** Words of the instruction grammar; a typed word within a small edit distance is read as one of them. */
+private val KEYWORDS = listOf(
+    "climb", "descend", "maintain", "heading", "speed", "direct", "proceed", "cleared", "approach", "runway",
+    "contact", "tower", "resume", "reduce", "increase", "knots", "level", "flight", "around", "report", "confirm",
+    "height", "altitude", "position", "distance", "intentions", "established",
+)
+
+private fun editDistance(a: String, b: String): Int {
+    val d = IntArray(b.length + 1) { it }
+    for (i in 1..a.length) {
+        var prev = d[0]; d[0] = i
+        for (j in 1..b.length) {
+            val cur = d[j]
+            d[j] = minOf(d[j] + 1, d[j - 1] + 1, prev + if (a[i - 1] == b[j - 1]) 0 else 1)
+            prev = cur
+        }
+    }
+    return d[b.length]
+}
+
+/** "decent" → "descend", "clime" → "climb": up to 1 edit for short words, 2 for words of 6+ letters. */
+fun canonicalWord(w: String): String {
+    if (w.length < 4 || w.any { !it.isLetter() } || w in KEYWORDS) return w
+    val limit = if (w.length >= 6) 2 else 1
+    return KEYWORDS.map { it to editDistance(w, it) }.filter { it.second <= limit }.minByOrNull { it.second }?.first ?: w
 }
 
 private data class PhraseRule(val regex: Regex, val make: (MatchResult) -> Cmd?)
@@ -91,7 +118,23 @@ private val PHRASE_RULES = listOf(
     PhraseRule(Regex("""(?:climb|descend|maintain)(?: and maintain)?(?: to)?(?: altitude)? (\d{4,5})(?: feet| ft)?""")) { m ->
         Cmd.Altitude(m.groupValues[1].toInt())
     },
+    // a bare number after climb/descend is in hundreds of feet: "descend 200" = FL200, "descend 50" = 5000 ft
+    PhraseRule(Regex("""(?:climb|descend)(?: and maintain)?(?: to)? (\d{2,3})(?!\d)(?! ?(?:feet|ft|knots|kt))""")) { m ->
+        m.groupValues[1].toInt().takeIf { it in 20..450 }?.let { Cmd.Altitude(it * 100) }
+    },
+    // a speed needs a speed word: a bare number is never read as a speed
     PhraseRule(Regex("""(?:reduce |increase )?speed(?: to)? (\d{3})(?: knots| kt)?""")) { m -> Cmd.Speed(m.groupValues[1].toInt()) },
+    PhraseRule(Regex("""(?:report|say|confirm)(?: your)? (height|altitude|flight level|level|heading|speed|airspeed|position|distance|intentions|established|star|arrival)""")) { m ->
+        Cmd.Report(when (m.groupValues[1]) {
+            "height", "altitude", "level", "flight level" -> ReportKind.LEVEL
+            "heading" -> ReportKind.HEADING
+            "speed", "airspeed" -> ReportKind.SPEED
+            "position", "distance" -> ReportKind.POSITION
+            "intentions" -> ReportKind.INTENTIONS
+            "established" -> ReportKind.ESTABLISHED
+            else -> ReportKind.STAR
+        })
+    },
     PhraseRule(Regex("""(?:proceed )?direct(?: to)? ([a-z]{3,5}\d{0,3})""")) { m -> Cmd.Direct(m.groupValues[1].uppercase()) },
     PhraseRule(Regex("""cleared (?:for )?(?:the )?ils(?: approach)?(?: runway)? (\d{2})(?: ?(l|r|left|right))?""")) { m ->
         Cmd.Ils(m.groupValues[1] + (m.groupValues[2].firstOrNull()?.uppercaseChar()?.toString() ?: ""))

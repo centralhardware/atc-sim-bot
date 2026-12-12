@@ -103,6 +103,12 @@ class Nlu(private val def: AirspaceDef) {
         }
 
         /** Turns model output into commands, or "say again" when it is unsure or a slot cannot be read. */
+        private val SPEED_WORDS = setOf("speed", "spd", "knots", "kt", "kts", "reduce", "increase", "slow")
+        private val REPORT_INTENTS = mapOf(
+            "report_level" to ReportKind.LEVEL, "report_heading" to ReportKind.HEADING, "report_speed" to ReportKind.SPEED,
+            "report_position" to ReportKind.POSITION, "report_intentions" to ReportKind.INTENTIONS,
+        )
+
         fun decode(tagged: List<Tagged>, intents: Map<String, Double>, def: AirspaceDef): NluResult {
             val weakTag = tagged.minOf { it.p }
             val weakIntent = intents.values.minOf { kotlin.math.abs(it - 0.5) }
@@ -123,7 +129,10 @@ class Nlu(private val def: AirspaceDef) {
                         ?: return NluResult.SayAgain("heading")
                     "ALT" -> Normalize.altitude(s.words)?.let { Cmd.Altitude(it) } ?: return NluResult.SayAgain("altitude")
                     "FL" -> Normalize.flightLevel(s.words)?.let { Cmd.Altitude(it * 100) } ?: return NluResult.SayAgain("flight level")
-                    "SPD" -> Normalize.speed(s.words)?.let { Cmd.Speed(it) } ?: return NluResult.SayAgain("speed")
+                    // a speed only with a speed word: a bare number next to a level verb is ambiguous → say again
+                    "SPD" -> if (tagged.none { it.word in SPEED_WORDS } && s.words.none { it.startsWith("s") || it.endsWith("kt") })
+                        return NluResult.SayAgain("speed without a speed word")
+                        else Normalize.speed(s.words)?.let { Cmd.Speed(it) } ?: return NluResult.SayAgain("speed")
                     // a fix after "resume" names the STAR; after "hold" there is no sim command yet
                     "FIX" -> if ("direct" !in on) null
                         else Normalize.fix(s.words, def)?.let { Cmd.Direct(it) } ?: return NluResult.SayAgain("fix")
@@ -133,6 +142,7 @@ class Nlu(private val def: AirspaceDef) {
                 if (cmd != null) cmds += s.start to cmd
             }
             if ("resume_star" in on) cmds += (sp.firstOrNull { it.label == "FIX" && "direct" !in on }?.start ?: tagged.size) to Cmd.ResumeStar
+            REPORT_INTENTS.forEach { (intent, kind) -> if (intent in on) cmds += tagged.size + 2 to Cmd.Report(kind) }
             if ("go_around" in on) cmds += tagged.size to Cmd.GoAround
             if ("handoff" in on) cmds += tagged.size + 1 to Cmd.Handoff
             // every predicted intent that needs a value must have produced one

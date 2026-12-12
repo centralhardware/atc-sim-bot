@@ -15,7 +15,8 @@ AIRLINES = AIR["airlines"]
 STARS = [x["name"] for x in AIR.get("stars", [])]
 
 INTENTS = ["heading", "altitude", "flight_level", "speed", "direct", "resume_star", "ils", "go_around",
-           "handoff", "hold", "maintain", "expedite", "say_again", "none"]
+           "handoff", "hold", "maintain", "expedite", "say_again", "none",
+           "report_level", "report_heading", "report_speed", "report_position", "report_intentions"]
 SLOTS = ["CALLSIGN", "LEFT", "RIGHT", "HDG", "ALT", "FL", "SPD", "FIX", "RWY"]
 TAGS = ["O"] + [f"{p}-{s}" for s in SLOTS for p in "BI"]
 
@@ -125,7 +126,7 @@ def c_altitude(s, sloppy):
     if sloppy:
         if P(0.25):
             s.slot(["a" + str(ft // 100)], "ALT"); return
-        v = R.choice(["descend", "climb", "down", "up", "desc", "dsc", "climb to", "descend to", "", "alt", "altitude"])
+        v = R.choice(["descend", "climb", "down", "up", "desc", "dsc", "climb to", "descend to", "", "alt", "altitude", "decent", "desend", "decend", "dscend", "clime", "climp", "clim"])
         if v: s.o(v)
         s.slot(altitude_words(ft, R.choice(["k", "digits", "digits", "words"])), "ALT")
         return
@@ -143,8 +144,10 @@ def c_fl(s, sloppy):
     s.intents.add("flight_level")
     if sloppy:
         if P(0.4): s.slot(["fl" + str(fl)], "FL"); return
-        v = R.choice(["descend", "climb", "down", "up", ""])
+        v = R.choice(["descend", "climb", "down", "up", "", "decent", "desend", "decend", "dscend", "clime", "climp", "clim"])
         if v: s.o(v)
+        # a bare 3-digit number after a climb/descend verb is a flight level: "decent 200" = FL200
+        if v and P(0.4): s.slot([str(fl * 10 // 10)] if fl >= 100 else ["0" + str(fl)], "FL"); return
         s.o(R.choice(["fl", "level", "flight level"])).slot([str(fl)], "FL"); return
     if P(0.8): s.o(R.choice(["descend", "climb"]) + R.choice([" and maintain", " to", ""]))
     else: s.o("maintain"); s.intents.add("maintain")
@@ -156,7 +159,8 @@ def c_speed(s, sloppy):
     s.intents.add("speed")
     if sloppy:
         if P(0.3): s.slot(["s" + str(kt)], "SPD"); return
-        pre = R.choice(["speed", "spd", "reduce", "slow", "increase", "slow to", "reduce to", ""])
+        # always a speed word: a bare number is never a speed (ambiguous with levels)
+        pre = R.choice(["speed", "spd", "reduce", "slow", "increase", "slow to", "reduce to", "speed"])
         if pre: s.o(pre)
         s.slot([str(kt)] if P(0.7) else [f"{kt}kt"], "SPD")
         if P(0.3): s.o(R.choice(["kt", "knots", "kts"]))
@@ -247,7 +251,23 @@ def c_say_again(s, sloppy):
     s.o(R.choice(["say again", "say again your callsign", "say again please", "repeat", "sa", "station calling say again", "confirm callsign"]))
 
 
-CLAUSES = [(c_heading, 6), (c_altitude, 6), (c_fl, 3), (c_speed, 5), (c_direct, 4), (c_ils, 4), (c_ga, 1.5),
+REPORTS = {
+    "report_level": ["height", "altitude", "level", "flight level", "passing level", "your level", "hight", "altitde"],
+    "report_heading": ["heading", "your heading", "headng"],
+    "report_speed": ["speed", "indicated speed", "airspeed", "your speed", "sped"],
+    "report_position": ["position", "distance", "your position", "distance to touchdown", "posit"],
+    "report_intentions": ["intentions", "your intentions", "intentons"],
+}
+
+
+def c_report(s, sloppy):
+    kind = R.choice(list(REPORTS))
+    s.intents.add(kind)
+    verb = R.choice(["report", "say", "confirm", "reprt", "say your", "report your", "confirm your"] if sloppy else ["report", "say", "confirm"])
+    s.o(verb).o(R.choice(REPORTS[kind]))
+
+
+CLAUSES = [(c_report, 3), (c_heading, 6), (c_altitude, 6), (c_fl, 3), (c_speed, 5), (c_direct, 4), (c_ils, 4), (c_ga, 1.5),
            (c_handoff, 1.5), (c_hold, 1.5), (c_star, 1.5), (c_expedite, 1), (c_maintain_present, 1), (c_say_again, 1)]
 FNS, WTS = zip(*CLAUSES)
 
