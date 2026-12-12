@@ -1,0 +1,124 @@
+package atc
+
+import kotlin.math.roundToInt
+
+/** ICAO radiotelephony rendering (Annex 10 Vol II / Doc 9432 digit pronunciation). */
+object Phrase {
+    private val DIGITS = listOf("zero", "one", "two", "tree", "four", "fife", "six", "seven", "eight", "niner")
+
+    fun digits(s: String) = s.filter { it.isDigit() }.map { DIGITS[it - '0'] }.joinToString(" ")
+    fun digits(n: Int) = digits(n.toString())
+
+    /** "Malaysian one two tree" — telephony designator plus the flight number digit by digit. */
+    fun callsign(p: Plane) = "${p.telephony} ${digits(p.callsign.dropWhile { it.isLetter() })}"
+
+    fun heading(h: Double) = "heading ${digits("%03d".format(h.roundToInt().let { if (it == 0) 360 else it }))}"
+
+    /** "flight level one two zero" above the transition altitude, else "four thousand five hundred feet". */
+    fun level(ft: Double): String {
+        if (ft >= TRANSITION_ALT) return "flight level ${digits("%03d".format((ft / 100).roundToInt()))}"
+        val rounded = (ft / 100).roundToInt() * 100
+        val thousands = rounded / 1000
+        val hundreds = rounded % 1000 / 100
+        val parts = mutableListOf<String>()
+        if (thousands > 0) parts += "${digits(thousands)} thousand"
+        if (hundreds > 0) parts += "${digits(hundreds)} hundred"
+        if (parts.isEmpty()) parts += "zero"
+        return parts.joinToString(" ") + " feet"
+    }
+
+    fun speed(kt: Double) = "${digits(kt.roundToInt())} knots"
+
+    fun runway(id: String): String {
+        val side = when (id.lastOrNull()) { 'L' -> " left"; 'R' -> " right"; 'C' -> " centre"; else -> "" }
+        return "runway ${digits(id)}$side"
+    }
+
+    fun turn(dir: Char?) = when (dir) { 'L' -> "turn left "; 'R' -> "turn right "; else -> "" }
+}
+
+// ---- full-phrase input ----
+
+private val NUMBER_WORDS = mapOf(
+    "zero" to 0, "one" to 1, "two" to 2, "three" to 3, "tree" to 3, "four" to 4, "five" to 5, "fife" to 5,
+    "six" to 6, "seven" to 7, "eight" to 8, "nine" to 9, "niner" to 9,
+)
+
+/**
+ * Normalises spoken numbers: digit words are concatenated ("two seven zero" → 270), "thousand"/"hundred"
+ * scale them ("tree thousand five hundred" → 3500), "left"/"right" after a runway number become L/R.
+ */
+fun normalisePhrase(text: String): String {
+    val words = text.lowercase().replace(Regex("[,.;:!?]"), " ").split(Regex("\\s+")).filter { it.isNotEmpty() }
+    val out = mutableListOf<String>()
+    var i = 0
+    while (i < words.size) {
+        val w = words[i]
+        if (w in NUMBER_WORDS || w.all { it.isDigit() }) {
+            var total = 0
+            var current = StringBuilder()
+            while (i < words.size) {
+                val x = words[i]
+                when {
+                    x in NUMBER_WORDS -> current.append(NUMBER_WORDS.getValue(x))
+                    x.all { it.isDigit() } -> current.append(x)
+                    x == "thousand" && current.isNotEmpty() -> { total += current.toString().toInt() * 1000; current = StringBuilder() }
+                    x == "hundred" && current.isNotEmpty() -> { total += current.toString().toInt() * 100; current = StringBuilder() }
+                    else -> break
+                }
+                i++
+            }
+            out += (total + (current.toString().toIntOrNull() ?: 0)).let {
+                if (total == 0) current.toString() else it.toString()
+            }
+            continue
+        }
+        out += w
+        i++
+    }
+    return out.joinToString(" ")
+}
+
+private data class PhraseRule(val regex: Regex, val make: (MatchResult) -> Cmd?)
+
+private val PHRASE_RULES = listOf(
+    PhraseRule(Regex("""(?:turn (left|right) )?heading (\d{1,3})""")) { m ->
+        m.groupValues[2].toInt().takeIf { it in 1..360 }?.let { Cmd.Heading(it, m.groupValues[1].firstOrNull()?.uppercaseChar()) }
+    },
+    PhraseRule(Regex("""(?:climb|descend|maintain)(?: and maintain)?(?: to)? (?:flight level|fl) (\d{2,3})""")) { m ->
+        Cmd.Altitude(m.groupValues[1].toInt() * 100)
+    },
+    PhraseRule(Regex("""(?:climb|descend|maintain)(?: and maintain)?(?: to)?(?: altitude)? (\d{4,5})(?: feet| ft)?""")) { m ->
+        Cmd.Altitude(m.groupValues[1].toInt())
+    },
+    PhraseRule(Regex("""(?:reduce |increase )?speed(?: to)? (\d{3})(?: knots| kt)?""")) { m -> Cmd.Speed(m.groupValues[1].toInt()) },
+    PhraseRule(Regex("""(?:proceed )?direct(?: to)? ([a-z]{3,5}\d{0,3})""")) { m -> Cmd.Direct(m.groupValues[1].uppercase()) },
+    PhraseRule(Regex("""cleared (?:for )?(?:the )?ils(?: approach)?(?: runway)? (\d{2})(?: ?(l|r|left|right))?""")) { m ->
+        Cmd.Ils(m.groupValues[1] + (m.groupValues[2].firstOrNull()?.uppercaseChar()?.toString() ?: ""))
+    },
+    PhraseRule(Regex("""go around""")) { Cmd.GoAround },
+    PhraseRule(Regex("""contact (?:kuala lumpur )?tower""")) { Cmd.Handoff },
+    PhraseRule(Regex("""resume (?:the )?(?:star|own navigation)""")) { Cmd.ResumeStar },
+)
+
+/** Deterministic parser for full radiotelephony phrases. Returns null if nothing in the text is an instruction. */
+fun parsePhrase(text: String): List<Cmd>? {
+    val norm = normalisePhrase(text)
+    val found = PHRASE_RULES.flatMap { r -> r.regex.findAll(norm).mapNotNull { m -> r.make(m)?.let { m.range.first to it } } }
+    // a "climb ... feet" match also matches the shorter flight-level-less rule only when no FL was said, so keep the first per position
+    return found.sortedBy { it.first }.distinctBy { it.first }.map { it.second }.ifEmpty { null }
+}
+
+/** Strips a leading "<telephony> <number>" and returns the ICAO callsign it names, if any. */
+fun splitCallsign(text: String, air: Airspace): Pair<String, String>? {
+    val norm = normalisePhrase(text)
+    for (a in air.def.airlines) {
+        val m = Regex("""^${Regex.escape(a.telephony.lowercase())} (\d{1,4})\b\s*(.*)$""").find(norm) ?: continue
+        return (a.icao + m.groupValues[1]) to m.groupValues[2]
+    }
+    return null
+}
+
+/** Resolution order: short grammar → full phrases → (NLU hook) → null = "say again". */
+fun parseLine(text: String, air: Airspace): List<Cmd>? =
+    parseCommands(text) ?: parsePhrase(text)

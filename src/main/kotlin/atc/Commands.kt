@@ -11,6 +11,7 @@ sealed interface Cmd {
     data class Ils(val runway: String) : Cmd
     data object GoAround : Cmd
     data object Handoff : Cmd
+    data object ResumeStar : Cmd
 }
 
 private val HDG = Regex("([HLR])(\\d{1,3})")
@@ -44,6 +45,7 @@ fun parseCommands(line: String): List<Cmd>? {
             ILS.matchEntire(tok) != null -> { out += Cmd.Ils(ILS.matchEntire(tok)!!.groupValues[1]); i++ }
             tok == "GA" -> { out += Cmd.GoAround; i++ }
             tok == "HO" -> { out += Cmd.Handoff; i++ }
+            tok == "RS" -> { out += Cmd.ResumeStar; i++ }
             else -> return null
         }
     }
@@ -59,41 +61,60 @@ fun Sim.apply(p: Plane, cmds: List<Cmd>): Pair<String, Event?> {
     val before = p.phase
     val parts = mutableListOf<String>()
     var refusal: String? = null
+    p.lastAtcAt = simTime
     for (c in cmds) {
         val ev = when (c) {
             is Cmd.Heading -> HeadingEvent
-            is Cmd.Altitude -> if (c.ft in 2000..25000) AltitudeEvent else null.also { refusal = "altitude ${altLabel(c.ft.toDouble())}" }
-            is Cmd.Speed -> if (c.kt in p.type.vmin..p.type.vmax) SpeedEvent else null.also { refusal = "speed ${c.kt}" }
-            is Cmd.Direct -> air.fix(c.fix)?.let(::DirectEvent).also { if (it == null) refusal = "unknown fix ${c.fix}" }
-            is Cmd.Ils -> air.runway(c.runway)?.let(::IlsEvent).also { if (it == null) refusal = "runway ${c.runway} not in use" }
+            is Cmd.Altitude -> if (c.ft in 2000..25000) AltitudeEvent else null.also { refusal = Phrase.level(c.ft.toDouble()) }
+            is Cmd.Speed -> if (c.kt in p.type.vmin..p.type.vmax) SpeedEvent else null.also { refusal = "speed ${Phrase.speed(c.kt.toDouble())}" }
+            is Cmd.Direct -> air.fix(c.fix)?.let { f -> DirectEvent(f, starLegOf(p, f)) }.also { if (it == null) refusal = "unknown fix ${c.fix}" }
+            is Cmd.Ils -> air.runway(c.runway)?.let(::IlsEvent).also { if (it == null) refusal = "${Phrase.runway(c.runway)} not in use" }
             Cmd.GoAround -> GoAroundEvent
             Cmd.Handoff -> HandoffEvent
+            Cmd.ResumeStar -> ResumeStarEvent(rejoinLeg(p))
         } ?: break
         val phaseBefore = p.phase
         if (p.fsm.process(ev) != ProcessingResult.PROCESSED) { refusal = refusal(p.phase, c); break }
+        // occasionally the pilot mishears a heading or level, reads it back wrong and flies it
+        val misheard = (c is Cmd.Heading || c is Cmd.Altitude) && rnd.nextDouble() < readbackErrorRate
         parts += when (c) {
             is Cmd.Heading -> {
-                p.cmdHdg = c.hdg.toDouble(); p.turnDir = c.dir
-                when (c.dir) { 'L' -> "turn left heading %03d"; 'R' -> "turn right heading %03d"; else -> "heading %03d" }.format(c.hdg)
+                val h = if (misheard) norm360(c.hdg + if (rnd.nextBoolean()) 10.0 else -10.0).let { if (it == 0.0) 360.0 else it } else c.hdg.toDouble()
+                p.cmdHdg = h; p.turnDir = c.dir; p.ownIntercept = false
+                Phrase.turn(c.dir) + Phrase.heading(h)
             }
             is Cmd.Altitude -> {
-                val verb = if (c.ft > p.alt) "climb" else "descend"
-                p.cmdAlt = c.ft.toDouble()
-                "$verb ${if (c.ft >= TRANSITION_ALT) altLabel(c.ft.toDouble()) else "${c.ft} ft"}"
+                val ft = if (misheard) c.ft + (if (rnd.nextBoolean()) 1000 else -1000) else c.ft
+                val verb = if (ft > p.alt) "climb" else "descend"
+                p.cmdAlt = ft.toDouble(); p.altAssigned = true; p.levelReported = false
+                "$verb ${Phrase.level(ft.toDouble())}"
             }
-            is Cmd.Speed -> { p.cmdIas = c.kt.toDouble(); "speed ${c.kt}" }
+            is Cmd.Speed -> { p.cmdIas = c.kt.toDouble(); p.speedAssigned = true; "speed ${Phrase.speed(c.kt.toDouble())}" }
             is Cmd.Direct -> "direct ${c.fix}"
             is Cmd.Ils -> {
                 // leaving own navigation: keep the present heading until vectored
-                if (phaseBefore == Phase.INBOUND || phaseBefore == Phase.DIRECT) { p.cmdHdg = p.hdg; p.turnDir = null }
-                "cleared ILS ${c.runway}"
+                if (phaseBefore == Phase.DIRECT) { p.cmdHdg = p.hdg; p.turnDir = null }
+                "cleared ILS approach ${Phrase.runway(c.runway)}" + if (phaseBefore == Phase.ON_STAR) " via the STAR" else ""
             }
             Cmd.GoAround -> "going around"
-            Cmd.Handoff -> "contact Kuala Lumpur Tower, good day"
+            Cmd.Handoff -> "contact Kuala Lumpur Tower one one eight decimal eight, good day"
+            Cmd.ResumeStar -> "resuming ${p.fsm.star.name.let { n -> n.substringBefore(' ') + " " + Phrase.digits(n.substringAfter(' ')) + " " + n.last().let(::phonetic) }} arrival, next ${p.fsm.legFix.name}"
         }
     }
     val event = entered(p, before)
-    if (p.phase == Phase.GO_AROUND && before != Phase.GO_AROUND) parts += "runway heading %03d, climb 3000 ft".format(p.cmdHdg.roundToInt())
+    if (p.phase == Phase.GO_AROUND && before != Phase.GO_AROUND) parts += "${Phrase.heading(p.cmdHdg)}, climb ${Phrase.level(p.cmdAlt)}"
     refusal?.let { parts += "unable $it" }
-    return parts.joinToString(", ").replaceFirstChar { it.uppercase() } + ", ${p.callsign}" to event
+    return parts.joinToString(", ").replaceFirstChar { it.uppercase() } + ", ${Phrase.callsign(p)}" to event
 }
+
+/** Index of [f] among the legs the plane has not flown yet, if the plane is on its STAR. */
+fun starLegOf(p: Plane, f: Fix): Int? =
+    if (p.phase != Phase.ON_STAR) null
+    else p.fsm.star.legs.indexOfFirst { it.fix === f }.takeIf { it >= p.fsm.leg }
+
+/** The STAR leg to rejoin: the nearest fix not yet passed. */
+fun rejoinLeg(p: Plane): Int =
+    p.fsm.star.legs.indices.drop(p.fsm.leg).minByOrNull { (p.fsm.star.legs[it].fix.pos - p.pos).len() } ?: p.fsm.leg
+
+private val PHONETIC = mapOf('A' to "Alpha", 'B' to "Bravo", 'C' to "Charlie", 'D' to "Delta", 'G' to "Golf", 'H' to "Hotel")
+fun phonetic(c: Char) = PHONETIC[c.uppercaseChar()] ?: c.toString()

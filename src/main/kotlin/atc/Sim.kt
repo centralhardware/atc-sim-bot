@@ -16,13 +16,16 @@ const val TCAS_NM = 0.5
 const val TCAS_FT = 600.0
 const val WAKE_GA_MARGIN_NM = 1.5
 const val RUNWAY_OCCUPANCY_S = 55.0
+const val EMERGENCY_RATE = 0.03
+const val IDLE_CALL_S = 150.0
 
 class Plane(
     val callsign: String, val telephony: String, val type: TypeDef,
     var pos: Vec, var alt: Double, var hdg: Double, var ias: Double,
-    initialFix: Fix,
+    star: Star,
+    val origin: String = "",
 ) {
-    val fsm = PlaneFsm(initialFix)
+    val fsm = PlaneFsm(star)
     val phase get() = fsm.phase
     // ATC-commanded targets; the state decides which of them the physics uses
     var cmdHdg = hdg
@@ -32,6 +35,20 @@ class Plane(
     var vs = 0.0 // ft/min, for the trend arrow
     var vel = Vec(0.0, 0.0) // ground velocity, NM/s
     var topicId: Long? = null
+    // ATC-assigned level/speed override the STAR constraints
+    var altAssigned = false
+    var speedAssigned = false
+    // pilot-initiated calls
+    var lastAtcAt = 0.0
+    var lastRequestAt = 0.0
+    var levelReported = true
+    var runwayInSight = false
+    var askedDirect = false
+    var askedDeviation = false
+    var askedDescent = false
+    var emergency: Emergency? = null
+    /** Cleared via the STAR and not vectored since: the crew turns onto the localiser on its own. */
+    var ownIntercept = false
 
     /** Distance before the threshold along the approach course, and cross-track (positive = right of centreline). */
     fun ilsGeometry(r: Runway): Pair<Double, Double> {
@@ -39,6 +56,11 @@ class Plane(
         val u = unit(r.course)
         return -(rel.x * u.x + rel.y * u.y) to (rel.x * u.y - rel.y * u.x)
     }
+}
+
+enum class Emergency(val call: String, val label: String) {
+    FUEL("PAN PAN, PAN PAN, PAN PAN", "PAN"),
+    MEDICAL("MAYDAY, MAYDAY, MAYDAY", "MAYDAY"),
 }
 
 fun altLabel(ft: Double): String {
@@ -50,6 +72,7 @@ fun altLabel(ft: Double): String {
 sealed interface Event {
     val plane: Plane
     data class Spawned(override val plane: Plane, val fix: String) : Event
+    data class PilotCall(override val plane: Plane, val text: String) : Event
     data class Changed(override val plane: Plane, val from: Phase, val to: Phase) : Event
     data class SepLoss(override val plane: Plane, val other: Plane) : Event
     data class Collision(override val plane: Plane, val other: Plane) : Event
@@ -75,19 +98,81 @@ class Sim(val air: Airspace, val rnd: Random = Random.Default) {
     fun find(cs: String) = active().firstOrNull { it.callsign.equals(cs, ignoreCase = true) }
     fun note(s: String) { log.addFirst(s); while (log.size > 4) log.removeLast() }
 
+    var readbackErrorRate = 0.05
+    var pilotCalls = true
+    private val emergencyAt = mutableMapOf<String, Double>()
+
     fun spawn(): Plane? {
         if (active().size >= 8) return null
-        val fix = air.fixes.filter { it.entry }
-            .filter { f -> active().none { (it.pos - f.pos).len() < 8 } }.randomOrNull(rnd) ?: return null
+        val star = air.stars.filter { st -> active().none { (it.pos - st.entry.pos).len() < 8 } }.randomOrNull(rnd) ?: return null
         val airline = air.def.airlines.flatMap { a -> List(a.weight) { a } }.random(rnd)
         val type = air.types.getValue(airline.types.random(rnd))
         var cs: String
         do { cs = airline.icao + rnd.nextInt(1, 2999) } while (planes.any { it.callsign == cs })
-        val alt = (rnd.nextInt(10, 16) * 1000).toDouble()
-        val vkl = air.fix("VKL") ?: air.fixes.first()
-        val p = Plane(cs, airline.telephony, type, fix.pos, alt, (vkl.pos - fix.pos).bearing(), 280.0, vkl)
+        val alt = (rnd.nextInt(12, 18) * 1000).toDouble()
+        val next = star.legs.getOrNull(1)?.fix ?: star.entry
+        val p = Plane(cs, airline.telephony, type, star.entry.pos, alt, (next.pos - star.entry.pos).bearing(), 280.0, star,
+            airline.origins.randomOrNull(rnd) ?: "")
+        p.lastAtcAt = simTime; p.lastRequestAt = simTime
+        if (rnd.nextDouble() < EMERGENCY_RATE) {
+            p.emergency = if (rnd.nextBoolean()) Emergency.FUEL else Emergency.MEDICAL
+            emergencyAt[cs] = simTime + rnd.nextInt(60, 181)
+        }
         planes += p
         return p
+    }
+
+    // ---- pilot-initiated calls ----
+
+    fun initialCall(p: Plane, info: String): String {
+        val star = p.fsm.star.name
+        val starSpoken = "${star.substringBefore(' ')} ${Phrase.digits(star.substringAfter(' '))} ${phonetic(star.last())}"
+        val from = if (p.origin.isNotEmpty()) ", inbound from ${p.origin}" else ""
+        return "Kuala Lumpur Approach, ${Phrase.callsign(p)}, ${Phrase.level(p.alt)}, $starSpoken arrival$from, " +
+            "information $info, expecting ILS ${Phrase.runway(p.fsm.star.runway)}"
+    }
+
+    /** At most one pilot call per plane per tick, chosen by fixed priority. */
+    private fun pilotCall(p: Plane): String? {
+        if (!pilotCalls) return null
+        val cs = Phrase.callsign(p)
+        val ph = p.phase
+        emergencyAt[p.callsign]?.let { at ->
+            if (simTime >= at) {
+                emergencyAt.remove(p.callsign)
+                val e = p.emergency!!
+                val what = if (e == Emergency.FUEL) "minimum fuel, fuel endurance two zero minutes, request priority landing"
+                    else "medical emergency on board, passenger unconscious, request priority landing"
+                return "${e.call}, Kuala Lumpur Approach, $cs, $what"
+            }
+        }
+        if (p.altAssigned && !p.levelReported && abs(p.alt - p.cmdAlt) < 50 && ph !in setOf(Phase.TCAS_RA, Phase.GO_AROUND)) {
+            p.levelReported = true
+            return "$cs, maintaining ${Phrase.level(p.cmdAlt)}"
+        }
+        if (ph == Phase.ON_GLIDESLOPE && !p.runwayInSight && p.fsm.rwy?.let { p.ilsGeometry(it).first < 8 } == true) {
+            p.runwayInSight = true
+            return "$cs, runway in sight"
+        }
+        val idle = simTime - maxOf(p.lastAtcAt, p.lastRequestAt)
+        if (ph == Phase.ON_STAR && !p.askedDirect && !p.fsm.lastLeg && idle > 45 && rnd.nextDouble() < 0.01) {
+            p.askedDirect = true; p.lastRequestAt = simTime
+            return "$cs, request direct ${p.fsm.star.legs.last().fix.name}"
+        }
+        if (ph in setOf(Phase.ON_STAR, Phase.VECTORED, Phase.DIRECT) && !p.askedDeviation && p.alt > 6000 && idle > 30 && rnd.nextDouble() < 0.002) {
+            p.askedDeviation = true; p.lastRequestAt = simTime
+            val dir = if (rnd.nextBoolean()) "left" else "right"
+            return "$cs, request deviation one fife degrees $dir of track due weather"
+        }
+        if (ph in setOf(Phase.VECTORED, Phase.DIRECT) && !p.askedDescent && p.alt > 10000 && p.pos.len() < 35 && abs(p.vs) < 100) {
+            p.askedDescent = true; p.lastRequestAt = simTime
+            return "$cs, approaching top of descent, request descent"
+        }
+        if (ph in setOf(Phase.VECTORED, Phase.DIRECT, Phase.GO_AROUND) && idle > IDLE_CALL_S) {
+            p.lastRequestAt = simTime
+            return if (p.alt > 5000) "Approach, $cs, request further descent" else "Approach, $cs, request vectors for the ILS"
+        }
+        return null
     }
 
     fun tick(dt: Double): List<Event> {
@@ -107,7 +192,10 @@ class Sim(val air: Airspace, val rnd: Random = Random.Default) {
             p.fsm.process(Sensed(sense(p, p.callsign in collided, ra, p.callsign in wakeGa)))
             // reaching the fix, the missed-approach altitude or clear of conflict: hold the present heading
             if (p.phase == Phase.VECTORED && before != Phase.VECTORED) { p.cmdHdg = p.hdg; p.turnDir = null }
+            // end of the STAR with an approach clearance: turn onto the localiser course
+            if (p.phase == Phase.CLEARED && before == Phase.ON_STAR) { p.cmdHdg = p.fsm.rwy!!.course; p.ownIntercept = true }
             entered(p, before)?.let { ev += it }
+            if (!p.phase.terminal) pilotCall(p)?.let { ev += Event.PilotCall(p, it) }
         }
         checkSeparation(ev)
         return ev
@@ -213,6 +301,10 @@ class Sim(val air: Airspace, val rnd: Random = Random.Default) {
     fun entered(p: Plane, prev: Phase): Event? {
         val next = p.phase
         if (prev == next) return null
+        if (prev == Phase.ON_STAR) {
+            if (!p.altAssigned) p.cmdAlt = p.alt
+            if (!p.speedAssigned) p.cmdIas = p.ias
+        }
         when (next) {
             Phase.GO_AROUND -> {
                 p.cmdHdg = p.fsm.rwy?.course ?: p.hdg; p.turnDir = null
@@ -221,7 +313,7 @@ class Sim(val air: Airspace, val rnd: Random = Random.Default) {
             }
             Phase.HANDED_OFF -> { score += 2; note("${p.callsign} to tower +2") }
             Phase.LANDED -> {
-                val pts = if (prev == Phase.HANDED_OFF) 10 else 5
+                val pts = (if (prev == Phase.HANDED_OFF) 10 else 5) + (if (p.emergency != null) 5 else 0)
                 score += pts; landed++; note("${p.callsign} landed ${p.fsm.rwy?.id} +$pts")
                 p.fsm.rwy?.let { runwayBusyUntil[it.id] = simTime + RUNWAY_OCCUPANCY_S }
             }
@@ -241,7 +333,7 @@ class Sim(val air: Airspace, val rnd: Random = Random.Default) {
             raSense = if (ph == Phase.TCAS_RA) 0 else ra[p.callsign] ?: 0,
             raClear = ph == Phase.TCAS_RA && p.callsign !in ra,
         )
-        val fix = p.fsm.fix.takeIf { ph == Phase.DIRECT }
+        val fix = if (ph == Phase.ON_STAR) p.fsm.legFix else p.fsm.fix.takeIf { ph == Phase.DIRECT }
         val rwy = p.fsm.rwy.takeIf { ph in setOf(Phase.CLEARED, Phase.INTERCEPTING) || ph.onLocaliser }
         if (rwy == null) return base.copy(
             fixReached = fix != null && (fix.pos - p.pos).len() < 1.5,
@@ -281,7 +373,18 @@ class Sim(val air: Airspace, val rnd: Random = Random.Default) {
         val fix = p.fsm.fix
         val r = p.fsm.rwy
         when {
-            (ph == Phase.INBOUND || ph == Phase.DIRECT) && fix != null -> { tgtHdg = (fix.pos - p.pos).bearing(); turnDir = null }
+            ph == Phase.ON_STAR -> {
+                tgtHdg = (p.fsm.legFix.pos - p.pos).bearing(); turnDir = null
+                val legs = p.fsm.star.legs.drop(p.fsm.leg)
+                // descend via the STAR: towards the next altitude constraint, never climbing for it
+                if (!p.altAssigned) tgtAlt = legs.firstNotNullOfOrNull { it.altFt }?.toDouble()?.coerceAtMost(p.alt) ?: p.alt
+                if (!p.speedAssigned) tgtIas = legs.firstNotNullOfOrNull { it.speedKt }?.toDouble() ?: p.cmdIas
+            }
+            ph == Phase.DIRECT && fix != null -> { tgtHdg = (fix.pos - p.pos).bearing(); turnDir = null }
+            (ph == Phase.CLEARED || ph == Phase.INTERCEPTING) && p.ownIntercept && r != null -> {
+                val (_, xt) = p.ilsGeometry(r)
+                tgtHdg = norm360(r.course - (xt * 45).coerceIn(-30.0, 30.0)); turnDir = null
+            }
             ph == Phase.TCAS_RA -> {
                 tgtHdg = p.hdg; turnDir = null
                 tgtAlt = p.alt + p.fsm.raSense * 1000; descentFpm = 2500.0
@@ -343,7 +446,7 @@ class Sim(val air: Airspace, val rnd: Random = Random.Default) {
     }
 
     fun stateLabel(p: Plane): String = when (p.phase) {
-        Phase.INBOUND -> "INB"
+        Phase.ON_STAR -> "*" + p.fsm.legFix.name
         Phase.VECTORED -> "H%03d".format(p.cmdHdg.roundToInt())
         Phase.DIRECT -> p.fsm.fix?.name ?: "DCT"
         Phase.CLEARED -> "C${p.fsm.rwy?.id}"
@@ -367,7 +470,7 @@ class Sim(val air: Airspace, val rnd: Random = Random.Default) {
         val conflicted = conflicts.flatMap { listOf(it.first, it.second) }.toSet()
         for (p in active().sortedBy { it.pos.len() }) {
             val trend = when { p.vs > 100 -> "↑"; p.vs < -100 -> "↓"; else -> " " }
-            val mark = if (p.callsign in conflicted) "!" else " "
+            val mark = if (p.callsign in conflicted) "!" else if (p.emergency != null && p.callsign !in emergencyAt) "E" else " "
             sb.append("%s%-7s %-4s %-5s %s %03d %3d %4.1f/%03d %s\n".format(
                 mark, p.callsign, p.type.code, altLabel(p.alt), trend,
                 p.hdg.roundToInt().let { if (it == 0) 360 else it }, p.ias.roundToInt(),

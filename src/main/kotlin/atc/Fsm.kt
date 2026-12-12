@@ -10,8 +10,8 @@ import ru.nsk.kstatemachine.transition.onTriggered
 
 /** Plane phases; each is one KStateMachine state of the same name. */
 enum class Phase {
-    /** Just checked in, initial call not yet answered; flies its STAR towards the fix on its own. */
-    INBOUND,
+    /** Flying its STAR on its own: legs with their altitude/speed constraints, until vectored. */
+    ON_STAR,
     /** Under ATC vectors: flies the commanded heading. */
     VECTORED,
     DIRECT,
@@ -59,15 +59,20 @@ sealed interface AtcEvent : Event
 object HeadingEvent : AtcEvent
 object AltitudeEvent : AtcEvent
 object SpeedEvent : AtcEvent
-class DirectEvent(val fix: Fix) : AtcEvent
+/** [starLeg] is the index of [fix] among the plane's remaining STAR legs, if it is one. */
+class DirectEvent(val fix: Fix, val starLeg: Int? = null) : AtcEvent
+/** Rejoin the STAR at leg [leg]. */
+class ResumeStarEvent(val leg: Int) : AtcEvent
 class IlsEvent(val rwy: Runway) : AtcEvent
 object GoAroundEvent : AtcEvent
 object HandoffEvent : AtcEvent
 class Sensed(val facts: Facts) : Event
 
 /** The per-plane state machine plus the data its states carry. Physics reads [phase] and these fields; it never changes them. */
-class PlaneFsm(initialFix: Fix) {
-    var fix: Fix? = initialFix; private set
+class PlaneFsm(val star: Star) {
+    var fix: Fix? = null; private set
+    /** Index of the STAR leg being flown. */
+    var leg = 0; private set
     var rwy: Runway? = null; private set
     var onGs = false; private set
     var goAroundReason = ""; private set
@@ -75,13 +80,15 @@ class PlaneFsm(initialFix: Fix) {
     /** The phase the RA interrupted; the plane returns to it when clear of conflict. */
     var beforeRa = Phase.VECTORED; private set
 
-    private var currentPhase = Phase.INBOUND
+    private var currentPhase = Phase.ON_STAR
+    val legFix: Fix get() = star.legs[leg.coerceAtMost(star.legs.lastIndex)].fix
+    val lastLeg get() = leg >= star.legs.lastIndex
 
     val machine: StateMachine = createStdLibStateMachine("plane") {
         val s = Phase.entries.associateWith { p ->
             val st = when {
                 p.terminal -> addFinalState(DefaultFinalState(p.name))
-                p == Phase.INBOUND -> addInitialState(DefaultState(p.name))
+                p == Phase.ON_STAR -> addInitialState(DefaultState(p.name))
                 else -> addState(DefaultState(p.name))
             }
             st.onEntry { currentPhase = p }
@@ -127,20 +134,32 @@ class PlaneFsm(initialFix: Fix) {
             }.onTriggered { raSense = (it.event as Sensed).facts.raSense; beforeRa = p }
         }
 
-        with(st(Phase.INBOUND)) {
-            vectors(); directTo(); clearedIls()
-            // a level or speed instruction answers the call; the plane keeps flying its STAR
-            transition<AltitudeEvent> { targetState = st(Phase.DIRECT) }
-            transition<SpeedEvent> { targetState = st(Phase.DIRECT) }
+        fun State.resumeStar() = transition<ResumeStarEvent> { targetState = st(Phase.ON_STAR) }
+            .onTriggered { leg = (it.event as ResumeStarEvent).leg; fix = null }
+
+        with(st(Phase.ON_STAR)) {
+            vectors(); accepts(AltitudeEvent, SpeedEvent)
+            // direct to a fix further down the STAR keeps the STAR, anything else leaves it
+            transition<DirectEvent> { guard = { event.starLeg != null } }.onTriggered { leg = (it.event as DirectEvent).starLeg!! }
+            transition<DirectEvent> { guard = { event.starLeg == null }; targetState = st(Phase.DIRECT) }
+                .onTriggered { fix = (it.event as DirectEvent).fix; rwy = null }
+            // cleared for the approach via the STAR: intercepts after the last fix
+            transition<IlsEvent>().onTriggered { rwy = (it.event as IlsEvent).rwy }
+            transition<Sensed> { guard = { event.facts.let { !it.collided && !it.outOfSector && it.raSense == 0 && it.fixReached } && !lastLeg } }
+                .onTriggered { leg++ }
+            transitionOn<Sensed> {
+                guard = { event.facts.let { !it.collided && !it.outOfSector && it.raSense == 0 && it.fixReached } && lastLeg }
+                targetState = { if (rwy != null) st(Phase.CLEARED) else st(Phase.VECTORED) }
+            }
         }
-        with(st(Phase.VECTORED)) { accepts(HeadingEvent, AltitudeEvent, SpeedEvent); directTo(); clearedIls() }
+        with(st(Phase.VECTORED)) { accepts(HeadingEvent, AltitudeEvent, SpeedEvent); directTo(); clearedIls(); resumeStar() }
         with(st(Phase.DIRECT)) {
-            vectors(); accepts(AltitudeEvent, SpeedEvent); directTo(); clearedIls()
+            vectors(); accepts(AltitudeEvent, SpeedEvent); directTo(); clearedIls(); resumeStar()
             sensed(Phase.VECTORED, { it.fixReached }) { fix = null }
         }
         with(st(Phase.CLEARED)) {
             // a vector while cleared keeps the clearance (vector to intercept)
-            accepts(HeadingEvent, AltitudeEvent, SpeedEvent); directTo(); clearedIls()
+            accepts(HeadingEvent, AltitudeEvent, SpeedEvent); directTo(); clearedIls(); resumeStar()
             sensed(Phase.ESTABLISHED, { it.locCapture })
             sensed(Phase.INTERCEPTING, { !it.locCapture && it.inInterceptZone })
         }
@@ -170,7 +189,7 @@ class PlaneFsm(initialFix: Fix) {
             }.onTriggered { onGs = true }
         }
         with(st(Phase.GO_AROUND)) {
-            vectors(); accepts(AltitudeEvent, SpeedEvent); directTo(); clearedIls()
+            vectors(); accepts(AltitudeEvent, SpeedEvent); directTo(); clearedIls(); resumeStar()
             sensed(Phase.VECTORED, { it.missedApproachAltReached })
             onEntry { onGs = false }
         }
@@ -196,6 +215,7 @@ fun refusal(phase: Phase, cmd: Cmd): String = when {
     cmd is Cmd.GoAround -> "not on final"
     cmd is Cmd.Handoff -> "not established"
     cmd is Cmd.Ils && phase.onLocaliser -> "already established, go around first"
+    cmd is Cmd.ResumeStar && phase == Phase.ON_STAR -> "already on the STAR"
     phase == Phase.ON_GLIDESLOPE -> "established on the glideslope"
     else -> "not able to comply in this phase"
 }

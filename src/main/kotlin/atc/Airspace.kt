@@ -14,10 +14,15 @@ import kotlin.math.*
     val code: String, val vmin: Int, val vmax: Int, val vapp: Int,
     val climbFpm: Int, val descentFpm: Int, val heavy: Boolean,
 )
-@Serializable data class AirlineDef(val icao: String, val telephony: String, val types: List<String>, val weight: Int)
+@Serializable data class AirlineDef(
+    val icao: String, val telephony: String, val types: List<String>, val weight: Int,
+    val origins: List<String> = emptyList(),
+)
+@Serializable data class StarLegDef(val fix: String, val altFt: Int? = null, val speedKt: Int? = null)
+@Serializable data class StarDef(val name: String, val entry: String, val runway: String, val legs: List<StarLegDef>)
 @Serializable data class AirspaceDef(
     val arp: LatLon, val runways: List<RunwayDef>, val fixes: List<FixDef>,
-    val types: List<TypeDef>, val airlines: List<AirlineDef>,
+    val types: List<TypeDef>, val airlines: List<AirlineDef>, val stars: List<StarDef> = emptyList(),
 )
 
 /** Flat-earth NM coordinates around the ARP: x east, y north. Good enough inside 60 NM. */
@@ -36,6 +41,10 @@ fun unit(bearing: Double) = Vec(sin(Math.toRadians(bearing)), cos(Math.toRadians
 
 class Runway(val id: String, val thr: Vec, val course: Double, val elevationFt: Int, val active: Boolean)
 class Fix(val name: String, val pos: Vec, val entry: Boolean)
+class StarLeg(val fix: Fix, val altFt: Int?, val speedKt: Int?)
+class Star(val name: String, val runway: String, val legs: List<StarLeg>) {
+    val entry get() = legs.first().fix
+}
 
 class Airspace(val def: AirspaceDef) {
     private val cosLat = cos(Math.toRadians(def.arp.lat))
@@ -47,6 +56,7 @@ class Airspace(val def: AirspaceDef) {
     }
     val fixes = def.fixes.map { Fix(it.name, toVec(it.lat, it.lon), it.entry) }
     val types = def.types.associateBy { it.code }
+    val stars = def.stars.map { sd -> Star(sd.name, sd.runway, sd.legs.map { StarLeg(fix(it.fix)!!, it.altFt, it.speedKt) }) }
 
     fun runway(id: String) = runways.firstOrNull { it.id == id && it.active }
     fun fix(name: String) = fixes.firstOrNull { it.name == name }

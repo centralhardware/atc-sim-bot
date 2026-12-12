@@ -7,6 +7,7 @@ import kotlin.test.*
 class SimTest {
     private val air = Airspace.load()
     private val vkl = air.fix("VKL")!!
+    private val star = air.stars.first { it.name == "GUPTA 1G" }
     private val r32l = air.runway("32L")!!
     private val r32r = air.runway("32R")!!
 
@@ -25,17 +26,33 @@ class SimTest {
 
     // ---- transition table, against the KStateMachine machine ----
 
-    private fun fsm() = PlaneFsm(vkl)
+    private fun fsm() = PlaneFsm(star)
     private fun PlaneFsm.drive(vararg events: ru.nsk.kstatemachine.event.Event) = events.forEach { process(it) }
     private val established = Facts(locCapture = true, inInterceptZone = true)
 
     @Test fun startsInbound() = assertEquals(Phase.INBOUND, fsm().phase)
 
-    @Test fun inboundAnsweredByVectorLevelOrDirect() {
+    @Test fun starPhaseTransitions() {
         assertEquals(Phase.VECTORED, fsm().apply { drive(HeadingEvent) }.phase)
-        assertEquals(Phase.DIRECT, fsm().apply { drive(AltitudeEvent) }.phase)
-        assertEquals(Phase.DIRECT, fsm().apply { drive(SpeedEvent) }.phase)
-        assertEquals(Phase.CLEARED, fsm().apply { drive(IlsEvent(r32l)) }.phase)
+        assertEquals(Phase.ON_STAR, fsm().apply { drive(AltitudeEvent, SpeedEvent) }.phase)
+        assertEquals(Phase.DIRECT, fsm().apply { drive(DirectEvent(vkl)) }.phase)
+        // direct to a fix further down the STAR stays on it
+        fsm().apply { drive(DirectEvent(star.legs[2].fix, 2)) }.let { assertEquals(Phase.ON_STAR, it.phase); assertEquals(2, it.leg) }
+        // cleared via the STAR: stays on it, then turns onto the approach after the last fix
+        val f = fsm().apply { drive(IlsEvent(r32r)) }
+        assertEquals(Phase.ON_STAR, f.phase)
+        repeat(star.legs.size - 1) { f.drive(Sensed(Facts(fixReached = true))) }
+        assertEquals(Phase.ON_STAR, f.phase); assertTrue(f.lastLeg)
+        f.drive(Sensed(Facts(fixReached = true)))
+        assertEquals(Phase.CLEARED, f.phase)
+        // end of the STAR without a clearance: vectors
+        val g = fsm()
+        repeat(star.legs.size) { g.drive(Sensed(Facts(fixReached = true))) }
+        assertEquals(Phase.VECTORED, g.phase)
+        // resume
+        g.drive(ResumeStarEvent(1))
+        assertEquals(Phase.ON_STAR, g.phase); assertEquals(1, g.leg)
+        assertEquals(ProcessingResult.IGNORED, g.process(ResumeStarEvent(1)))
     }
 
     @Test fun goAroundAndHandoffRefusedBeforeFinal() {
@@ -110,14 +127,14 @@ class SimTest {
 
     // ---- physics + machine together ----
 
-    private fun sim() = Sim(air, Random(1)).apply { nextSpawn = 1e9; windKt = 0.0; windDrifts = false }
+    private fun sim() = Sim(air, Random(1)).apply { nextSpawn = 1e9; windKt = 0.0; windDrifts = false; readbackErrorRate = 0.0; pilotCalls = false }
 
     @Test fun planeOnFinalLands() {
         val sim = sim()
         val start = r32r.thr + unit(r32r.course + 180).let { Vec(it.x * 12, it.y * 12) }
-        val p = Plane("MAS1", "Malaysian", air.types.getValue("A330"), start, 3000.0, r32r.course, 180.0, vkl)
+        val p = Plane("MAS1", "Malaysian", air.types.getValue("A330"), start, 3000.0, r32r.course, 180.0, star)
         sim.planes += p
-        assertTrue(sim.apply(p, parseCommands("H${r32r.course.toInt()} ILS 32R")!!).first.contains("cleared ILS 32R"))
+        assertTrue(sim.apply(p, parseCommands("H${r32r.course.toInt()} ILS 32R")!!).first.contains("cleared ILS approach runway tree two right"))
         repeat(60) { sim.tick(3.0) }
         assertTrue(p.phase == Phase.ON_GLIDESLOPE, sim.renderScope(1))
         assertTrue(sim.apply(p, parseCommands("HO")!!).first.contains("Tower"))
@@ -128,16 +145,16 @@ class SimTest {
 
     @Test fun lineStopsAtRefusedCommand() {
         val sim = sim()
-        val p = Plane("AXM1", "Red Cap", air.types.getValue("A320"), Vec(0.0, -20.0), 8000.0, 0.0, 250.0, vkl)
+        val p = Plane("AXM1", "Red Cap", air.types.getValue("A320"), Vec(0.0, -20.0), 8000.0, 0.0, 250.0, star)
         sim.planes += p
         val (reply, _) = sim.apply(p, parseCommands("H090 HO S200")!!)
-        assertEquals("Heading 090, unable not established, AXM1", reply)
+        assertEquals("Heading zero niner zero, unable not established, Red Cap one", reply)
         assertEquals(250.0, p.cmdIas)
     }
 
     @Test fun headingTurnsLeftWhenTold() {
         val sim = sim()
-        val p = Plane("AXM1", "Red Cap", air.types.getValue("A320"), Vec(0.0, -20.0), 8000.0, 0.0, 250.0, vkl)
+        val p = Plane("AXM1", "Red Cap", air.types.getValue("A320"), Vec(0.0, -20.0), 8000.0, 0.0, 250.0, star)
         sim.planes += p
         sim.apply(p, parseCommands("L090")!!)
         sim.tick(3.0)
@@ -146,8 +163,8 @@ class SimTest {
 
     @Test fun separationLossPenalisedOnce() {
         val sim = sim()
-        sim.planes += Plane("A1", "x", air.types.getValue("A320"), Vec(0.0, 10.0), 8000.0, 90.0, 250.0, vkl).also { sim.apply(it, listOf(Cmd.Heading(90, null))) }
-        sim.planes += Plane("A2", "x", air.types.getValue("A320"), Vec(1.0, 10.0), 8500.0, 90.0, 250.0, vkl).also { sim.apply(it, listOf(Cmd.Heading(90, null))) }
+        sim.planes += Plane("A1", "x", air.types.getValue("A320"), Vec(0.0, 10.0), 8000.0, 90.0, 250.0, star).also { sim.apply(it, listOf(Cmd.Heading(90, null))) }
+        sim.planes += Plane("A2", "x", air.types.getValue("A320"), Vec(1.0, 10.0), 8500.0, 90.0, 250.0, star).also { sim.apply(it, listOf(Cmd.Heading(90, null))) }
         assertTrue(sim.tick(3.0).any { it is Event.SepLoss })
         assertEquals(-5, sim.score)
         sim.tick(3.0)
@@ -157,7 +174,7 @@ class SimTest {
     // ---- collision, TCAS, wake, runway occupancy, wind ----
 
     private fun plane(sim: Sim, cs: String, pos: Vec, alt: Double, hdg: Double, type: String = "A320", ias: Double = 250.0) =
-        Plane(cs, "x", air.types.getValue(type), pos, alt, hdg, ias, vkl).also {
+        Plane(cs, "x", air.types.getValue(type), pos, alt, hdg, ias, star).also {
             sim.planes += it; sim.apply(it, listOf(Cmd.Heading(hdg.roundToIntHdg(), null)))
         }
     private fun Double.roundToIntHdg() = kotlin.math.round(this).toInt().let { if (it == 0) 360 else it }
@@ -207,7 +224,7 @@ class SimTest {
 
     private fun onFinal(sim: Sim, cs: String, nm: Double, type: String): Plane {
         val pos = r32r.thr + unit(r32r.course + 180).let { Vec(it.x * nm, it.y * nm) }
-        val p = Plane(cs, "x", air.types.getValue(type), pos, r32r.elevationFt + nm * GS_FT_PER_NM, r32r.course, 160.0, vkl)
+        val p = Plane(cs, "x", air.types.getValue(type), pos, r32r.elevationFt + nm * GS_FT_PER_NM, r32r.course, 160.0, star)
         sim.planes += p
         sim.apply(p, parseCommands("H${r32r.course.toInt()} ILS 32R")!!)
         p.fsm.process(Sensed(Facts(locCapture = true)))
@@ -249,5 +266,69 @@ class SimTest {
         val gsHead = sim().apply { windFrom = 360.0; windKt = 20.0 }.let { s -> plane(s, "B1", Vec(0.0, -20.0), 8000.0, 360.0).also { s.tick(1.0) } }
         val gsCalm = sim().let { s -> plane(s, "B2", Vec(0.0, -20.0), 8000.0, 360.0).also { s.tick(1.0) } }
         assertTrue(gsHead.vel.len() < gsCalm.vel.len()) // headwind slows the groundspeed
+    }
+
+    // ---- STAR flying, pilot calls, phraseology ----
+
+    @Test fun planeFliesItsStarWithConstraints() {
+        val sim = sim()
+        val p = Plane("MAS9", "Malaysian", air.types.getValue("A330"), star.entry.pos, 15000.0, 180.0, 280.0, star)
+        sim.planes += p
+        var minAlt = p.alt
+        repeat(2000) { if (p.phase == Phase.ON_STAR) { sim.tick(1.0); minAlt = minOf(minAlt, p.alt) } }
+        assertEquals(Phase.VECTORED, p.phase, sim.renderScope(1)) // end of STAR, no clearance
+        assertTrue(minAlt < 5000, "min $minAlt") // descended via the STAR towards the last constraint (4000)
+        assertTrue(p.ias < 225, "ias ${p.ias}")
+    }
+
+    @Test fun clearedViaStarLandsOnItsOwn() {
+        val sim = sim()
+        val p = Plane("MAS8", "Malaysian", air.types.getValue("A330"), star.entry.pos, 12000.0, 180.0, 280.0, star)
+        sim.planes += p
+        sim.apply(p, parseCommands("ILS 32R")!!)
+        repeat(3000) { if (!p.phase.terminal) sim.tick(1.0) }
+        assertEquals(Phase.LANDED, p.phase, sim.renderScope(1))
+    }
+
+    @Test fun icaoPhraseology() {
+        assertEquals("heading two seven zero", Phrase.heading(270.0))
+        assertEquals("flight level one two zero", Phrase.level(12000.0))
+        assertEquals("tree thousand fife hundred feet", Phrase.level(3500.0))
+        assertEquals("runway tree two left", Phrase.runway("32L"))
+        assertEquals("two one zero knots", Phrase.speed(210.0))
+        val p = Plane("MAS123", "Malaysian", air.types.getValue("A330"), star.entry.pos, 15000.0, 180.0, 280.0, star)
+        assertEquals("Malaysian one two tree", Phrase.callsign(p))
+        val call = sim().initialCall(p, "Bravo")
+        assertTrue(call.startsWith("Kuala Lumpur Approach, Malaysian one two tree, flight level one fife zero, GUPTA one Golf arrival"), call)
+    }
+
+    @Test fun fullPhraseInput() {
+        assertEquals(listOf(Cmd.Heading(270, 'L'), Cmd.Altitude(4000)), parseLine("turn left heading two seven zero, descend four thousand feet", air))
+        assertEquals(listOf(Cmd.Altitude(12000), Cmd.Speed(210)), parseLine("descend and maintain flight level one two zero, reduce speed two one zero knots", air))
+        assertEquals(listOf(Cmd.Ils("32L")), parseLine("cleared ILS approach runway tree two left", air))
+        assertEquals(listOf(Cmd.Direct("VKL"), Cmd.ResumeStar), parseLine("proceed direct VKL then resume STAR", air))
+        assertEquals(listOf(Cmd.Altitude(3500)), parseLine("descend tree thousand five hundred feet", air))
+        assertEquals("MAS123" to "heading 270", splitCallsign("Malaysian one two three, heading two seven zero", air))
+        assertNull(parseLine("good morning", air))
+    }
+
+    @Test fun pilotCallsWhenLeftIdle() {
+        val sim = sim().apply { pilotCalls = true }
+        val p = plane(sim, "AXM5", Vec(0.0, -20.0), 8000.0, 360.0)
+        p.askedDescent = true
+        val calls = mutableListOf<String>()
+        repeat(400) { sim.tick(1.0).filterIsInstance<Event.PilotCall>().forEach { calls += it.text } }
+        assertTrue(calls.any { it.contains("request further descent") }, calls.toString())
+        sim.apply(p, parseCommands("A50")!!)
+        repeat(120) { sim.tick(1.0).filterIsInstance<Event.PilotCall>().forEach { calls += it.text } }
+        assertTrue(calls.any { it.contains("maintaining fife thousand feet") }, calls.toString())
+    }
+
+    @Test fun readbackErrorFliesTheWrongValue() {
+        val sim = sim().apply { readbackErrorRate = 1.0 }
+        val p = plane(sim, "AXM6", Vec(0.0, -20.0), 8000.0, 360.0)
+        val (reply, _) = sim.apply(p, parseCommands("H270")!!)
+        assertTrue(p.cmdHdg == 260.0 || p.cmdHdg == 280.0)
+        assertFalse(reply.contains("two seven zero"), reply)
     }
 }

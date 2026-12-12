@@ -76,8 +76,8 @@ class Bot(private val tg: Telegram, private val chat: Long, private val air: Air
         val s = session ?: return
         val p = s.sim.active().firstOrNull { it.topicId == thread && thread != null }
         if (p != null) { command(p.callsign, text); return }
-        val cs = text.substringBefore(' ')
-        if (s.sim.find(cs) != null) command(cs, text.substringAfter(' ', ""))
+        val (cs, rest) = splitCallsign(text, air) ?: (text.substringBefore(' ') to text.substringAfter(' ', ""))
+        if (s.sim.find(cs) != null) command(cs, rest)
         else if (thread == s.scopeTopic) tg.send(chat, thread, "Unknown callsign. Type commands in a plane topic, or \"MAS123 H270\" here.")
     }
 
@@ -85,8 +85,8 @@ class Bot(private val tg: Telegram, private val chat: Long, private val air: Air
     private suspend fun command(cs: String, line: String): String? {
         val s = session ?: return "No session — /start"
         val p = s.sim.find(cs) ?: return "$cs is no longer on frequency"
-        val cmds = parseCommands(line)
-        val (reply, event) = if (cmds == null) "Say again, ${p.callsign}" to null else s.sim.apply(p, cmds)
+        val cmds = parseLine(splitCallsign(line, air)?.takeIf { it.first.equals(p.callsign, true) }?.second ?: line, air)
+        val (reply, event) = if (cmds == null) "Say again, ${Phrase.callsign(p)}" to null else s.sim.apply(p, cmds)
         val withTower = p.phase == Phase.HANDED_OFF
         p.topicId?.let { tg.send(chat, it, "🧑‍✈️ $reply", buttons = if (withTower) null else planeButtons(p)) }
         if (withTower && event != null) p.topicId?.let { tg.editTopic(chat, it, "🛬 ${p.callsign} · ${p.type.code} (tower)") }
@@ -98,7 +98,7 @@ class Bot(private val tg: Telegram, private val chat: Long, private val air: Air
         val cs = p.callsign
         return listOf(
             listOf(Btn("◀ 10°", "$cs:L10"), Btn("10° ▶", "$cs:R10"), Btn("▼ 1000", "$cs:D1000"), Btn("▲ 1000", "$cs:C1000")),
-            listOf(Btn("S180", "$cs:S180"), Btn("S160", "$cs:S160"), Btn("DCT VKL", "$cs:DCT VKL")),
+            listOf(Btn("S180", "$cs:S180"), Btn("S160", "$cs:S160"), Btn("DCT VKL", "$cs:DCT VKL"), Btn("Resume STAR", "$cs:RS")),
             (if (p.phase == Phase.ESTABLISHED || p.phase == Phase.ON_GLIDESLOPE) listOf(Btn("📻 HO tower", "$cs:HO"))
              else air.runways.filter { it.active }.map { Btn("ILS ${it.id}", "$cs:ILS ${it.id}") }) + Btn("GA", "$cs:GA"),
         )
@@ -133,26 +133,30 @@ class Bot(private val tg: Telegram, private val chat: Long, private val air: Air
             is Event.Spawned -> {
                 p.topicId = tg.createTopic(chat, "✈️ ${p.callsign} · ${p.type.code}")
                 p.topicId?.let {
-                    tg.send(chat, it, "🧑‍✈️ Kuala Lumpur Approach, ${p.telephony} ${p.callsign.drop(3)} (${p.callsign}), " +
-                        "${altLabel(p.alt)}, inbound ${e.fix}, information ${s.info}", buttons = planeButtons(p))
+                    tg.send(chat, it, "🧑‍✈️ ${s.sim.initialCall(p, s.info)}", buttons = planeButtons(p))
                 }
             }
             is Event.Changed -> {
                 val t = p.topicId
                 when (e.to) {
-                    Phase.ESTABLISHED -> t?.let { tg.send(chat, it, "🧑‍✈️ Established localiser ${p.fsm.rwy?.id}, ${p.callsign}", buttons = planeButtons(p)) }
+                    Phase.ESTABLISHED -> t?.let { tg.send(chat, it, "🧑‍✈️ ${Phrase.callsign(p)}, established localiser ${p.fsm.rwy?.id?.let(Phrase::runway)}", buttons = planeButtons(p)) }
                     Phase.GO_AROUND -> if (e.from != Phase.ESTABLISHED && e.from != Phase.ON_GLIDESLOPE || p.fsm.goAroundReason != "ATC instruction")
-                        t?.let { tg.send(chat, it, "🧑‍✈️ Going around, ${p.fsm.goAroundReason}, ${p.callsign} (−5)", buttons = planeButtons(p)) }
+                        t?.let { tg.send(chat, it, "🧑‍✈️ ${Phrase.callsign(p)}, going around, ${p.fsm.goAroundReason} (−5)", buttons = planeButtons(p)) }
                     Phase.VECTORED, Phase.DIRECT, Phase.CLEARED, Phase.INTERCEPTING -> if (e.from == Phase.TCAS_RA)
-                        t?.let { tg.send(chat, it, "🧑‍✈️ Clear of conflict, returning to ${altLabel(p.cmdAlt)}, ${p.callsign}", buttons = planeButtons(p)) }
-                        else if (e.to == Phase.VECTORED && e.from == Phase.GO_AROUND) t?.let { tg.send(chat, it, "🧑‍✈️ Level 3000 ft, heading %03d, request vectors, ${p.callsign}".format(p.cmdHdg.roundToInt()), buttons = planeButtons(p)) }
-                    Phase.TCAS_RA -> t?.let { tg.send(chat, it, "🚨 TCAS RA, ${if (p.fsm.raSense > 0) "climbing" else "descending"}, ${p.callsign}") }
+                        t?.let { tg.send(chat, it, "🧑‍✈️ ${Phrase.callsign(p)}, clear of conflict, returning to ${Phrase.level(p.cmdAlt)}", buttons = planeButtons(p)) }
+                        else if (e.to == Phase.VECTORED && e.from == Phase.ON_STAR && p.lastAtcAt < s.sim.simTime)
+                            t?.let { tg.send(chat, it, "🧑‍✈️ ${Phrase.callsign(p)}, end of STAR, ${Phrase.heading(p.hdg)}, request vectors", buttons = planeButtons(p)) }
+                        else if (e.to == Phase.VECTORED && e.from == Phase.GO_AROUND) t?.let { tg.send(chat, it, "🧑‍✈️ ${Phrase.callsign(p)}, missed approach completed, maintaining ${Phrase.level(p.cmdAlt)}, ${Phrase.heading(p.cmdHdg)}, request vectors", buttons = planeButtons(p)) }
+                    Phase.TCAS_RA -> t?.let { tg.send(chat, it, "🚨 ${Phrase.callsign(p)}, TCAS RA") }
                     Phase.LANDED -> retire(p, "🛬 Landed ${p.fsm.rwy?.id} (${if (e.from == Phase.HANDED_OFF) "+10" else "+5, no handoff"})")
                     Phase.LEFT_SECTOR -> retire(p, "↗️ Left the sector (−10)")
                     else -> {}
                 }
             }
             is Event.Collision -> {}
+            is Event.PilotCall -> p.topicId?.let {
+                tg.send(chat, it, (if (e.text.startsWith("PAN") || e.text.startsWith("MAYDAY")) "🆘 " else "🧑‍✈️ ") + e.text, buttons = planeButtons(p))
+            }
             is Event.Wake -> p.topicId?.let { tg.send(chat, it, "🌀 Wake spacing %.1f NM behind ${e.leader.callsign}, need %.0f (−3)".format(e.gapNm, e.requiredNm)) }
             is Event.SepLoss -> { for (q in listOf(p, e.other)) q.topicId?.let { tg.send(chat, it, "⚠️ Separation lost with ${if (q === p) e.other.callsign else p.callsign} (−5)") } }
         }
@@ -204,7 +208,8 @@ val HELP = """
 <code>H270</code> heading · <code>L270</code>/<code>R270</code> turn left/right
 <code>A50</code> 5000 ft · <code>FL120</code> flight level · <code>S210</code> speed
 <code>DCT VKL</code> direct to a fix · <code>ILS 32L</code>/<code>ILS 32R</code> cleared approach
-<code>GA</code> go around · <code>HO</code> hand off to tower (once established)
+<code>GA</code> go around · <code>HO</code> hand off to tower (once established) · <code>RS</code> resume the STAR
+Full phrases work too: <i>Malaysian one two tree, turn left heading two seven zero, descend four thousand feet</i>
 Several per line: <code>H300 A40 S200</code>
 /start · /stop · /speed 1|2|4
 Score: landing +10 (+5 without handoff), handoff +2, separation loss −5, wake spacing −3, go-around −5, leaving the sector −10. Separation 3 NM / 1000 ft; wake on final 4 NM heavy→heavy, 5 NM heavy→medium, else 3.

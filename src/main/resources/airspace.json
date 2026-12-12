@@ -144,6 +144,20 @@
    "lon": 101.738,
    "entry": false,
    "approximate": false
+  },
+  {
+   "name": "KK801",
+   "lat": 2.5515,
+   "lon": 101.8488,
+   "entry": false,
+   "approximate": true
+  },
+  {
+   "name": "KK802",
+   "lat": 2.5182,
+   "lon": 101.8464,
+   "entry": false,
+   "approximate": true
   }
  ],
  "types": [
@@ -201,7 +215,15 @@
     "A320",
     "A321"
    ],
-   "weight": 5
+   "weight": 5,
+   "origins": [
+    "Penang",
+    "Kota Kinabalu",
+    "Kuching",
+    "Bangkok",
+    "Singapore",
+    "Jakarta"
+   ]
   },
   {
    "icao": "MAS",
@@ -210,7 +232,14 @@
     "B738",
     "A330"
    ],
-   "weight": 4
+   "weight": 4,
+   "origins": [
+    "Singapore",
+    "Penang",
+    "Kota Kinabalu",
+    "Hong Kong",
+    "Jakarta"
+   ]
   },
   {
    "icao": "MXD",
@@ -219,7 +248,13 @@
     "B738",
     "A330"
    ],
-   "weight": 3
+   "weight": 3,
+   "origins": [
+    "Penang",
+    "Kuching",
+    "Bali",
+    "Bangkok"
+   ]
   },
   {
    "icao": "SIA",
@@ -228,7 +263,10 @@
     "B789",
     "A330"
    ],
-   "weight": 2
+   "weight": 2,
+   "origins": [
+    "Singapore"
+   ]
   },
   {
    "icao": "THA",
@@ -237,7 +275,10 @@
     "A320",
     "B789"
    ],
-   "weight": 1
+   "weight": 1,
+   "origins": [
+    "Bangkok"
+   ]
   },
   {
    "icao": "QTR",
@@ -246,7 +287,10 @@
     "B789",
     "A330"
    ],
-   "weight": 1
+   "weight": 1,
+   "origins": [
+    "Doha"
+   ]
   },
   {
    "icao": "CPA",
@@ -255,7 +299,179 @@
     "A330",
     "A321"
    ],
-   "weight": 1
+   "weight": 1,
+   "origins": [
+    "Hong Kong"
+   ]
   }
- ]
+ ],
+ "stars": [
+  {
+   "name": "GUPTA 1G",
+   "entry": "GUPTA",
+   "runway": "32R",
+   "legs": [
+    {
+     "fix": "GUPTA"
+    },
+    {
+     "fix": "BORDU",
+     "altFt": 10000,
+     "speedKt": 250
+    },
+    {
+     "fix": "VEKTO",
+     "altFt": 7000,
+     "speedKt": 220
+    },
+    {
+     "fix": "KK801",
+     "altFt": 4000,
+     "speedKt": 210
+    }
+   ]
+  },
+  {
+   "name": "KAKAK 1G",
+   "entry": "KAKAK",
+   "runway": "32R",
+   "legs": [
+    {
+     "fix": "KAKAK"
+    },
+    {
+     "fix": "BORDU",
+     "altFt": 10000,
+     "speedKt": 250
+    },
+    {
+     "fix": "VEKTO",
+     "altFt": 7000,
+     "speedKt": 220
+    },
+    {
+     "fix": "KK801",
+     "altFt": 4000,
+     "speedKt": 210
+    }
+   ]
+  },
+  {
+   "name": "PULIP 1G",
+   "entry": "PULIP",
+   "runway": "32R",
+   "legs": [
+    {
+     "fix": "PULIP",
+     "altFt": 11000,
+     "speedKt": 250
+    },
+    {
+     "fix": "VEKTO",
+     "altFt": 7000,
+     "speedKt": 220
+    },
+    {
+     "fix": "KK801",
+     "altFt": 4000,
+     "speedKt": 210
+    }
+   ]
+  },
+  {
+   "name": "SAROX 1G",
+   "entry": "SAROX",
+   "runway": "32R",
+   "legs": [
+    {
+     "fix": "SAROX",
+     "altFt": 11000,
+     "speedKt": 250
+    },
+    {
+     "fix": "VEKTO",
+     "altFt": 7000,
+     "speedKt": 220
+    },
+    {
+     "fix": "KK801",
+     "altFt": 4000,
+     "speedKt": 210
+    }
+   ]
+  },
+  {
+   "name": "SALAX 1H",
+   "entry": "SALAX",
+   "runway": "32L",
+   "legs": [
+    {
+     "fix": "SALAX",
+     "altFt": 11000,
+     "speedKt": 250
+    },
+    {
+     "fix": "RITLO",
+     "altFt": 7000,
+     "speedKt": 220
+    },
+    {
+     "fix": "KK802",
+     "altFt": 4000,
+     "speedKt": 210
+    }
+   ]
+  },
+  {
+   "name": "PUGER 1H",
+   "entry": "PUGER",
+   "runway": "32L",
+   "legs": [
+    {
+     "fix": "PUGER"
+    },
+    {
+     "fix": "LIBKI",
+     "altFt": 10000,
+     "speedKt": 250
+    },
+    {
+     "fix": "RITLO",
+     "altFt": 7000,
+     "speedKt": 220
+    },
+    {
+     "fix": "KK802",
+     "altFt": 4000,
+     "speedKt": 210
+    }
+   ]
+  },
+  {
+   "name": "NIREN 1H",
+   "entry": "NIREN",
+   "runway": "32L",
+   "legs": [
+    {
+     "fix": "NIREN"
+    },
+    {
+     "fix": "LIBKI",
+     "altFt": 10000,
+     "speedKt": 250
+    },
+    {
+     "fix": "RITLO",
+     "altFt": 7000,
+     "speedKt": 220
+    },
+    {
+     "fix": "KK802",
+     "altFt": 4000,
+     "speedKt": 210
+    }
+   ]
+  }
+ ],
+ "_starNote": "STAR names follow the eAIP STAR 1G (east) / 1H (west) families, but these leg sequences and constraints are a simplified simulator design, not the published procedures."
 }
