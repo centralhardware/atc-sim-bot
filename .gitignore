@@ -3,3 +3,5 @@ build/
 .idea/
 *.iml
 local.properties
+ml/model.pt
+ml/__pycache__/

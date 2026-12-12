@@ -121,4 +121,4 @@ fun splitCallsign(text: String, air: Airspace): Pair<String, String>? {
 
 /** Resolution order: short grammar → full phrases → (NLU hook) → null = "say again". */
 fun parseLine(text: String, air: Airspace): List<Cmd>? =
-    parseCommands(text) ?: parsePhrase(text)
+    parseCommands(text) ?: parsePhrase(text) ?: (Nlu.Shared.get(air.def).parse(text) as? NluResult.Commands)?.cmds

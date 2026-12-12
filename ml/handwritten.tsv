@@ -1,0 +1,54 @@
+# text<TAB>intents (comma)<TAB>slots LABEL=tokens (semicolon). Written by hand, not by gen.py.
+Malaysian one two tree, turn left heading two seven zero, descend and maintain five thousand feet	altitude,heading	CALLSIGN=malaysian one two tree;LEFT=left;HDG=two seven zero;ALT=five thousand feet
+left 270 down 5k	altitude,heading	LEFT=left;HDG=270;ALT=5k
+H270 A50	altitude,heading	HDG=h270;ALT=a50
+MAS123 turn right heading 090	heading	CALLSIGN=mas123;RIGHT=right;HDG=090
+red cap 451 descend to 4000 ft reduce speed 210 knots	altitude,speed	CALLSIGN=red cap 451;ALT=4000 ft;SPD=210
+proceed direct VKL	direct	FIX=vkl
+direct to gupta	direct	FIX=gupta
+dct NIREN	direct	FIX=niren
+cleared ILS approach runway three two left	ils	RWY=three two left
+cleared ils 32R	ils	RWY=32r
+ils 32l	ils	RWY=32l
+go around	go_around	
+GA	go_around	
+contact tower 118.8 good day	handoff	
+ho	handoff	
+Singapore two one, contact Kuala Lumpur tower one one eight decimal eight	handoff	CALLSIGN=singapore two one
+hold at SAROX as published	hold	FIX=sarox
+resume own navigation	resume_star	
+resume the star	resume_star	
+expedite descent	expedite	
+say again	say_again	
+maintain present heading	maintain	
+roger	none	
+what is going on	none	
+thai 88 climb flight level one two zero	flight_level	CALLSIGN=thai 88;FL=one two zero
+FL120	flight_level	FL=fl120
+descend fl 90	flight_level	FL=90
+reduce 180	speed	SPD=180
+speed one six zero knots	speed	SPD=one six zero
+turn left heading tree fife zero	heading	LEFT=left;HDG=tree fife zero
+fly heading niner zero	heading	HDG=niner zero
+rite heading 300	heading	RIGHT=rite;HDG=300
+decsend and maintian tree thousand	altitude	ALT=tree thousand
+malindo 512 left heading 240 descend 3000 then cleared ils 32L	altitude,heading,ils	CALLSIGN=malindo 512;LEFT=left;HDG=240;ALT=3000;RWY=32l
+l240 a30 ils32l	altitude,heading,ils	HDG=l240;ALT=a30;RWY=ils32l
+direct kakak descend 7000	altitude,direct	FIX=kakak;ALT=7000
+turn right heading 330 to intercept the localiser, cleared ILS 32R	heading,ils	RIGHT=right;HDG=330;RWY=32r
+climb and maintain 3000 feet, turn right heading 140	altitude,heading	ALT=3000 feet;RIGHT=right;HDG=140
+heading 180 speed 220	heading,speed	HDG=180;SPD=220
+slow to 200 knots and descend to six thousand	altitude,speed	SPD=200;ALT=six thousand
+down to 4000 and contact tower	altitude,handoff	ALT=4000
+maintain 250 knots	maintain,speed	SPD=250
+maintain five thousand	altitude,maintain	ALT=five thousand
+proceed direct pulip, resume own navigation	direct,resume_star	FIX=pulip
+expedite climb to 8000	altitude,expedite	ALT=8000
+hold over vekto	hold	FIX=vekto
+cathay four five six reduce speed to one eight zero knots	speed	CALLSIGN=cathay four five six;SPD=one eight zero
+go around climb 3000	altitude,go_around	ALT=3000
+turn left hdg 200	heading	LEFT=left;HDG=200
+direct libki	direct	FIX=libki
+r090	heading	HDG=r090
+resume GUPTA one golf arrival	resume_star	FIX=gupta
+direct kilo kilo eight zero one	direct	FIX=kilo kilo eight zero one

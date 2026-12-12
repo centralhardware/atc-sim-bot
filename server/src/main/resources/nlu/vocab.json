@@ -1,0 +1,43 @@
+{
+ "chars": "abcdefghijklmnopqrstuvwxyz0123456789",
+ "maxChars": 12,
+ "pad": 0,
+ "unk": 1,
+ "tags": [
+  "O",
+  "B-CALLSIGN",
+  "I-CALLSIGN",
+  "B-LEFT",
+  "I-LEFT",
+  "B-RIGHT",
+  "I-RIGHT",
+  "B-HDG",
+  "I-HDG",
+  "B-ALT",
+  "I-ALT",
+  "B-FL",
+  "I-FL",
+  "B-SPD",
+  "I-SPD",
+  "B-FIX",
+  "I-FIX",
+  "B-RWY",
+  "I-RWY"
+ ],
+ "intents": [
+  "heading",
+  "altitude",
+  "flight_level",
+  "speed",
+  "direct",
+  "resume_star",
+  "ils",
+  "go_around",
+  "handoff",
+  "hold",
+  "maintain",
+  "expedite",
+  "say_again",
+  "none"
+ ]
+}
