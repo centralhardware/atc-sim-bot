@@ -527,6 +527,7 @@ class Sim(val air: Airspace, val rnd: Random = Random.Default) {
         Phase.ON_STAR -> "*" + p.fsm.legFix.name
         Phase.VECTORED -> "H%03d".format(p.cmdHdg.roundToInt())
         Phase.DIRECT -> p.fsm.fix?.name ?: "DCT"
+        Phase.DEVIATING -> "WX%s%02d".format(p.devDir, p.devDeg)
         Phase.CLEARED -> "C${p.fsm.rwy?.id}"
         Phase.INTERCEPTING -> "I${p.fsm.rwy?.id}"
         Phase.ESTABLISHED -> "L${p.fsm.rwy?.id}"
