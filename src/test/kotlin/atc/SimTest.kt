@@ -39,7 +39,7 @@ class SimTest {
         // direct to a fix further down the STAR stays on it
         fsm().apply { drive(DirectEvent(star.legs[2].fix, 2)) }.let { assertEquals(Phase.ON_STAR, it.phase); assertEquals(2, it.leg) }
         // cleared via the STAR: stays on it, then turns onto the approach after the last fix
-        val f = fsm().apply { drive(IlsEvent(r32r)) }
+        val f = fsm().apply { drive(HeadingEvent, IlsEvent(r32r)) }
         assertEquals(Phase.ON_STAR, f.phase)
         repeat(star.legs.size - 1) { f.drive(Sensed(Facts(fixReached = true))) }
         assertEquals(Phase.ON_STAR, f.phase); assertTrue(f.lastLeg)
@@ -94,33 +94,33 @@ class SimTest {
     }
 
     @Test fun interceptLostFallsBackToCleared() {
-        val f = fsm().apply { drive(IlsEvent(r32l), Sensed(Facts(inInterceptZone = true))) }
+        val f = fsm().apply { drive(HeadingEvent, IlsEvent(r32l), Sensed(Facts(inInterceptZone = true))) }
         assertEquals(Phase.INTERCEPTING, f.phase)
         f.drive(Sensed(Facts()))
         assertEquals(Phase.CLEARED, f.phase)
     }
 
     @Test fun unstableOrHighAtThresholdGoesAround() {
-        val f = fsm().apply { drive(IlsEvent(r32l), Sensed(established), Sensed(Facts(gsCapture = true))) }
+        val f = fsm().apply { drive(HeadingEvent, IlsEvent(r32l), Sensed(established), Sensed(Facts(gsCapture = true))) }
         f.drive(Sensed(Facts(atThreshold = true, goAround = "not stabilised")))
         assertEquals(Phase.GO_AROUND, f.phase)
         assertEquals("not stabilised", f.goAroundReason)
         f.drive(Sensed(Facts(missedApproachAltReached = true)))
         assertEquals(Phase.VECTORED, f.phase)
 
-        val g = fsm().apply { drive(IlsEvent(r32l), Sensed(established)) }
+        val g = fsm().apply { drive(HeadingEvent, IlsEvent(r32l), Sensed(established)) }
         g.drive(Sensed(Facts(goAround = "unstable, too high")))
         assertEquals(Phase.GO_AROUND, g.phase)
     }
 
     @Test fun ilsRefusedOnceEstablished() {
-        val f = fsm().apply { drive(IlsEvent(r32l), Sensed(established)) }
+        val f = fsm().apply { drive(HeadingEvent, IlsEvent(r32l), Sensed(established)) }
         assertEquals(ProcessingResult.IGNORED, f.process(IlsEvent(r32r)))
         assertEquals(Phase.ESTABLISHED, f.phase)
     }
 
     @Test fun leavingSectorWinsFromAnyPhase() {
-        val f = fsm().apply { drive(IlsEvent(r32l), Sensed(established)) }
+        val f = fsm().apply { drive(HeadingEvent, IlsEvent(r32l), Sensed(established)) }
         f.drive(Sensed(Facts(outOfSector = true, gsCapture = true)))
         assertEquals(Phase.LEFT_SECTOR, f.phase)
     }
@@ -205,7 +205,7 @@ class SimTest {
     }
 
     @Test fun tcasRaOnFinalEndsInGoAround() {
-        val f = fsm().apply { drive(IlsEvent(r32l), Sensed(established)) }
+        val f = fsm().apply { drive(HeadingEvent, IlsEvent(r32l), Sensed(established)) }
         f.drive(Sensed(Facts(raSense = 1)))
         assertEquals(Phase.TCAS_RA, f.phase)
         f.drive(Sensed(Facts(raClear = true)))
