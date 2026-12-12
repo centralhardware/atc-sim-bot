@@ -14,6 +14,6 @@ Modules:
 Commands use the short grammar `H270 L270 R270 A50 FL120 S210 DCT VKL ILS 32L GA HO RS` or full phrases ("Malaysian one two tree, turn left heading two seven zero").
 
 ## Running
-Env: `ATC_PASSWORD` (login), `PORT` (default 8080). There is one sim session per server.
+Env: `PORT` (default 8080). The site is open. Each browser gets its own sim, keyed by a random id kept in localStorage and passed as `/ws?sid=`. At most 20 sims exist at once; one with no connection for 10 minutes is dropped.
 
 Airspace data lives in `server/src/main/resources/airspace.json`. Runway thresholds come from OurAirports. The STAR fix names are real, but positions marked `approximate` and the STAR leg designs are simplified. Not for real navigation.

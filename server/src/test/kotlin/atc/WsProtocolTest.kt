@@ -1,9 +1,7 @@
 package atc
 
 import atc.protocol.*
-import io.ktor.client.plugins.cookies.*
 import io.ktor.client.plugins.websocket.*
-import io.ktor.client.request.forms.*
 import io.ktor.client.request.*
 import io.ktor.http.*
 import io.ktor.server.testing.*
@@ -15,11 +13,14 @@ import kotlin.test.*
 class WsProtocolTest {
     private val air = Airspace.load()
 
-    private fun ApplicationTestBuilder.setup() = application {
-        val game = Game(air, this, tickMs = 30, rnd = { Random(7) }) {
-            readbackErrorRate = 0.0; pilotCalls = false; windDrifts = false
+    private var now = 0L
+    private lateinit var sessions: Sessions
+
+    private fun ApplicationTestBuilder.setup(max: Int = 20) = application {
+        sessions = Sessions(this, air, max = max, clock = { now }) { scope ->
+            Game(air, scope, tickMs = 30, rnd = { Random(7) }) { readbackErrorRate = 0.0; pilotCalls = false; windDrifts = false }
         }
-        module(game, "secret")
+        module(sessions)
     }
 
     private suspend fun DefaultClientWebSocketSession.next(): ServerMsg {
@@ -30,26 +31,41 @@ class WsProtocolTest {
     private suspend fun DefaultClientWebSocketSession.sendMsg(m: ClientMsg) =
         send(Frame.Text(ProtocolJson.encodeToString(ClientMsg.serializer(), m)))
 
-    private suspend inline fun <reified T : ServerMsg> DefaultClientWebSocketSession.await(pred: (T) -> Boolean = { true }): T =
+    private suspend inline fun <reified T : ServerMsg> DefaultClientWebSocketSession.await(crossinline pred: (T) -> Boolean = { true }): T =
         withTimeout(10_000) { while (true) { val m = next(); if (m is T && pred(m)) return@withTimeout m }; error("unreachable") }
 
-    @Test fun loginIsRequired() = testApplication {
-        setup()
-        val c = createClient { followRedirects = false }
-        assertEquals(HttpStatusCode.Found, c.get("/").status)
+    @Test fun sessionsAreIsolatedCappedAndReaped() = testApplication {
+        setup(max = 2)
+        val c = createClient { install(WebSockets) }
         assertEquals(HttpStatusCode.OK, c.get("/health").status)
-        assertEquals(HttpStatusCode.Unauthorized, c.submitForm("/login", parameters { append("password", "nope") }).status)
+        c.webSocket("/ws?sid=aaaaaaaa1") {
+            await<StaticMsg>()
+            sendMsg(ControlMsg("start"))
+            await<StateMsg> { it.running }
+        }
+        c.webSocket("/ws?sid=bbbbbbbb2") {
+            await<StaticMsg>()
+            assertFalse(await<StateMsg>().running) // its own sim, not the first browser's
+        }
+        c.webSocket("/ws?sid=cccccccc3") {
+            val reason = closeReason.await()
+            assertEquals(CloseReason.Codes.TRY_AGAIN_LATER.code, reason?.code)
+        }
+        c.webSocket("/ws?sid=aaaaaaaa1") {
+            await<StaticMsg>()
+            assertTrue(await<StateMsg>().running) // reconnect finds the same sim
+        }
+        assertEquals(2, sessions.count())
+        now += sessions.idleMs + 1
+        // the server notices the closed sockets asynchronously
+        withTimeout(5_000) { while (sessions.count() > 0) { sessions.reap(); now += 1; kotlinx.coroutines.delay(50) } }
+        assertEquals(0, sessions.count())
     }
 
     @Test fun protocolRoundTrip() = testApplication {
         setup()
-        val c = createClient {
-            install(HttpCookies)
-            install(WebSockets)
-            followRedirects = false
-        }
-        assertEquals(HttpStatusCode.Found, c.submitForm("/login", parameters { append("password", "secret") }).status)
-        c.webSocket("/ws") {
+        val c = createClient { install(WebSockets) }
+        c.webSocket("/ws?sid=roundtrip1") {
             // hello: geometry, then state
             val st = await<StaticMsg>()
             assertTrue(st.runways.any { it.id == "32L" && it.active })

@@ -11,8 +11,15 @@ import io.ktor.websocket.*
 import kotlinx.coroutines.*
 import kotlin.js.ExperimentalWasmJsInterop
 
-private fun wsUrl(): String = js("(location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host + '/ws'")
-private fun reloadPage(): Unit = js("location.reload()")
+/** This browser's session id, kept in localStorage so a reload finds the same sim. */
+private fun sessionId(): String = js("""(function () {
+  var k = 'atc-sid', v = null;
+  try { v = localStorage.getItem(k); } catch (e) {}
+  if (!v) { v = (crypto.randomUUID ? crypto.randomUUID() : String(Math.random()).slice(2) + Date.now()).replace(/[^A-Za-z0-9_-]/g, ''); try { localStorage.setItem(k, v); } catch (e) {} }
+  return v;
+})()""")
+private fun wsBase(): String = js("(location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host + '/ws?sid='")
+private fun wsUrl(): String = wsBase() + sessionId()
 
 /** Client state, fed by the /ws connection. */
 class Store(private val scope: CoroutineScope) {
@@ -37,6 +44,7 @@ class Store(private val scope: CoroutineScope) {
                     session = this; connected = true; failures = 0
                     radio.clear()
                     for (frame in incoming) if (frame is Frame.Text) receive(frame.readText())
+                    closeReason.await()?.message?.takeIf { it.isNotEmpty() }?.let { error = it }
                 }
             } catch (e: CancellationException) {
                 throw e
@@ -44,9 +52,7 @@ class Store(private val scope: CoroutineScope) {
                 failures++
             }
             session = null; connected = false
-            // repeated failures usually mean the session cookie is gone: the reload lands on /login
-            if (failures >= 3) reloadPage()
-            delay(2000)
+            delay(if (failures > 3) 10_000 else 2000)
         }
     }
 

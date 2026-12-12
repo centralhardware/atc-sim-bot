@@ -205,8 +205,7 @@ private fun SidePanel(store: Store, modifier: Modifier) {
         Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             if (s.running) SmallButton("STOP", ALERT) { store.stop() } else SmallButton("START", MID) { store.start() }
             for (v in listOf(1, 2, 4)) SmallButton("${v}x", if (s.speed == v) SEL else DIM) { store.speed(v) }
-            Spacer(Modifier.weight(1f))
-            Text("logout", color = DIM, modifier = Modifier.clickable { navigate("/logout") }.padding(4.dp))
+
         }
         // alerts
         s.gameOver?.let { Text("$it — GAME OVER", color = ALERT, fontWeight = FontWeight.Medium) }
@@ -247,7 +246,6 @@ private fun SidePanel(store: Store, modifier: Modifier) {
     }
 }
 
-private fun navigate(url: String): Unit = js("location.href = url")
 private fun removeBoot(): Unit = js("{ var b = document.getElementById('boot'); if (b) b.remove(); }")
 
 @Composable

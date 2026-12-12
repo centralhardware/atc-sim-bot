@@ -11,7 +11,6 @@ dependencies {
     implementation(project(":shared"))
     implementation("io.ktor:ktor-server-netty:$ktorVersion")
     implementation("io.ktor:ktor-server-websockets:$ktorVersion")
-    implementation("io.ktor:ktor-server-sessions:$ktorVersion")
     implementation("org.jetbrains.kotlinx:kotlinx-serialization-json:1.10.0")
     implementation("io.github.nsk90:kstatemachine:0.40.0")
     implementation("org.slf4j:slf4j-simple:2.0.17")
