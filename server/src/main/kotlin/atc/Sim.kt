@@ -49,6 +49,10 @@ class Plane(
     var emergency: Emergency? = null
     /** Cleared via the STAR and not vectored since: the crew turns onto the localiser on its own. */
     var ownIntercept = false
+    /** Fixes still to fly after the current direct ("DCT PUGER KK801"). */
+    val route = ArrayDeque<Fix>()
+    /** Reached the end of a direct with no further clearance. */
+    var wantsRouting = false
     /** Runway from an "expect approach" instruction; until then the STAR's runway. */
     var expectRwy: String? = null
     val expectedRunway get() = expectRwy ?: fsm.star.runway
@@ -158,6 +162,7 @@ class Sim(val air: Airspace, val rnd: Random = Random.Default) {
             p.runwayInSight = true
             return "$cs, runway in sight"
         }
+        if (p.wantsRouting) { p.wantsRouting = false; p.lastRequestAt = simTime; return "$cs, request further routing" }
         val idle = simTime - maxOf(p.lastAtcAt, p.lastRequestAt)
         if (ph == Phase.ON_STAR && !p.askedDirect && !p.fsm.lastLeg && idle > 45 && rnd.nextDouble() < 0.01) {
             p.askedDirect = true; p.lastRequestAt = simTime
@@ -195,6 +200,13 @@ class Sim(val air: Airspace, val rnd: Random = Random.Default) {
         for (p in active()) {
             val before = p.phase
             p.fsm.process(Sensed(sense(p, p.callsign in collided, ra, p.callsign in wakeGa)))
+            // chained direct: at the fix, on to the next one; the last one, if on the STAR, rejoins it
+            if (before == Phase.DIRECT && p.phase == Phase.VECTORED && p.route.isNotEmpty()) {
+                val next = p.route.removeFirst()
+                val leg = p.fsm.star.legs.indexOfFirst { it.fix === next }
+                if (p.route.isEmpty() && leg >= 0) p.fsm.process(ResumeStarEvent(leg))
+                else p.fsm.process(DirectEvent(next))
+            } else if (before == Phase.DIRECT && p.phase == Phase.VECTORED) p.wantsRouting = true
             // reaching the fix, the missed-approach altitude or clear of conflict: hold the present heading
             if (p.phase == Phase.VECTORED && before != Phase.VECTORED) { p.cmdHdg = p.hdg; p.turnDir = null }
             // end of the STAR with an approach clearance: turn onto the localiser course

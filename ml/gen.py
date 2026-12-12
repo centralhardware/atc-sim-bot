@@ -221,6 +221,15 @@ def c_direct(s, sloppy):
     s.slot(fix_words(sloppy), "FIX")
 
 
+def c_direct_chain(s, sloppy):
+    # "proceed direct PUGER then KK801": both fixes FIX slots, one direct intent
+    s.intents.add("direct")
+    s.o(R.choice(["dct", "direct", "proceed direct"]) if sloppy else R.choice(["proceed direct", "direct to", "proceed direct to"]))
+    s.slot(fix_words(sloppy), "FIX")
+    s.o(R.choice(["then", "then direct", "and then"]) if not sloppy or P(0.5) else "")
+    s.slot(fix_words(sloppy), "FIX")
+
+
 def c_hold(s, sloppy):
     s.intents.add("hold")
     if sloppy: s.o(R.choice(["hold", "hold at", "hold over"]))
@@ -315,7 +324,7 @@ def c_expect(s, sloppy):
     s.slot([rwy.lower()] if sloppy or P(0.5) else spoken(rwy[:2]) + side, "RWY")
 
 
-CLAUSES = [(c_expect, 1.5), (c_report, 3), (c_heading, 6), (c_altitude, 6), (c_fl, 3), (c_speed, 5), (c_direct, 4), (c_ils, 4), (c_ga, 1.5),
+CLAUSES = [(c_direct_chain, 1.5), (c_expect, 1.5), (c_report, 3), (c_heading, 6), (c_altitude, 6), (c_fl, 3), (c_speed, 5), (c_direct, 4), (c_ils, 4), (c_ga, 1.5),
            (c_handoff, 1.5), (c_hold, 1.5), (c_star, 1.5), (c_expedite, 1), (c_maintain_present, 1), (c_say_again, 1)]
 FNS, WTS = zip(*CLAUSES)
 

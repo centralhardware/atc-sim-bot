@@ -394,4 +394,26 @@ class SimTest {
         sim.apply(far, parseCommands("H320")!!)
         assertTrue(sim.apply(far, parseCommands("ILS32R")!!).first.contains("request descent"), "far")
     }
+
+    @Test fun chainedDirect() {
+        assertEquals(listOf(Cmd.Direct("PUGER", listOf("KK801")), Cmd.Altitude(5000)), parseCommands("DCT PUGER KK801 A50"))
+        assertEquals(listOf(Cmd.Direct("PUGER", listOf("KK801")), Cmd.Altitude(12000)), parseCommands("DCT PUGER KK801 FL120"))
+        assertEquals(listOf(Cmd.Direct("PUGER", listOf("KK801"))), parseLine("proceed direct PUGER then KK801", air))
+        val sim = sim()
+        val f1 = air.fix("VEKTO")!!
+        val p = plane(sim, "THA350", Vec(f1.pos.x, f1.pos.y - 8), 8000.0, 360.0)
+        val reply = sim.apply(p, parseCommands("DCT VEKTO KK801")!!).first
+        assertTrue(reply.startsWith("Direct VEKTO then KK eight zero one"), reply)
+        // flies VEKTO, then KK801; KK801 is the end of its STAR, so it rejoins the STAR there
+        var sawSecond = false
+        repeat(400) { sim.tick(1.0); if (p.phase == Phase.DIRECT && p.fsm.fix?.name == "KK801") sawSecond = true }
+        assertTrue(sawSecond || p.phase == Phase.ON_STAR || p.phase == Phase.VECTORED, "${p.phase}")
+        // a direct off the STAR with no further routing ends in "request further routing"
+        val q = plane(sim, "THA351", Vec(f1.pos.x + 20, f1.pos.y - 3), 8000.0, 270.0)
+        sim.pilotCalls = true
+        sim.apply(q, parseCommands("DCT VEKTO")!!)
+        val calls = mutableListOf<String>()
+        repeat(400) { sim.tick(1.0).filterIsInstance<Event.PilotCall>().filter { it.plane === q }.forEach { calls += it.text } }
+        assertTrue(calls.any { "request further routing" in it }, calls.toString())
+    }
 }

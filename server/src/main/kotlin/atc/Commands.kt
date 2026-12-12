@@ -8,7 +8,8 @@ sealed interface Cmd {
     data class Heading(val hdg: Int, val dir: Char?) : Cmd
     data class Altitude(val ft: Int) : Cmd
     data class Speed(val kt: Int) : Cmd
-    data class Direct(val fix: String) : Cmd
+    /** Direct to [fix], then on through [then] in order. */
+    data class Direct(val fix: String, val then: List<String> = emptyList()) : Cmd
     data class Ils(val runway: String) : Cmd
     data object GoAround : Cmd
     data object Handoff : Cmd
@@ -27,6 +28,8 @@ private val ALT = Regex("A(\\d{1,3})")
 private val FL = Regex("FL(\\d{2,3})")
 private val SPD = Regex("S(\\d{3})")
 private val ILS = Regex("ILS(\\w+)")
+private val FIX_TOKEN = Regex("[A-Z]{2,5}\\d{0,3}")
+private val KEYWORD_TOKENS = setOf("DCT", "ILS", "EXP", "GA", "HO", "RS", "FL")
 
 /** Parses "H270 A50 S210", "DCT VKL", "ILS 32L", "GA", "HO". Returns null if any token is invalid. */
 fun parseCommands(line: String): List<Cmd>? {
@@ -48,7 +51,12 @@ fun parseCommands(line: String): List<Cmd>? {
         } ?: SPD.matchEntire(tok)?.let { m ->
             out += Cmd.Speed(m.groupValues[1].toInt()); i++
         } ?: when {
-            tok == "DCT" && i + 1 < t.size -> { out += Cmd.Direct(t[i + 1]); i += 2 }
+            tok == "DCT" && i + 1 < t.size -> {
+                // "DCT PUGER KK801": every following fix-like token is chained
+                var j = i + 2
+                while (j < t.size && FIX_TOKEN.matches(t[j]) && t[j] !in KEYWORD_TOKENS && FL.matchEntire(t[j]) == null) j++
+                out += Cmd.Direct(t[i + 1], t.subList(i + 2, j).toList()); i = j
+            }
             tok == "ILS" && i + 1 < t.size -> { out += Cmd.Ils(t[i + 1]); i += 2 }
             ILS.matchEntire(tok) != null -> { out += Cmd.Ils(ILS.matchEntire(tok)!!.groupValues[1]); i++ }
             tok == "GA" -> { out += Cmd.GoAround; i++ }
@@ -92,7 +100,9 @@ fun Sim.apply(p: Plane, cmds: List<Cmd>): Pair<String, Event?> {
             is Cmd.Heading -> HeadingEvent
             is Cmd.Altitude -> if (c.ft in 2000..25000) AltitudeEvent else null.also { refusal = Phrase.level(c.ft.toDouble()) }
             is Cmd.Speed -> if (c.kt in p.type.vmin..p.type.vmax) SpeedEvent else null.also { refusal = "speed ${Phrase.speed(c.kt.toDouble())}" }
-            is Cmd.Direct -> air.fix(c.fix)?.let { f -> DirectEvent(f, starLegOf(p, f)) }.also { if (it == null) refusal = "unknown fix ${c.fix}" }
+            is Cmd.Direct -> (c.then.firstOrNull { air.fix(it) == null } ?: c.fix.takeIf { air.fix(it) == null })
+                ?.let { refusal = "unknown fix $it"; null }
+                ?: air.fix(c.fix)!!.let { f -> DirectEvent(f, starLegOf(p, f).takeIf { c.then.isEmpty() }) }
             is Cmd.Ils -> air.runway(c.runway)?.let { r ->
                 // far above the glide path and already close in: a real crew can't make it
                 if (p.phase != Phase.ON_STAR && aboveGlidePath(p, r) > TOO_HIGH_FT && p.ilsGeometry(r).first < 15) { refusal = "too high for the approach"; null }
@@ -109,6 +119,7 @@ fun Sim.apply(p: Plane, cmds: List<Cmd>): Pair<String, Event?> {
         val misheard = (c is Cmd.Heading || c is Cmd.Altitude) && rnd.nextDouble() < readbackErrorRate
         parts += when (c) {
             is Cmd.Heading -> {
+                p.route.clear()
                 val h = if (misheard) norm360(c.hdg + if (rnd.nextBoolean()) 10.0 else -10.0).let { if (it == 0.0) 360.0 else it } else c.hdg.toDouble()
                 p.cmdHdg = h; p.turnDir = c.dir; p.ownIntercept = false
                 Phrase.turn(c.dir) + Phrase.heading(h)
@@ -120,7 +131,10 @@ fun Sim.apply(p: Plane, cmds: List<Cmd>): Pair<String, Event?> {
                 "$verb ${Phrase.level(ft.toDouble())}"
             }
             is Cmd.Speed -> { p.cmdIas = c.kt.toDouble(); p.speedAssigned = true; "speed ${Phrase.speed(c.kt.toDouble())}" }
-            is Cmd.Direct -> "direct ${c.fix}"
+            is Cmd.Direct -> {
+                p.route.clear(); c.then.forEach { p.route += air.fix(it)!! }
+                "direct " + (listOf(c.fix) + c.then).joinToString(" then ") { spokenFix(it) }
+            }
             is Cmd.Ils -> {
                 // leaving own navigation: keep the present heading until vectored
                 if (phaseBefore == Phase.DIRECT) { p.cmdHdg = p.hdg; p.turnDir = null }
@@ -188,3 +202,10 @@ private const val TOO_HIGH_FT = 5000.0
 
 /** Feet above the glide path at the plane's distance from the threshold. */
 fun aboveGlidePath(p: Plane, r: Runway): Double = p.alt - (r.elevationFt + p.ilsGeometry(r).first.coerceAtLeast(0.0) * GS_FT_PER_NM)
+
+/** "KK801" → "KK eight zero one"; names stay as written. */
+fun spokenFix(name: String): String {
+    val letters = name.takeWhile { it.isLetter() }
+    val digits = name.drop(letters.length)
+    return if (digits.isEmpty()) name else "$letters ${Phrase.digits(digits)}"
+}

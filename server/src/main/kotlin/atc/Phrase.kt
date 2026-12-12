@@ -138,7 +138,11 @@ private val PHRASE_RULES = listOf(
             else -> ReportKind.STAR
         })
     },
-    PhraseRule(Regex("""(?:proceed )?direct(?: to)? ([a-z]{3,5}\d{0,3})""")) { m -> Cmd.Direct(m.groupValues[1].uppercase()) },
+    PhraseRule(Regex("""(?:proceed )?direct(?: to)? ([a-z]{2,5} ?\d{0,3})((?: (?:then|and then|after) (?:direct )?(?:to )?[a-z]{2,5} ?\d{0,3})*)""")) { m ->
+        val then = Regex("""(?:then|after) (?:direct )?(?:to )?([a-z]{2,5} ?\d{0,3})""").findAll(m.groupValues[2])
+            .map { it.groupValues[1].replace(" ", "").uppercase() }.toList()
+        Cmd.Direct(m.groupValues[1].replace(" ", "").uppercase(), then)
+    },
     PhraseRule(Regex("""cleared (?:for )?(?:the )?ils(?: approach)?(?: runway)? (\d{2})(?: ?(l|r|left|right))?""")) { m ->
         Cmd.Ils(m.groupValues[1] + (m.groupValues[2].firstOrNull()?.uppercaseChar()?.toString() ?: ""))
     },
