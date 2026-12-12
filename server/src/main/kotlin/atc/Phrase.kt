@@ -150,9 +150,12 @@ private val PHRASE_RULES = listOf(
 /** Deterministic parser for full radiotelephony phrases. Returns null if nothing in the text is an instruction. */
 fun parsePhrase(text: String): List<Cmd>? {
     val norm = normalisePhrase(text)
-    val found = PHRASE_RULES.flatMap { r -> r.regex.findAll(norm).mapNotNull { m -> r.make(m)?.let { m.range.first to it } } }
-    // a "climb ... feet" match also matches the shorter flight-level-less rule only when no FL was said, so keep the first per position
-    return found.sortedBy { it.first }.distinctBy { it.first }.map { it.second }.ifEmpty { null }
+    val found = PHRASE_RULES.flatMap { r -> r.regex.findAll(norm).mapNotNull { m -> r.make(m)?.let { m.range to it } } }
+    // keep the first rule's match per start, and drop matches inside an already kept one
+    // ("expect ils approach runway 32l" must not also read as an ILS clearance)
+    val kept = mutableListOf<Pair<IntRange, Cmd>>()
+    for (f in found.sortedBy { it.first.first }) if (kept.none { f.first.first in it.first }) kept += f
+    return kept.map { it.second }.ifEmpty { null }
 }
 
 /** Strips a leading "<telephony> <number>" and returns the ICAO callsign it names, if any. */
