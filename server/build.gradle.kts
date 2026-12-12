@@ -1,3 +1,4 @@
+import java.util.zip.GZIPOutputStream
 plugins {
     kotlin("jvm")
     kotlin("plugin.serialization")
@@ -56,7 +57,7 @@ tasks.named<ProcessResources>("processResources") {
         staticDir.walkTopDown()
             .filter { it.isFile && it.extension in setOf("wasm", "js", "mjs", "html", "json") }
             .forEach { f ->
-                java.util.zip.GZIPOutputStream(f.resolveSibling(f.name + ".gz").outputStream()).use { out -> f.inputStream().use { it.copyTo(out) } }
+                GZIPOutputStream(f.resolveSibling(f.name + ".gz").outputStream()).use { out -> f.inputStream().use { it.copyTo(out) } }
             }
     }
 }
