@@ -93,7 +93,11 @@ fun Sim.apply(p: Plane, cmds: List<Cmd>): Pair<String, Event?> {
             is Cmd.Altitude -> if (c.ft in 2000..25000) AltitudeEvent else null.also { refusal = Phrase.level(c.ft.toDouble()) }
             is Cmd.Speed -> if (c.kt in p.type.vmin..p.type.vmax) SpeedEvent else null.also { refusal = "speed ${Phrase.speed(c.kt.toDouble())}" }
             is Cmd.Direct -> air.fix(c.fix)?.let { f -> DirectEvent(f, starLegOf(p, f)) }.also { if (it == null) refusal = "unknown fix ${c.fix}" }
-            is Cmd.Ils -> air.runway(c.runway)?.let(::IlsEvent).also { if (it == null) refusal = "${Phrase.runway(c.runway)} not in use" }
+            is Cmd.Ils -> air.runway(c.runway)?.let { r ->
+                // far above the glide path and already close in: a real crew can't make it
+                if (p.phase != Phase.ON_STAR && aboveGlidePath(p, r) > TOO_HIGH_FT && p.ilsGeometry(r).first < 15) { refusal = "too high for the approach"; null }
+                else IlsEvent(r)
+            }.also { if (it == null && refusal == null) refusal = "${Phrase.runway(c.runway)} not in use" }
             Cmd.GoAround -> GoAroundEvent
             Cmd.Handoff -> HandoffEvent
             Cmd.ResumeStar -> ResumeStarEvent(rejoinLeg(p))
@@ -120,7 +124,10 @@ fun Sim.apply(p: Plane, cmds: List<Cmd>): Pair<String, Event?> {
             is Cmd.Ils -> {
                 // leaving own navigation: keep the present heading until vectored
                 if (phaseBefore == Phase.DIRECT) { p.cmdHdg = p.hdg; p.turnDir = null }
-                "cleared ILS approach ${Phrase.runway(c.runway)}" + if (phaseBefore == Phase.ON_STAR) " via the STAR" else ""
+                val high = phaseBefore != Phase.ON_STAR && cmds.none { it is Cmd.Altitude } &&
+                    air.runway(c.runway)?.let { aboveGlidePath(p, it) > HIGH_FT } == true
+                "cleared ILS approach ${Phrase.runway(c.runway)}" + (if (phaseBefore == Phase.ON_STAR) " via the STAR" else "") +
+                    if (high) ", request descent" else ""
             }
             Cmd.GoAround -> "going around"
             Cmd.Handoff -> "contact Kuala Lumpur Tower one one eight decimal eight, good day"
@@ -175,3 +182,9 @@ fun Sim.report(p: Plane, kind: ReportKind): String {
         }
     }
 }
+
+private const val HIGH_FT = 2000.0
+private const val TOO_HIGH_FT = 5000.0
+
+/** Feet above the glide path at the plane's distance from the threshold. */
+fun aboveGlidePath(p: Plane, r: Runway): Double = p.alt - (r.elevationFt + p.ilsGeometry(r).first.coerceAtLeast(0.0) * GS_FT_PER_NM)

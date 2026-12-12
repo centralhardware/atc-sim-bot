@@ -172,7 +172,8 @@ class Sim(val air: Airspace, val rnd: Random = Random.Default) {
             p.askedDescent = true; p.lastRequestAt = simTime
             return "$cs, approaching top of descent, request descent"
         }
-        if (ph in setOf(Phase.VECTORED, Phase.DIRECT, Phase.GO_AROUND) && idle > IDLE_CALL_S) {
+        // no requests during a go-around: the next call is "missed approach completed, request vectors"
+        if (ph in setOf(Phase.VECTORED, Phase.DIRECT) && idle > IDLE_CALL_S) {
             p.lastRequestAt = simTime
             return if (p.alt > 5000) "Approach, $cs, request further descent" else "Approach, $cs, request vectors for the ILS"
         }
@@ -381,7 +382,8 @@ class Sim(val air: Airspace, val rnd: Random = Random.Default) {
                 tgtHdg = (p.fsm.legFix.pos - p.pos).bearing(); turnDir = null
                 val legs = p.fsm.star.legs.drop(p.fsm.leg)
                 // descend via the STAR: towards the next altitude constraint, never climbing for it
-                if (!p.altAssigned) tgtAlt = legs.firstNotNullOfOrNull { it.altFt }?.toDouble()?.coerceAtMost(p.alt) ?: p.alt
+                // a constraint above the present altitude means "maintain": an arrival never climbs for its STAR
+                if (!p.altAssigned) { tgtAlt = legs.firstNotNullOfOrNull { it.altFt }?.toDouble()?.coerceAtMost(p.alt) ?: p.alt; p.cmdAlt = tgtAlt }
                 if (!p.speedAssigned) tgtIas = legs.firstNotNullOfOrNull { it.speedKt }?.toDouble() ?: p.cmdIas
             }
             ph == Phase.DIRECT && fix != null -> { tgtHdg = (fix.pos - p.pos).bearing(); turnDir = null }
