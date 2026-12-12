@@ -161,7 +161,9 @@ class Sim(val air: Airspace, val rnd: Random = Random.Default) {
             val t = if (v2 < 1e-12) 0.0 else (-(rel.x * relV.x + rel.y * relV.y) / v2).coerceIn(0.0, TCAS_LOOKAHEAD_S)
             val d = Vec(rel.x + relV.x * t, rel.y + relV.y * t).len()
             val dz = (q.alt + q.vs / 60 * t) - (p.alt + p.vs / 60 * t)
-            if (d >= TCAS_NM || abs(dz) >= TCAS_FT) continue
+            // an RA in progress lasts until the closest point of approach has passed
+            val ongoing = (p.phase == Phase.TCAS_RA || q.phase == Phase.TCAS_RA) && t > 0 && d < TCAS_NM
+            if (!ongoing && (d >= TCAS_NM || abs(dz) >= TCAS_FT)) continue
             val pUp = when {
                 p.phase == Phase.TCAS_RA -> p.fsm.raSense > 0
                 q.phase == Phase.TCAS_RA -> q.fsm.raSense < 0
