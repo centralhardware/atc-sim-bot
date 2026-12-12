@@ -277,38 +277,44 @@ private fun DrawScope.drawTarget(
     // position symbol
     drawRect(colour, Offset(c.x - 3f, c.y - 3f), Size(6f, 6f), style = Stroke(1.4f))
 
-    // data block: callsign / level trend cleared-level heading / GS type runway
+    // data block, 3 lines:  callsign [emergency] / level trend cleared-level [heading if vectored] / GS(tens) type runway
     val style = TextStyle(fontFamily = mono, fontSize = 11.sp, color = colour)
+    val dim = style.copy(color = colour.copy(alpha = 0.75f))
     val trend = when { p.vs > 100 -> "↑"; p.vs < -100 -> "↓"; else -> " " }
-    val l1 = p.cs + (p.emergency?.let { " $it" } ?: "")
     val level = "%03d%s%03d".fmt((p.alt / 100).roundToInt(), trend, (p.cmdAlt / 100).roundToInt())
-    val heading = "H%03d".fmt(p.cmdHdg.roundToInt().let { if (it == 0) 360 else it })
+    val vectored = p.phase == "VECTORED" || p.phase == "GO_AROUND"
+    val heading = if (vectored) " H%03d".fmt(p.cmdHdg.roundToInt().let { if (it == 0) 360 else it }) else ""
     val speed = "%02d".fmt((p.gs / 10).roundToInt())
     val rest = " ${p.type}${p.rwy?.let { " $it" } ?: ""}"
-    val lineH = 13f
-    val w = listOf(measurer.measure(l1, style).size.width, measurer.measure("$level $heading", style).size.width,
-        measurer.measure(speed + rest, style).size.width).max().toFloat()
-    val h = lineH * 3
+    // measured, so line spacing follows real font metrics at any devicePixelRatio
+    val m1 = measurer.measure(p.cs + (p.emergency?.let { " $it" } ?: ""), style)
+    val mLevel = measurer.measure(level, style)
+    val mHdg = measurer.measure(heading.ifEmpty { " H---" }, if (vectored) style else dim.copy(color = colour.copy(alpha = 0.3f)))
+    val mSpeed = measurer.measure(speed, style)
+    val mRest = measurer.measure(rest, dim)
+    val gap = 2.dp.toPx()
+    val h1 = m1.size.height.toFloat(); val h2 = mLevel.size.height.toFloat(); val h3 = mSpeed.size.height.toFloat()
+    val w = maxOf(m1.size.width, mLevel.size.width + mHdg.size.width, mSpeed.size.width + mRest.size.width).toFloat()
+    val h = h1 + h2 + h3 + 2 * gap
+    val pad = 3.dp.toPx()
     val dir = BLOCK_DIRS[blockIdx]
-    val anchor = c + dir * 34f
-    // place the block so it grows away from the target
+    val anchor = c + dir * 34.dp.toPx()
     val topLeft = Offset(if (dir.x < -0.3f) anchor.x - w else if (dir.x > 0.3f) anchor.x else anchor.x - w / 2,
         if (dir.y < -0.3f) anchor.y - h else if (dir.y > 0.3f) anchor.y else anchor.y - h / 2)
     drawLine(colour.copy(alpha = 0.7f), c + dir * 5f, anchor, 1f)
-    drawText(measurer, l1, topLeft, style)
-    drawText(measurer, level, topLeft + Offset(0f, lineH), style)
-    val lw = measurer.measure("$level ", style).size.width.toFloat()
-    drawText(measurer, heading, topLeft + Offset(lw, lineH), style)
-    drawText(measurer, speed, topLeft + Offset(0f, 2 * lineH), style)
-    val sw = measurer.measure(speed, style).size.width.toFloat()
-    drawText(measurer, rest, topLeft + Offset(sw, 2 * lineH), style.copy(color = colour.copy(alpha = 0.8f)))
-    val hw = measurer.measure(heading, style).size.width.toFloat()
+    drawRect(Color(0xCC111A23), topLeft - Offset(pad, pad), Size(w + 2 * pad, h + 2 * pad))
+    val y2 = topLeft.y + h1 + gap; val y3 = y2 + h2 + gap
+    drawText(m1, topLeft = topLeft)
+    drawText(mLevel, topLeft = Offset(topLeft.x, y2))
+    drawText(mHdg, topLeft = Offset(topLeft.x + mLevel.size.width, y2))
+    drawText(mSpeed, topLeft = Offset(topLeft.x, y3))
+    drawText(mRest, topLeft = Offset(topLeft.x + mSpeed.size.width, y3))
     hits += BlockHit(
-        p.cs, Rect(topLeft, Size(w, h)),
+        p.cs, Rect(topLeft - Offset(pad, pad), Size(w + 2 * pad, h + 2 * pad)),
         mapOf(
-            Field.LEVEL to Rect(topLeft + Offset(0f, lineH), Size(lw, lineH)),
-            Field.HEADING to Rect(topLeft + Offset(lw, lineH), Size(hw, lineH)),
-            Field.SPEED to Rect(topLeft + Offset(0f, 2 * lineH), Size(sw, lineH)),
+            Field.LEVEL to Rect(Offset(topLeft.x, y2), Size(mLevel.size.width.toFloat(), h2)),
+            Field.HEADING to Rect(Offset(topLeft.x + mLevel.size.width, y2), Size(mHdg.size.width.toFloat(), h2)),
+            Field.SPEED to Rect(Offset(topLeft.x, y3), Size(mSpeed.size.width.toFloat(), h3)),
         ),
     )
 }
