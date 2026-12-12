@@ -138,8 +138,8 @@ private val PHRASE_RULES = listOf(
             else -> ReportKind.STAR
         })
     },
-    PhraseRule(Regex("""(?:proceed )?direct(?: to)? ([a-z]{2,5}(?: ?\d{1,3})?)((?: (?:then|and then|after) (?:direct )?(?:to )?[a-z]{2,5}(?: ?\d{1,3})?)*)""")) { m ->
-        val then = Regex("""(?:then|after) (?:direct )?(?:to )?([a-z]{2,5}(?: ?\d{1,3})?)""").findAll(m.groupValues[2])
+    PhraseRule(Regex("""(?:proceed )?direct(?: to)? ([a-z]{2,5}(?: ?\d{1,3})?)((?: (?:then|and then|after) (?:direct )?(?:to )?(?!(?:resume|descend|climb|maintain|turn|reduce|increase|speed|cleared|contact|expect|heading|fly|report|say|left|right)\b)[a-z]{2,5}(?: ?\d{1,3})?)*)""")) { m ->
+        val then = Regex("""(?:then|after) (?:direct )?(?:to )?(?!(?:resume|descend|climb|maintain|turn|reduce|increase|speed|cleared|contact|expect|heading|fly|report|say|left|right)\b)([a-z]{2,5}(?: ?\d{1,3})?)""").findAll(m.groupValues[2])
             .map { it.groupValues[1].replace(" ", "").uppercase() }.toList()
         Cmd.Direct(m.groupValues[1].replace(" ", "").uppercase(), then)
     },
