@@ -11,6 +11,7 @@ dependencies {
     implementation(project(":shared"))
     implementation("io.ktor:ktor-server-netty:$ktorVersion")
     implementation("io.ktor:ktor-server-websockets:$ktorVersion")
+    implementation("io.ktor:ktor-server-compression:$ktorVersion")
     implementation("org.jetbrains.kotlinx:kotlinx-serialization-json:1.10.0")
     implementation("com.microsoft.onnxruntime:onnxruntime:1.32.0")
     implementation("io.github.nsk90:kstatemachine:0.40.0")
@@ -49,4 +50,13 @@ jib {
 // The Compose for Web bundle (wasmJs) is served from the jar under /static.
 tasks.named<ProcessResources>("processResources") {
     from(project(":web").tasks.named("wasmJsBrowserDistribution")) { into("static"); exclude("**/*.map") }
+    // precompressed copies, served by staticResources' preCompressed(GZIP): the wasm shrinks to about a third
+    val staticDir = destinationDir.resolve("static")
+    doLast {
+        staticDir.walkTopDown()
+            .filter { it.isFile && it.extension in setOf("wasm", "js", "mjs", "html", "json") }
+            .forEach { f ->
+                java.util.zip.GZIPOutputStream(f.resolveSibling(f.name + ".gz").outputStream()).use { out -> f.inputStream().use { it.copyTo(out) } }
+            }
+    }
 }

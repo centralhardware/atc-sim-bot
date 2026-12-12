@@ -4,13 +4,17 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>KUL Approach</title>
+<link rel="icon" href="favicon.ico" type="image/svg+xml">
 <style>
-  html,body{margin:0;height:100%;background:#03100a;overflow:hidden}
-  #boot{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;color:#3fbf7f;font:14px monospace}
+  html,body{margin:0;height:100%;background:#1c2631;overflow:hidden}
+  #boot{position:fixed;inset:0;display:flex;flex-direction:column;gap:14px;align-items:center;justify-content:center;color:#b0c0d0;font:14px ui-monospace,Menlo,monospace}
+  #boot i{width:34px;height:34px;border:3px solid #3b4b5d;border-top-color:#6fe3ff;border-radius:50%;animation:s .9s linear infinite}
+  #boot small{color:#6f8296}
+  @keyframes s{to{transform:rotate(360deg)}}
 </style>
 <script src="atc.js" defer></script>
 </head>
 <body>
-<div id="boot">Loading scope…</div>
+<div id="boot"><i></i><span>KUL APPROACH — loading radar…</span><small>about 4 MB on first visit, cached afterwards</small></div>
 </body>
 </html>

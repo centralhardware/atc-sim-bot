@@ -38,6 +38,10 @@ class WsProtocolTest {
         setup(max = 2)
         val c = createClient { install(WebSockets) }
         assertEquals(HttpStatusCode.OK, c.get("/health").status)
+        assertEquals(HttpStatusCode.OK, c.get("/favicon.ico").status)
+        val index = c.get("/index.html")
+        assertEquals(HttpStatusCode.OK, index.status)
+        assertTrue(index.headers[HttpHeaders.CacheControl].orEmpty().contains("no-cache"))
         c.webSocket("/ws?sid=aaaaaaaa1") {
             await<StaticMsg>()
             sendMsg(ControlMsg("start"))
