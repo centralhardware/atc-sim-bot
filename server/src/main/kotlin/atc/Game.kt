@@ -60,7 +60,7 @@ class Game(
                     x = p.pos.x, y = p.pos.y, alt = p.alt, hdg = p.hdg, ias = p.ias, gs = p.vel.len() * 3600, vs = p.vs,
                     phase = p.phase.name, label = s.stateLabel(p),
                     cmdHdg = p.cmdHdg, cmdAlt = p.cmdAlt, cmdIas = p.cmdIas,
-                    star = p.fsm.star.name, origin = p.origin, rwy = p.fsm.rwy?.id, emergency = p.emergency?.label,
+                    star = p.fsm.star.name, origin = p.origin, rwy = p.fsm.rwy?.id ?: p.expectedRunway, emergency = p.emergency?.label,
                 )
             },
         )

@@ -356,4 +356,18 @@ class SimTest {
         assertTrue(reply.startsWith("x tree fife zero, passing flight level one"), reply)
         assertTrue(reply.contains("descending eight thousand feet"), reply)
     }
+
+    @Test fun expectApproach() {
+        assertEquals(listOf(Cmd.Expect("32L")), parseCommands("EXP 32L"))
+        assertEquals(listOf(Cmd.Expect("32L")), parseCommands("EXP ILS 32L"))
+        assertEquals(listOf(Cmd.Expect("32L")), parseLine("expect ILS approach runway 32L", air))
+        assertEquals(listOf(Cmd.Expect("32R")), parseLine("expect vectors ILS 32R", air))
+        assertEquals(listOf(Cmd.Expect("32R")), parseLine("expect runway three two right", air))
+        val sim = sim()
+        val p = plane(sim, "THA350", Vec(0.0, -20.0), 8000.0, 360.0)
+        val (reply, _) = sim.apply(p, listOf(Cmd.Expect("32L")))
+        assertTrue(reply.startsWith("Expect ILS approach runway tree two left"), reply)
+        assertEquals("32L", p.expectedRunway)
+        assertTrue(sim.apply(p, listOf(Cmd.Expect("14L"))).first.contains("unable"))
+    }
 }

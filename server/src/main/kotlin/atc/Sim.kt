@@ -49,6 +49,9 @@ class Plane(
     var emergency: Emergency? = null
     /** Cleared via the STAR and not vectored since: the crew turns onto the localiser on its own. */
     var ownIntercept = false
+    /** Runway from an "expect approach" instruction; until then the STAR's runway. */
+    var expectRwy: String? = null
+    val expectedRunway get() = expectRwy ?: star.runway
 
     /** Distance before the threshold along the approach course, and cross-track (positive = right of centreline). */
     fun ilsGeometry(r: Runway): Pair<Double, Double> {
@@ -130,7 +133,7 @@ class Sim(val air: Airspace, val rnd: Random = Random.Default) {
         val starSpoken = "${star.substringBefore(' ')} ${Phrase.digits(star.substringAfter(' '))} ${phonetic(star.last())}"
         val from = if (p.origin.isNotEmpty()) ", inbound from ${p.origin}" else ""
         return "Kuala Lumpur Approach, ${Phrase.callsign(p)}, ${Phrase.level(p.alt)}, $starSpoken arrival$from, " +
-            "information $info, expecting ILS ${Phrase.runway(p.fsm.star.runway)}"
+            "information $info, expecting ILS ${Phrase.runway(p.expectedRunway)}"
     }
 
     /** At most one pilot call per plane per tick, chosen by fixed priority. */

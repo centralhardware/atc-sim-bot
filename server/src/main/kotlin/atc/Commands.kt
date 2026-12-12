@@ -15,6 +15,8 @@ sealed interface Cmd {
     data object ResumeStar : Cmd
     /** An information request: the pilot answers with the current value, nothing changes. */
     data class Report(val kind: ReportKind) : Cmd
+    /** "Expect ILS approach runway 32L": changes the planned runway only; a STAR is kept until vectored. */
+    data class Expect(val runway: String) : Cmd
 }
 
 enum class ReportKind { LEVEL, HEADING, SPEED, POSITION, INTENTIONS, ESTABLISHED, STAR }
@@ -52,6 +54,10 @@ fun parseCommands(line: String): List<Cmd>? {
             tok == "GA" -> { out += Cmd.GoAround; i++ }
             tok == "HO" -> { out += Cmd.Handoff; i++ }
             tok == "RS" -> { out += Cmd.ResumeStar; i++ }
+            tok == "EXP" && i + 1 < t.size -> {
+                val r = if (t[i + 1] == "ILS" && i + 2 < t.size) t[i + 2] else t[i + 1]
+                out += Cmd.Expect(r); i += if (t[i + 1] == "ILS") 3 else 2
+            }
             tok == "?A" -> { out += Cmd.Report(ReportKind.LEVEL); i++ }
             tok == "?H" -> { out += Cmd.Report(ReportKind.HEADING); i++ }
             tok == "?S" -> { out += Cmd.Report(ReportKind.SPEED); i++ }
@@ -75,6 +81,13 @@ fun Sim.apply(p: Plane, cmds: List<Cmd>): Pair<String, Event?> {
     p.lastAtcAt = simTime
     for (c in cmds) {
         if (c is Cmd.Report) { parts += report(p, c.kind); continue }
+        if (c is Cmd.Expect) {
+            val r = air.runway(c.runway)
+            if (r == null) { refusal = "${Phrase.runway(c.runway)} not available"; break }
+            p.expectRwy = r.id
+            parts += "expect ILS approach ${Phrase.runway(r.id)}"
+            continue
+        }
         val ev = when (c) {
             is Cmd.Heading -> HeadingEvent
             is Cmd.Altitude -> if (c.ft in 2000..25000) AltitudeEvent else null.also { refusal = Phrase.level(c.ft.toDouble()) }
@@ -84,7 +97,7 @@ fun Sim.apply(p: Plane, cmds: List<Cmd>): Pair<String, Event?> {
             Cmd.GoAround -> GoAroundEvent
             Cmd.Handoff -> HandoffEvent
             Cmd.ResumeStar -> ResumeStarEvent(rejoinLeg(p))
-            is Cmd.Report -> null
+            is Cmd.Report, is Cmd.Expect -> null
         } ?: break
         val phaseBefore = p.phase
         if (p.fsm.process(ev) != ProcessingResult.PROCESSED) { refusal = refusal(p.phase, c); break }
@@ -111,7 +124,7 @@ fun Sim.apply(p: Plane, cmds: List<Cmd>): Pair<String, Event?> {
             }
             Cmd.GoAround -> "going around"
             Cmd.Handoff -> "contact Kuala Lumpur Tower one one eight decimal eight, good day"
-            is Cmd.Report -> ""
+            is Cmd.Report, is Cmd.Expect -> ""
             Cmd.ResumeStar -> "resuming ${p.fsm.star.name.let { n -> n.substringBefore(' ') + " " + Phrase.digits(n.substringAfter(' ')) + " " + n.last().let(::phonetic) }} arrival, next ${p.fsm.legFix.name}"
         }
     }
@@ -156,9 +169,9 @@ fun Sim.report(p: Plane, kind: ReportKind): String {
         ReportKind.ESTABLISHED -> if (p.phase.onLocaliser) "established localiser ${Phrase.runway(p.fsm.rwy!!.id)}" else "negative, not established"
         ReportKind.STAR -> "$star, next ${p.fsm.legFix.name}"
         ReportKind.INTENTIONS -> when (p.phase) {
-            Phase.ON_STAR -> "continuing the $star, expecting ILS ${Phrase.runway(p.fsm.star.runway)}"
+            Phase.ON_STAR -> "continuing the $star, expecting ILS ${Phrase.runway(p.expectedRunway)}"
             Phase.GO_AROUND -> "request vectors for another ILS approach"
-            else -> "request vectors for the ILS ${Phrase.runway(p.fsm.rwy?.id ?: p.fsm.star.runway)}"
+            else -> "request vectors for the ILS ${Phrase.runway(p.fsm.rwy?.id ?: p.expectedRunway)}"
         }
     }
 }

@@ -83,7 +83,7 @@ fun normalisePhrase(text: String): String {
 private val KEYWORDS = listOf(
     "climb", "descend", "maintain", "heading", "speed", "direct", "proceed", "cleared", "approach", "runway",
     "contact", "tower", "resume", "reduce", "increase", "knots", "level", "flight", "around", "report", "confirm",
-    "height", "altitude", "position", "distance", "intentions", "established",
+    "height", "altitude", "position", "distance", "intentions", "established", "expect", "vectors",
 )
 
 private fun editDistance(a: String, b: String): Int {
@@ -121,6 +121,9 @@ private val PHRASE_RULES = listOf(
     // a bare number after climb/descend is in hundreds of feet: "descend 200" = FL200, "descend 50" = 5000 ft
     PhraseRule(Regex("""(?:climb|descend)(?: and maintain)?(?: to)? (\d{2,3})(?!\d)(?! ?(?:feet|ft|knots|kt))""")) { m ->
         m.groupValues[1].toInt().takeIf { it in 20..450 }?.let { Cmd.Altitude(it * 100) }
+    },
+    PhraseRule(Regex("""expect(?: vectors)?(?: (?:for )?(?:the )?ils)?(?: approach)?(?: runway)? (\\d\\d ?[lrc]?)""")) { m ->
+        Cmd.Expect(m.groupValues[1].replace(" ", "").uppercase())
     },
     // a speed needs a speed word: a bare number is never read as a speed
     PhraseRule(Regex("""(?:reduce |increase )?speed(?: to)? (\d{3})(?: knots| kt)?""")) { m -> Cmd.Speed(m.groupValues[1].toInt()) },
