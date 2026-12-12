@@ -86,16 +86,18 @@ class Nlu(private val def: AirspaceDef) {
             return e.map { it / s }.toDoubleArray()
         }
 
-        data class Span(val label: String, val words: List<String>, val start: Int)
+        data class Span(val label: String, val words: MutableList<String>, val start: Int)
 
         fun spans(tagged: List<Tagged>): List<Span> {
             val out = mutableListOf<Span>()
-            var cur: MutableList<String>? = null
-            tagged.forEachIndexed { i, t ->
+            var open = false
+            for ((i, t) in tagged.withIndex()) {
                 val label = t.tag.drop(2)
-                if (t.tag.startsWith("B-") || (t.tag.startsWith("I-") && (cur == null || out.last().label != label))) {
-                    cur = mutableListOf(t.word); out += Span(label, cur!!, i)
-                } else if (t.tag.startsWith("I-")) cur!!.add(t.word) else cur = null
+                when {
+                    t.tag.startsWith("I-") && open && out.last().label == label -> out.last().words.add(t.word)
+                    t.tag.startsWith("B-") || t.tag.startsWith("I-") -> { out += Span(label, mutableListOf(t.word), i); open = true }
+                    else -> open = false
+                }
             }
             return out
         }
