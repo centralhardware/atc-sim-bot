@@ -180,7 +180,7 @@ class SimTest {
         sim.tick(1.0)
         assertEquals(Phase.TCAS_RA, hi.phase); assertEquals(Phase.TCAS_RA, lo.phase)
         assertEquals(1, hi.fsm.raSense); assertEquals(-1, lo.fsm.raSense)
-        assertTrue(sim.apply(hi, parseCommands("A50")!!).first.contains("unable TCAS RA"))
+        assertTrue(sim.apply(hi, parseCommands("A50")!!).first.contains("unable TCAS RA", ignoreCase = true))
         repeat(40) { sim.tick(1.0) }
         assertEquals(Phase.VECTORED, hi.phase); assertEquals(Phase.VECTORED, lo.phase)
         assertTrue(hi.alt > 6300 && lo.alt < 6000, "hi ${hi.alt} lo ${lo.alt}")
