@@ -265,7 +265,7 @@ class Sim(val air: Airspace, val rnd: Random = Random.Default) {
 
     /** If the plane's next 4 minutes cross a cell: the deviation it would ask for (degrees, side). */
     fun weatherAhead(p: Plane, minutes: Double = 4.0): Pair<Int, Char>? {
-        val ahead = p.gs / 60 * minutes
+        val ahead = p.vel.len() * 60 * minutes
         val u = unit(p.hdg)
         for (c in weather) {
             val rel = c.centre - p.pos
