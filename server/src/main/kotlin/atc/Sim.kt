@@ -53,6 +53,14 @@ class Plane(
     val route = ArrayDeque<Fix>()
     /** Reached the end of a direct with no further clearance. */
     var wantsRouting = false
+    /** Pending weather deviation request: degrees and side. */
+    var devRequest: Pair<Int, Char>? = null
+    var devHdg = 0.0
+    var devDeg = 0
+    var devDir = 'L'
+    var devStart = 0.0
+    var devResumeFix: Fix? = null
+    var clearOfWeather = false
     /** Runway from an "expect approach" instruction; until then the STAR's runway. */
     var expectRwy: String? = null
     val expectedRunway get() = expectRwy ?: fsm.star.runway
@@ -168,10 +176,15 @@ class Sim(val air: Airspace, val rnd: Random = Random.Default) {
             p.askedDirect = true; p.lastRequestAt = simTime
             return "$cs, request direct ${p.fsm.star.legs.last().fix.name}"
         }
-        if (ph in setOf(Phase.ON_STAR, Phase.VECTORED, Phase.DIRECT) && !p.askedDeviation && p.alt > 6000 && idle > 30 && rnd.nextDouble() < 0.002) {
-            p.askedDeviation = true; p.lastRequestAt = simTime
-            val dir = if (rnd.nextBoolean()) "left" else "right"
-            return "$cs, request deviation one fife degrees $dir of track due weather"
+        if (p.clearOfWeather) {
+            p.clearOfWeather = false; p.lastRequestAt = simTime
+            return "$cs, clear of weather" + (p.devResumeFix?.let { ", request direct ${spokenFix(it.name)}" } ?: ", request vectors")
+        }
+        if (ph in setOf(Phase.ON_STAR, Phase.VECTORED, Phase.DIRECT) && !p.askedDeviation && p.alt > 4000) {
+            weatherAhead(p)?.let { (deg, dir) ->
+                p.askedDeviation = true; p.lastRequestAt = simTime; p.devRequest = deg to dir
+                return "$cs, request deviation ${Phrase.digits(deg.toString())} degrees ${if (dir == 'L') "left" else "right"} of track due weather"
+            }
         }
         if (ph in setOf(Phase.VECTORED, Phase.DIRECT) && !p.askedDescent && p.alt > 10000 && p.pos.len() < 35 && abs(p.vs) < 100) {
             p.askedDescent = true; p.lastRequestAt = simTime
@@ -189,6 +202,7 @@ class Sim(val air: Airspace, val rnd: Random = Random.Default) {
         val ev = mutableListOf<Event>()
         simTime += dt
         driftWind(dt)
+        driftWeather(dt)
         if (simTime >= nextSpawn) {
             spawn()?.let { ev += Event.Spawned(it, air.fixes.minBy { f -> (f.pos - it.pos).len() }.name) }
             nextSpawn = simTime + rnd.nextInt(120, 241)
@@ -207,6 +221,7 @@ class Sim(val air: Airspace, val rnd: Random = Random.Default) {
                 if (p.route.isEmpty() && leg >= 0) p.fsm.process(ResumeStarEvent(leg))
                 else p.fsm.process(DirectEvent(next))
             } else if (before == Phase.DIRECT && p.phase == Phase.VECTORED) p.wantsRouting = true
+            if (before == Phase.DEVIATING && p.phase == Phase.VECTORED) p.clearOfWeather = true
             // reaching the fix, the missed-approach altitude or clear of conflict: hold the present heading
             if (p.phase == Phase.VECTORED && before != Phase.VECTORED) { p.cmdHdg = p.hdg; p.turnDir = null }
             // end of the STAR with an approach clearance: turn onto the localiser course
@@ -222,6 +237,48 @@ class Sim(val air: Airspace, val rnd: Random = Random.Default) {
 
     /** Slow random walk of the session wind. */
     var windDrifts = true
+
+    // ---- weather ----
+
+    /** Thunderstorm cells: drift with the wind, re-form upwind when they leave the area. */
+    val weather = mutableListOf<WeatherCell>()
+    var weatherEnabled = true
+
+    private fun driftWeather(dt: Double) {
+        if (!weatherEnabled) return
+        if (weather.isEmpty()) weather += newCell()
+        val w = windVec()
+        for (i in weather.indices) {
+            val c = weather[i]
+            c.centre = Vec(c.centre.x + w.x * dt * 0.6, c.centre.y + w.y * dt * 0.6)
+            if (c.centre.len() > SECTOR_NM + 15) weather[i] = newCell()
+        }
+    }
+
+    private fun newCell(): WeatherCell {
+        // upwind, 25-45 NM out, so it drifts across the sector
+        val brg = norm360(windFrom + rnd.nextDouble(-50.0, 50.0))
+        val d = rnd.nextDouble(25.0, 45.0)
+        val u = unit(brg)
+        return WeatherCell(Vec(u.x * d, u.y * d), rnd.nextDouble(4.0, 7.0), List(10) { 0.7 + rnd.nextDouble() * 0.5 })
+    }
+
+    /** If the plane's next 4 minutes cross a cell: the deviation it would ask for (degrees, side). */
+    fun weatherAhead(p: Plane, minutes: Double = 4.0): Pair<Int, Char>? {
+        val ahead = p.gs / 60 * minutes
+        val u = unit(p.hdg)
+        for (c in weather) {
+            val rel = c.centre - p.pos
+            val along = rel.x * u.x + rel.y * u.y
+            if (along < 0 || along > ahead + c.radius) continue
+            val cross = rel.x * u.y - rel.y * u.x // > 0: cell right of track
+            if (abs(cross) > c.radius + 1.5) continue
+            val need = Math.toDegrees(kotlin.math.atan2(c.radius + 2 - abs(cross), along.coerceAtLeast(1.0)))
+            val deg = (((need + 4) / 5).toInt() * 5).coerceIn(10, 40)
+            return deg to if (cross > 0) 'L' else 'R'
+        }
+        return null
+    }
 
     private fun driftWind(dt: Double) {
         if (!windDrifts) return
@@ -355,6 +412,8 @@ class Sim(val air: Airspace, val rnd: Random = Random.Default) {
         if (rwy == null) return base.copy(
             fixReached = fix != null && (fix.pos - p.pos).len() < 1.5,
             missedApproachAltReached = ph == Phase.GO_AROUND && p.alt >= MISSED_APPROACH_ALT - 50,
+            weatherClear = ph == Phase.DEVIATING && simTime - p.devStart > 60 &&
+                (simTime - p.devStart > 180 || weather.none { (it.centre - p.pos).len() < it.radius + 8 }),
         )
         val (along, xt) = p.ilsGeometry(rwy)
         val gsAlt = rwy.elevationFt + along * GS_FT_PER_NM
@@ -399,6 +458,7 @@ class Sim(val air: Airspace, val rnd: Random = Random.Default) {
                 if (!p.speedAssigned) tgtIas = legs.firstNotNullOfOrNull { it.speedKt }?.toDouble() ?: p.cmdIas
             }
             ph == Phase.DIRECT && fix != null -> { tgtHdg = (fix.pos - p.pos).bearing(); turnDir = null }
+            ph == Phase.DEVIATING -> { tgtHdg = p.devHdg; turnDir = null }
             (ph == Phase.CLEARED || ph == Phase.INTERCEPTING) && p.ownIntercept && r != null -> {
                 val (_, xt) = p.ilsGeometry(r)
                 tgtHdg = norm360(r.course - (xt * 45).coerceIn(-30.0, 30.0)); turnDir = null
@@ -499,5 +559,12 @@ class Sim(val air: Airspace, val rnd: Random = Random.Default) {
         sb.append("\nScore $score · landed $landed\n")
         log.forEach { sb.append("· $it\n") }
         return sb.toString()
+    }
+}
+
+/** A thunderstorm cell: an irregular polygon around [centre]; [shape] scales the radius per vertex. */
+class WeatherCell(var centre: Vec, val radius: Double, val shape: List<Double>) {
+    fun polygon(): List<Vec> = shape.mapIndexed { i, k ->
+        val u = unit(i * 360.0 / shape.size); Vec(centre.x + u.x * radius * k, centre.y + u.y * radius * k)
     }
 }

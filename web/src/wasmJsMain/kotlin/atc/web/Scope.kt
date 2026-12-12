@@ -61,6 +61,7 @@ private val STCA = Color(0xFFFF4040)
 private val EMERGENCY = Color(0xFFFFA040)
 private val TOOL = Color(0xFFFFE066)
 private val INFO = Color(0xFFB0C0D0)
+private val WEATHER = Color(0xFFE0A030)
 
 private fun utcClock(): String = js("new Date().toISOString().substring(11, 19)")
 
@@ -190,6 +191,14 @@ fun Scope(store: Store, mono: FontFamily, modifier: Modifier) {
                 }
         ) {
             hits.clear()
+            // weather cells: translucent amber with an outline, under the traffic
+            for (cell in store.state.weather) {
+                val path = Path()
+                cell.forEachIndexed { i, pt -> val o = toScreen(pt[0], pt[1]); if (i == 0) path.moveTo(o.x, o.y) else path.lineTo(o.x, o.y) }
+                path.close()
+                drawPath(path, WEATHER.copy(alpha = 0.16f))
+                drawPath(path, WEATHER.copy(alpha = 0.6f), style = Stroke(1.2f))
+            }
             val conflicted = store.state.conflicts.flatten().toSet()
             for (p in planes) drawTarget(p, measurer, mono, ::toScreen, vectorMin, store.trails[p.cs],
                 blockPos[p.cs] ?: 1, colour(p, store.selected, conflicted, blink), hits)

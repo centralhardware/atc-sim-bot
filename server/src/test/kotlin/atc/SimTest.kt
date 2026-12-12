@@ -127,7 +127,7 @@ class SimTest {
 
     // ---- physics + machine together ----
 
-    private fun sim() = Sim(air, Random(1)).apply { nextSpawn = 1e9; windKt = 0.0; windDrifts = false; readbackErrorRate = 0.0; pilotCalls = false }
+    private fun sim() = Sim(air, Random(1)).apply { nextSpawn = 1e9; windKt = 0.0; windDrifts = false; weatherEnabled = false; readbackErrorRate = 0.0; pilotCalls = false }
 
     @Test fun planeOnFinalLands() {
         val sim = sim()
@@ -415,5 +415,30 @@ class SimTest {
         val calls = mutableListOf<String>()
         repeat(400) { sim.tick(1.0).filterIsInstance<Event.PilotCall>().filter { it.plane === q }.forEach { calls += it.text } }
         assertTrue(calls.any { "request further routing" in it }, calls.toString())
+    }
+
+    @Test fun weatherDeviation() {
+        assertEquals(listOf(Cmd.Deviation(true)), parseCommands("DEV OK"))
+        assertEquals(listOf(Cmd.Deviation(true, 20, 'L')), parseCommands("DEV OK L20"))
+        assertEquals(listOf(Cmd.Deviation(false)), parseCommands("DEV NO"))
+        assertEquals(listOf(Cmd.Deviation(true, 20, 'L')), parseLine("deviation approved up to 20 degrees left", air))
+        assertEquals(listOf(Cmd.Deviation(false)), parseLine("unable deviation", air))
+
+        val sim = sim().apply { pilotCalls = true }
+        val p = plane(sim, "THA350", Vec(0.0, -40.0), 9000.0, 360.0)
+        // a cell 15 NM ahead, a bit right of track: the pilot asks to go left
+        sim.weather += WeatherCell(Vec(1.0, -25.0), 5.0, List(10) { 1.0 })
+        val calls = mutableListOf<String>()
+        repeat(5) { sim.tick(1.0).filterIsInstance<Event.PilotCall>().forEach { calls += it.text } }
+        assertTrue(calls.any { "request deviation" in it && "left" in it }, calls.toString())
+        val reply = sim.apply(p, parseCommands("DEV OK")!!).first
+        assertTrue(reply.startsWith("Deviating"), reply)
+        assertEquals(Phase.DEVIATING, p.phase)
+        repeat(30) { sim.tick(1.0) }
+        assertTrue(p.hdg in 300.0..350.0, "heading ${p.hdg}")
+        // clear of the cell within 3 minutes: holds the heading and says so
+        repeat(200) { sim.tick(1.0).filterIsInstance<Event.PilotCall>().forEach { calls += it.text } }
+        assertEquals(Phase.VECTORED, p.phase)
+        assertTrue(calls.any { "clear of weather" in it }, calls.toString())
     }
 }

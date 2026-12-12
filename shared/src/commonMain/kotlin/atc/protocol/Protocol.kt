@@ -41,6 +41,8 @@ data class StateMsg(
     val conflicts: List<List<String>> = emptyList(),
     val runwayBusy: Map<String, Double> = emptyMap(),
     val notes: List<String> = emptyList(),
+    /** Weather cells as closed polygons of [x, y] NM points. */
+    val weather: List<List<List<Double>>> = emptyList(),
     val planes: List<PlaneDto> = emptyList(),
 ) : ServerMsg
 

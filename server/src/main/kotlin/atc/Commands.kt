@@ -18,6 +18,8 @@ sealed interface Cmd {
     data class Report(val kind: ReportKind) : Cmd
     /** "Expect ILS approach runway 32L": changes the planned runway only; a STAR is kept until vectored. */
     data class Expect(val runway: String) : Cmd
+    /** Reply to a weather deviation request; [deg]/[dir] limit or set it ("up to 20 degrees left"). */
+    data class Deviation(val approved: Boolean, val deg: Int? = null, val dir: Char? = null) : Cmd
 }
 
 enum class ReportKind { LEVEL, HEADING, SPEED, POSITION, INTENTIONS, ESTABLISHED, STAR }
@@ -62,6 +64,11 @@ fun parseCommands(line: String): List<Cmd>? {
             tok == "GA" -> { out += Cmd.GoAround; i++ }
             tok == "HO" -> { out += Cmd.Handoff; i++ }
             tok == "RS" -> { out += Cmd.ResumeStar; i++ }
+            tok == "DEV" && i + 1 < t.size && t[i + 1] in setOf("OK", "NO") -> {
+                val lim = t.getOrNull(i + 2)?.let { HDG.matchEntire(it) }?.takeIf { it.groupValues[1] != "H" }
+                out += Cmd.Deviation(t[i + 1] == "OK", lim?.groupValues?.get(2)?.toInt(), lim?.groupValues?.get(1)?.get(0))
+                i += if (lim != null) 3 else 2
+            }
             tok == "EXP" && i + 1 < t.size -> {
                 val r = if (t[i + 1] == "ILS" && i + 2 < t.size) t[i + 2] else t[i + 1]
                 out += Cmd.Expect(r); i += if (t[i + 1] == "ILS") 3 else 2
@@ -89,6 +96,11 @@ fun Sim.apply(p: Plane, cmds: List<Cmd>): Pair<String, Event?> {
     p.lastAtcAt = simTime
     for (c in cmds) {
         if (c is Cmd.Report) { parts += report(p, c.kind); continue }
+        if (c is Cmd.Deviation && !c.approved) {
+            p.devRequest = null
+            parts += "roger, continuing on track"
+            continue
+        }
         if (c is Cmd.Expect) {
             val r = air.runway(c.runway)
             if (r == null) { refusal = "${Phrase.runway(c.runway)} not available"; break }
@@ -111,6 +123,13 @@ fun Sim.apply(p: Plane, cmds: List<Cmd>): Pair<String, Event?> {
             Cmd.GoAround -> GoAroundEvent
             Cmd.Handoff -> HandoffEvent
             Cmd.ResumeStar -> ResumeStarEvent(rejoinLeg(p))
+            is Cmd.Deviation -> {
+                val req = p.devRequest
+                val dir = c.dir ?: req?.second
+                val deg = listOfNotNull(c.deg, req?.first).minOrNull() ?: 20
+                if (dir == null) { refusal = "say direction of deviation"; null }
+                else { p.devHdg = norm360(p.hdg + if (dir == 'L') -deg.toDouble() else deg.toDouble()); p.devDeg = deg; p.devDir = dir; DeviationEvent }
+            }
             is Cmd.Report, is Cmd.Expect -> null
         } ?: break
         val phaseBefore = p.phase
@@ -145,6 +164,11 @@ fun Sim.apply(p: Plane, cmds: List<Cmd>): Pair<String, Event?> {
             }
             Cmd.GoAround -> "going around"
             Cmd.Handoff -> "contact Kuala Lumpur Tower one one eight decimal eight, good day"
+            is Cmd.Deviation -> {
+                p.devResumeFix = if (phaseBefore == Phase.ON_STAR) p.fsm.star.legs[p.fsm.leg].fix else p.fsm.fix ?: p.devResumeFix
+                p.devStart = simTime; p.devRequest = null; p.route.clear()
+                "deviating ${Phrase.digits(p.devDeg.toString())} degrees ${if (p.devDir == 'L') "left" else "right"}, will report clear of weather"
+            }
             is Cmd.Report, is Cmd.Expect -> ""
             Cmd.ResumeStar -> "resuming ${p.fsm.star.name.let { n -> n.substringBefore(' ') + " " + Phrase.digits(n.substringAfter(' ')) + " " + n.last().let(::phonetic) }} arrival, next ${p.fsm.legFix.name}"
         }

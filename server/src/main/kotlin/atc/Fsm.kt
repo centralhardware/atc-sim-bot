@@ -15,6 +15,8 @@ enum class Phase {
     /** Under ATC vectors: flies the commanded heading. */
     VECTORED,
     DIRECT,
+    /** Approved weather deviation: flies its offset heading until clear of the cell. */
+    DEVIATING,
     /** Cleared for the ILS but not yet converging on the localiser; still flies the last heading. */
     CLEARED,
     /** Cleared and converging on the localiser inside the capture zone. */
@@ -52,6 +54,8 @@ data class Facts(
     val atThreshold: Boolean = false,
     val goAround: String? = null,
     val missedApproachAltReached: Boolean = false,
+    /** Deviating and the weather is no longer ahead. */
+    val weatherClear: Boolean = false,
 )
 
 // Machine events. Fix and runway are resolved before they reach the machine.
@@ -66,6 +70,7 @@ class ResumeStarEvent(val leg: Int) : AtcEvent
 class IlsEvent(val rwy: Runway) : AtcEvent
 object GoAroundEvent : AtcEvent
 object HandoffEvent : AtcEvent
+object DeviationEvent : AtcEvent
 class Sensed(val facts: Facts) : Event
 
 /** The per-plane state machine plus the data its states carry. Physics reads [phase] and these fields; it never changes them. */
@@ -152,6 +157,14 @@ class PlaneFsm(val star: Star) {
                 targetState = { if (rwy != null) st(Phase.CLEARED) else st(Phase.VECTORED) }
             }
         }
+        fun State.deviation() = transition<DeviationEvent> { targetState = st(Phase.DEVIATING) }.onTriggered { fix = null }
+        with(st(Phase.DEVIATING)) {
+            vectors(); accepts(AltitudeEvent, SpeedEvent); directTo(); clearedIls(); resumeStar()
+            sensed(Phase.VECTORED, { it.weatherClear })
+        }
+        with(st(Phase.VECTORED)) { deviation() }
+        with(st(Phase.DIRECT)) { deviation() }
+        with(st(Phase.ON_STAR)) { deviation() }
         with(st(Phase.VECTORED)) { accepts(HeadingEvent, AltitudeEvent, SpeedEvent); directTo(); clearedIls(); resumeStar() }
         with(st(Phase.DIRECT)) {
             vectors(); accepts(AltitudeEvent, SpeedEvent); directTo(); clearedIls(); resumeStar()
@@ -216,6 +229,7 @@ fun refusal(phase: Phase, cmd: Cmd): String = when {
     cmd is Cmd.Handoff -> "not established"
     cmd is Cmd.Ils && phase.onLocaliser -> "already established, go around first"
     cmd is Cmd.ResumeStar && phase == Phase.ON_STAR -> "already on the STAR"
+    cmd is Cmd.Deviation -> "deviation on the approach"
     phase == Phase.ON_GLIDESLOPE -> "established on the glideslope"
     else -> "not able to comply in this phase"
 }

@@ -17,7 +17,8 @@ STARS = [x["name"] for x in AIR.get("stars", [])]
 INTENTS = ["heading", "altitude", "flight_level", "speed", "direct", "resume_star", "ils", "go_around",
            "handoff", "hold", "maintain", "expedite", "say_again", "none",
            "report_level", "report_heading", "report_speed", "report_position", "report_intentions",
-           "report_established", "report_star", "expect_approach"]
+           "report_established", "report_star", "expect_approach",
+           "deviation_approved", "deviation_unable"]
 SLOTS = ["CALLSIGN", "LEFT", "RIGHT", "HDG", "ALT", "FL", "SPD", "FIX", "RWY"]
 TAGS = ["O"] + [f"{p}-{s}" for s in SLOTS for p in "BI"]
 
@@ -230,6 +231,17 @@ def c_direct_chain(s, sloppy):
     s.slot(fix_words(sloppy), "FIX")
 
 
+def c_deviation(s, sloppy):
+    # reply to "request deviation … due weather"; no slot model for it yet: DEV OK / DEV NO intents
+    if P(0.7):
+        s.intents.add("deviation_approved")
+        s.o(R.choice(["deviation approved", "deviation ok", "dev ok", "deviation approved up to twenty degrees left",
+                      "deviation approved up to 20 degrees right", "deviation approved report clear of weather"]))
+    else:
+        s.intents.add("deviation_unable")
+        s.o(R.choice(["unable deviation", "deviation not approved", "negative deviation", "dev no", "unable due traffic"]))
+
+
 def c_hold(s, sloppy):
     s.intents.add("hold")
     if sloppy: s.o(R.choice(["hold", "hold at", "hold over"]))
@@ -324,7 +336,7 @@ def c_expect(s, sloppy):
     s.slot([rwy.lower()] if sloppy or P(0.5) else spoken(rwy[:2]) + side, "RWY")
 
 
-CLAUSES = [(c_direct_chain, 1.5), (c_expect, 1.5), (c_report, 3), (c_heading, 6), (c_altitude, 6), (c_fl, 3), (c_speed, 5), (c_direct, 4), (c_ils, 4), (c_ga, 1.5),
+CLAUSES = [(c_deviation, 1), (c_direct_chain, 1.5), (c_expect, 1.5), (c_report, 3), (c_heading, 6), (c_altitude, 6), (c_fl, 3), (c_speed, 5), (c_direct, 4), (c_ils, 4), (c_ga, 1.5),
            (c_handoff, 1.5), (c_hold, 1.5), (c_star, 1.5), (c_expedite, 1), (c_maintain_present, 1), (c_say_again, 1)]
 FNS, WTS = zip(*CLAUSES)
 
