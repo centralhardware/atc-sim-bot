@@ -56,7 +56,7 @@ fun Application.module(sessions: Sessions) {
             preCompressed(CompressedFileType.GZIP)
             // webpack names the wasm by content hash: cache it forever; index.html and atc.js must always revalidate
             cacheControl { url ->
-                val name = url.path.substringAfterLast('/')
+                val name = url.path.substringAfterLast("/").removeSuffix(".gz").removeSuffix(".br")
                 if (HASHED.matches(name)) listOf(CacheControl.MaxAge(365 * 24 * 3600, visibility = CacheControl.Visibility.Public))
                 else listOf(CacheControl.NoCache(null))
             }
