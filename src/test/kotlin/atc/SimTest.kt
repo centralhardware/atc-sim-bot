@@ -39,7 +39,7 @@ class SimTest {
         // direct to a fix further down the STAR stays on it
         fsm().apply { drive(DirectEvent(star.legs[2].fix, 2)) }.let { assertEquals(Phase.ON_STAR, it.phase); assertEquals(2, it.leg) }
         // cleared via the STAR: stays on it, then turns onto the approach after the last fix
-        val f = fsm().apply { drive(HeadingEvent, IlsEvent(r32r)) }
+        val f = fsm().apply { drive(IlsEvent(r32r)) }
         assertEquals(Phase.ON_STAR, f.phase)
         repeat(star.legs.size - 1) { f.drive(Sensed(Facts(fixReached = true))) }
         assertEquals(Phase.ON_STAR, f.phase); assertTrue(f.lastLeg)
