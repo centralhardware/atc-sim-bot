@@ -107,6 +107,7 @@ class Nlu(private val def: AirspaceDef) {
         private val REPORT_INTENTS = mapOf(
             "report_level" to ReportKind.LEVEL, "report_heading" to ReportKind.HEADING, "report_speed" to ReportKind.SPEED,
             "report_position" to ReportKind.POSITION, "report_intentions" to ReportKind.INTENTIONS,
+            "report_established" to ReportKind.ESTABLISHED, "report_star" to ReportKind.STAR,
         )
 
         fun decode(tagged: List<Tagged>, intents: Map<String, Double>, def: AirspaceDef): NluResult {

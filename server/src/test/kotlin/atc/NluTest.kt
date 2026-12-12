@@ -54,6 +54,28 @@ class NluTest {
         assertIs<NluResult.SayAgain>(nlu.parse("what is the weather like"))
     }
 
+    @Test fun verbTyposAndBareLevels() {
+        val r = cmds("Red Cap two tree seven six, decent 200")
+        assertEquals(listOf(Cmd.Altitude(20000)), r.cmds)
+        assertEquals(listOf(Cmd.Altitude(12000)), cmds("desend 120").cmds)
+        assertEquals(listOf(Cmd.Altitude(24000)), cmds("clb 240").cmds)
+        assertEquals(listOf(Cmd.Altitude(5000)), cmds("dscend 5000").cmds)
+        assertEquals(listOf(Cmd.Altitude(5000)), cmds("decent five thousand").cmds)
+        assertEquals(listOf(Cmd.Heading(300, 'R')), cmds("rite heading 300").cmds)
+    }
+
+    @Test fun reports() {
+        val r = cmds("Thai tree fife zero, report height")
+        assertEquals("THA350", r.callsign)
+        assertEquals(listOf(Cmd.Report(ReportKind.LEVEL)), r.cmds)
+        assertEquals(listOf(Cmd.Report(ReportKind.HEADING)), cmds("say heading").cmds)
+        assertEquals(listOf(Cmd.Report(ReportKind.SPEED)), cmds("confirm your speed").cmds)
+        assertEquals(listOf(Cmd.Report(ReportKind.POSITION)), cmds("report position").cmds)
+        assertEquals(listOf(Cmd.Report(ReportKind.INTENTIONS)), cmds("say intentions").cmds)
+        assertEquals(listOf(Cmd.Report(ReportKind.ESTABLISHED)), cmds("report established").cmds)
+        assertEquals(listOf(Cmd.Report(ReportKind.STAR)), cmds("confirm STAR").cmds)
+    }
+
     @Test fun normalizer() {
         assertEquals(5500, Normalize.altitude(listOf("fife", "thousand", "fife", "hundred", "feet")))
         assertEquals(5000, Normalize.altitude(listOf("a50")))

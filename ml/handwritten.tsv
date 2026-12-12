@@ -52,3 +52,18 @@ direct libki	direct	FIX=libki
 r090	heading	HDG=r090
 resume GUPTA one golf arrival	resume_star	FIX=gupta
 direct kilo kilo eight zero one	direct	FIX=kilo kilo eight zero one
+Red Cap two tree seven six, decent 200	flight_level	CALLSIGN=red cap two tree seven six;FL=200
+Thai tree fife zero, report height	report_level	CALLSIGN=thai tree fife zero
+desend 120	flight_level	FL=120
+clime fl 240	flight_level	FL=240
+dscend 5000	altitude	ALT=5000
+decent five thousand	altitude	ALT=five thousand
+climbe to 180	flight_level	FL=180
+des 7000	altitude	ALT=7000
+clb 240	flight_level	FL=240
+say heading	report_heading	
+confirm your speed	report_speed	
+report position	report_position	
+say intentions	report_intentions	
+report established	report_established	
+confirm STAR	report_star	

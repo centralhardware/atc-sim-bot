@@ -16,7 +16,8 @@ STARS = [x["name"] for x in AIR.get("stars", [])]
 
 INTENTS = ["heading", "altitude", "flight_level", "speed", "direct", "resume_star", "ils", "go_around",
            "handoff", "hold", "maintain", "expedite", "say_again", "none",
-           "report_level", "report_heading", "report_speed", "report_position", "report_intentions"]
+           "report_level", "report_heading", "report_speed", "report_position", "report_intentions",
+           "report_established", "report_star"]
 SLOTS = ["CALLSIGN", "LEFT", "RIGHT", "HDG", "ALT", "FL", "SPD", "FIX", "RWY"]
 TAGS = ["O"] + [f"{p}-{s}" for s in SLOTS for p in "BI"]
 
@@ -42,6 +43,34 @@ def typo(w):
     if op == 1: return w[:i] + w[i + 1] + w[i] + w[i + 2:]
     if op == 2: return w[:i] + w[i] + w[i:]
     return w[:i] + R.choice("abcdefghijklmnopqrstuvwxyz") + w[i + 1:]
+
+
+def perturb(w, k=None):
+    """1-2 random character edits (drop, swap, double, substitute, vowel swap): 'descend' -> 'decend', 'dscend'."""
+    for _ in range(k or R.choice([1, 1, 2])):
+        if len(w) < 3: break
+        i = R.randrange(len(w) - 1); op = R.randrange(5)
+        if op == 0: w = w[:i] + w[i + 1:]
+        elif op == 1: w = w[:i] + w[i + 1] + w[i] + w[i + 2:]
+        elif op == 2: w = w[:i] + w[i] + w[i:]
+        elif op == 3: w = w[:i] + R.choice("abcdefghijklmnopqrstuvwxyz") + w[i + 1:]
+        else:
+            vs = [j for j, c in enumerate(w) if c in "aeiouy"]
+            if vs: j = R.choice(vs); w = w[:j] + R.choice("aeiouy") + w[j + 1:]
+    return w
+
+
+SHORT = {"descend": ["desc", "des", "dsc", "dsnd"], "climb": ["clb", "clm", "clmb"]}
+COMMON = {"descend": ["decent", "desend", "decend", "dscend", "descent", "desent"], "climb": ["clime", "climbe", "clim", "climp"]}
+
+
+def verb(v):
+    """'descend'/'climb' as typed in a hurry: often edit-perturbed, abbreviated or a common misspelling."""
+    r = R.random()
+    if r < 0.55: return v
+    if r < 0.82: return perturb(v)
+    if r < 0.91: return R.choice(SHORT[v])
+    return R.choice(COMMON[v])
 
 
 def spoken(digits):
@@ -122,16 +151,16 @@ def c_heading(s, sloppy):
 def c_altitude(s, sloppy):
     ft = R.randrange(2000, 15001, 500 if P(0.4) else 1000)
     s.intents.add("altitude")
-    verb = R.choice(["descend", "climb"])
+    vb = verb(R.choice(["descend", "climb"]))
     if sloppy:
         if P(0.25):
             s.slot(["a" + str(ft // 100)], "ALT"); return
-        v = R.choice(["descend", "climb", "down", "up", "desc", "dsc", "climb to", "descend to", "", "alt", "altitude", "decent", "desend", "decend", "dscend", "clime", "climp", "clim"])
-        if v: s.o(v)
+        v = R.choice(["V", "V", "V", "V to", "down", "up", "", "alt", "altitude"])
+        if v: s.o(v.replace("V", verb(R.choice(["descend", "climb"]))))
         s.slot(altitude_words(ft, R.choice(["k", "digits", "digits", "words"])), "ALT")
         return
     if P(0.7):
-        s.o(verb + R.choice([" and maintain", " and maintain", " to", ""]))
+        s.o(vb + R.choice([" and maintain", " and maintain", " to", ""]))
         if P(0.1): s.o("altitude")
         s.intents.add("maintain") if False else None
     else:
@@ -144,13 +173,16 @@ def c_fl(s, sloppy):
     s.intents.add("flight_level")
     if sloppy:
         if P(0.4): s.slot(["fl" + str(fl)], "FL"); return
-        v = R.choice(["descend", "climb", "down", "up", "", "decent", "desend", "decend", "dscend", "clime", "climp", "clim"])
-        if v: s.o(v)
+        v = R.choice(["descend", "climb", "descend", "climb", "down", "up", ""])
+        if v in SHORT: v = verb(v)
+        if v: s.o(v + (" to" if P(0.15) else ""))
         # a bare 3-digit number after a climb/descend verb is a flight level: "decent 200" = FL200
         if v and P(0.4): s.slot([str(fl * 10 // 10)] if fl >= 100 else ["0" + str(fl)], "FL"); return
         s.o(R.choice(["fl", "level", "flight level"])).slot([str(fl)], "FL"); return
-    if P(0.8): s.o(R.choice(["descend", "climb"]) + R.choice([" and maintain", " to", ""]))
-    else: s.o("maintain"); s.intents.add("maintain")
+    if P(0.8): s.o(verb(R.choice(["descend", "climb"])) + R.choice([" and maintain", " to", ""]))
+    else: s.o("maintain"); s.intents.add("maintain"); s.o("flight level").slot(spoken(str(fl)) if P(0.75) else [str(fl)], "FL"); return
+    if P(0.2):  # "descend two zero zero" / "climb 240" without "flight level"
+        s.slot(spoken(f"{fl:03d}") if P(0.6) else [str(fl)], "FL"); return
     s.o("flight level").slot(spoken(str(fl)) if P(0.75) else [str(fl)], "FL")
 
 
@@ -257,14 +289,20 @@ REPORTS = {
     "report_speed": ["speed", "indicated speed", "airspeed", "your speed", "sped"],
     "report_position": ["position", "distance", "your position", "distance to touchdown", "posit"],
     "report_intentions": ["intentions", "your intentions", "intentons"],
+    "report_established": ["established", "established localiser", "established localizer", "localiser established", "established on the localiser"],
+    "report_star": ["star", "arrival", "assigned star", "standard arrival", "your star"],
 }
 
 
 def c_report(s, sloppy):
     kind = R.choice(list(REPORTS))
     s.intents.add(kind)
-    verb = R.choice(["report", "say", "confirm", "reprt", "say your", "report your", "confirm your"] if sloppy else ["report", "say", "confirm"])
-    s.o(verb).o(R.choice(REPORTS[kind]))
+    v = R.choice(["report", "say", "confirm", "say your", "report your", "confirm your", "what is your", "advise"] if sloppy else ["report", "say", "confirm", "report your", "say your"])
+    obj = R.choice(REPORTS[kind]).split()
+    if sloppy and P(0.25): v = perturb(v.split()[0], 1) + v[len(v.split()[0]):]
+    if sloppy and P(0.2): i = R.randrange(len(obj)); obj[i] = perturb(obj[i], 1)
+    if kind == "report_established" and P(0.4): v = R.choice(["report", "advise when", "report when"])
+    s.o(v).o(" ".join(obj))
 
 
 CLAUSES = [(c_report, 3), (c_heading, 6), (c_altitude, 6), (c_fl, 3), (c_speed, 5), (c_direct, 4), (c_ils, 4), (c_ga, 1.5),

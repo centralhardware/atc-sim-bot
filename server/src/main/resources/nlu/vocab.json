@@ -38,6 +38,13 @@
   "maintain",
   "expedite",
   "say_again",
-  "none"
+  "none",
+  "report_level",
+  "report_heading",
+  "report_speed",
+  "report_position",
+  "report_intentions",
+  "report_established",
+  "report_star"
  ]
 }
