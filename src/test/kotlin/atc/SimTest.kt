@@ -30,7 +30,7 @@ class SimTest {
     private fun PlaneFsm.drive(vararg events: ru.nsk.kstatemachine.event.Event) = events.forEach { process(it) }
     private val established = Facts(locCapture = true, inInterceptZone = true)
 
-    @Test fun startsInbound() = assertEquals(Phase.INBOUND, fsm().phase)
+    @Test fun startsOnStar() = assertEquals(Phase.ON_STAR, fsm().phase)
 
     @Test fun starPhaseTransitions() {
         assertEquals(Phase.VECTORED, fsm().apply { drive(HeadingEvent) }.phase)
