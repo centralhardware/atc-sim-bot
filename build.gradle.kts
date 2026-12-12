@@ -6,12 +6,10 @@ plugins {
 
 repositories { mavenCentral() }
 
-val ktorVersion = "3.6.0"
 
 dependencies {
-    implementation("io.ktor:ktor-client-cio:$ktorVersion")
-    implementation("io.ktor:ktor-client-content-negotiation:$ktorVersion")
-    implementation("io.ktor:ktor-serialization-kotlinx-json:$ktorVersion")
+    implementation("dev.inmo:tgbotapi:37.1.0")
+    implementation("org.jetbrains.kotlinx:kotlinx-serialization-json:1.10.0")
     implementation("org.slf4j:slf4j-simple:2.0.17")
     testImplementation(kotlin("test"))
 }

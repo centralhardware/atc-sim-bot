@@ -3,7 +3,14 @@ package atc
 import kotlinx.coroutines.*
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
-import kotlinx.serialization.json.*
+import dev.inmo.tgbotapi.abstracts.FromUser
+import dev.inmo.tgbotapi.types.message.abstracts.ContentMessage
+import dev.inmo.tgbotapi.types.message.content.TextContent
+import dev.inmo.tgbotapi.types.queries.callback.DataCallbackQuery
+import dev.inmo.tgbotapi.types.update.CallbackQueryUpdate
+import dev.inmo.tgbotapi.types.update.MessageUpdate
+import dev.inmo.tgbotapi.types.update.abstracts.Update
+import dev.inmo.tgbotapi.utils.extensions.threadIdOrNull
 import org.slf4j.LoggerFactory
 import kotlin.math.roundToInt
 
@@ -24,33 +31,24 @@ class Bot(private val tg: Telegram, private val chat: Long, private val air: Air
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
 
     suspend fun run() {
-        var offset = 0L
-        while (true) {
-            val ups = runCatching { tg.updates(offset) }.getOrElse { log.warn("poll: ${it.message}"); delay(5000); continue }
-            for (u in ups) {
-                val o = u.jsonObject
-                offset = o["update_id"]!!.jsonPrimitive.long + 1
-                runCatching { handle(o) }.onFailure { log.error("update failed", it) }
-            }
-        }
+        tg.updates().collect { u -> runCatching { handle(u) }.onFailure { log.error("update failed", it) } }
     }
 
-    private suspend fun handle(u: JsonObject) {
-        u["callback_query"]?.jsonObject?.let { cq ->
-            val from = cq["from"]!!.jsonObject["id"]!!.jsonPrimitive.long
-            val id = cq["id"]!!.jsonPrimitive.content
-            if (from != chat) { tg.answerCallback(id, "Not authorised"); return }
-            val data = cq["data"]?.jsonPrimitive?.content ?: return
+    private suspend fun handle(u: Update) {
+        if (u is CallbackQueryUpdate) {
+            val cq = u.data
+            if (cq.user.id.chatId.long != chat) { tg.answerCallback(cq, "Not authorised"); return }
+            val data = (cq as? DataCallbackQuery)?.data ?: return
             val (cs, cmd) = data.split(":", limit = 2).let { it[0] to it.getOrElse(1) { "" } }
             val text = lock.withLock { command(cs, resolveButton(cs, cmd)) }
-            tg.answerCallback(id, text?.take(190))
+            tg.answerCallback(cq, text?.take(190))
             return
         }
-        val m = u["message"]?.jsonObject ?: return
-        val from = m["from"]?.jsonObject?.get("id")?.jsonPrimitive?.long
-        if (from != chat || m["chat"]!!.jsonObject["id"]!!.jsonPrimitive.long != chat) return
-        val text = m["text"]?.jsonPrimitive?.content?.trim() ?: return
-        val thread = m["message_thread_id"]?.jsonPrimitive?.long
+        val m = (u as? MessageUpdate)?.data as? ContentMessage<*> ?: return
+        val from = (m as? FromUser)?.from?.id?.chatId?.long
+        if (from != chat || m.chat.id.chatId.long != chat) return
+        val text = (m.content as? TextContent)?.text?.trim() ?: return
+        val thread = m.threadIdOrNull?.long
         when (text.substringBefore(' ').substringBefore('@').lowercase()) {
             "/start" -> start()
             "/stop" -> stop()
@@ -95,18 +93,17 @@ class Bot(private val tg: Telegram, private val chat: Long, private val air: Air
         return reply
     }
 
-    private fun planeButtons(p: Plane) = buildJsonArray {
+    private fun planeButtons(p: Plane): List<List<Btn>> {
         val cs = p.callsign
-        add(buildJsonArray { add(button("◀ 10°", "$cs:L10")); add(button("10° ▶", "$cs:R10")); add(button("▼ 1000", "$cs:D1000")); add(button("▲ 1000", "$cs:C1000")) })
-        add(buildJsonArray { add(button("S180", "$cs:S180")); add(button("S160", "$cs:S160")); add(button("DCT VKL", "$cs:DCT VKL")) })
-        add(buildJsonArray {
-            if (p.locEst) add(button("📻 HO tower", "$cs:HO"))
-            else air.runways.filter { it.active }.forEach { add(button("ILS ${it.id}", "$cs:ILS ${it.id}")) }
-            add(button("GA", "$cs:GA"))
-        })
+        return listOf(
+            listOf(Btn("◀ 10°", "$cs:L10"), Btn("10° ▶", "$cs:R10"), Btn("▼ 1000", "$cs:D1000"), Btn("▲ 1000", "$cs:C1000")),
+            listOf(Btn("S180", "$cs:S180"), Btn("S160", "$cs:S160"), Btn("DCT VKL", "$cs:DCT VKL")),
+            (if (p.locEst) listOf(Btn("📻 HO tower", "$cs:HO"))
+             else air.runways.filter { it.active }.map { Btn("ILS ${it.id}", "$cs:ILS ${it.id}") }) + Btn("GA", "$cs:GA"),
+        )
     }
 
-    private suspend fun start() = lock.withLock {
+    private suspend fun start(): Unit = lock.withLock {
         if (session != null) { tg.send(chat, null, "Session already running. /stop first."); return }
         val topic = tg.createTopic(chat, "📡 Scope") ?: run { tg.send(chat, null, "Could not create a topic — is threaded mode on?"); return }
         val msg = tg.send(chat, topic, "Starting…") ?: return
@@ -167,7 +164,7 @@ class Bot(private val tg: Telegram, private val chat: Long, private val air: Air
         tg.edit(chat, s.scopeMsg, "<pre>" + text.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;") + "</pre>", html = true)
     }
 
-    private suspend fun setSpeed(arg: String, thread: Long?) = lock.withLock {
+    private suspend fun setSpeed(arg: String, thread: Long?): Unit = lock.withLock {
         val s = session ?: run { tg.send(chat, thread, "No session — /start"); return }
         val v = arg.toIntOrNull()
         if (v !in setOf(1, 2, 4)) { tg.send(chat, thread, "Usage: /speed 1|2|4"); return }
@@ -175,7 +172,7 @@ class Bot(private val tg: Telegram, private val chat: Long, private val air: Air
         tg.send(chat, thread, "Sim speed x$v")
     }
 
-    private suspend fun stop() = lock.withLock {
+    private suspend fun stop(): Unit = lock.withLock {
         val s = session ?: run { tg.send(chat, null, "No session running."); return }
         session = null
         s.job?.cancel()

@@ -1,76 +1,77 @@
 package atc
 
-import io.ktor.client.*
-import io.ktor.client.engine.cio.*
-import io.ktor.client.plugins.*
-import io.ktor.client.request.*
-import io.ktor.client.statement.*
-import io.ktor.http.*
-import kotlinx.serialization.json.*
+import dev.inmo.tgbotapi.bot.TelegramBot
+import dev.inmo.tgbotapi.extensions.api.answers.answer
+import dev.inmo.tgbotapi.extensions.api.chat.forum.closeForumTopic
+import dev.inmo.tgbotapi.extensions.api.chat.forum.createForumTopic
+import dev.inmo.tgbotapi.extensions.api.chat.forum.deleteForumTopic
+import dev.inmo.tgbotapi.extensions.api.chat.forum.editForumTopic
+import dev.inmo.tgbotapi.extensions.api.edit.text.editMessageText
+import dev.inmo.tgbotapi.extensions.api.send.sendTextMessage
+import dev.inmo.tgbotapi.extensions.api.telegramBot
+import dev.inmo.tgbotapi.extensions.utils.types.buttons.dataButton
+import dev.inmo.tgbotapi.extensions.utils.types.buttons.inlineKeyboard
+import dev.inmo.tgbotapi.extensions.utils.updates.retrieving.longPollingFlow
+import dev.inmo.tgbotapi.types.ChatId
+import dev.inmo.tgbotapi.types.MessageId
+import dev.inmo.tgbotapi.types.MessageThreadId
+import dev.inmo.tgbotapi.types.RawChatId
+import dev.inmo.tgbotapi.types.buttons.InlineKeyboardMarkup
+import dev.inmo.tgbotapi.types.message.HTMLParseMode
+import dev.inmo.tgbotapi.types.queries.callback.CallbackQuery
+import dev.inmo.tgbotapi.types.update.abstracts.Update
+import dev.inmo.tgbotapi.utils.RGBColor
+import dev.inmo.tgbotapi.utils.row
+import kotlinx.coroutines.flow.Flow
 import org.slf4j.LoggerFactory
 
-/** Minimal raw Bot API client: just the calls this bot needs. */
+/** One inline button: label + callback data. */
+data class Btn(val text: String, val data: String)
+
+/** Thin wrapper over ktgbotapi with the handful of calls this bot uses; every call logs and swallows errors. */
 class Telegram(token: String) {
     private val log = LoggerFactory.getLogger("tg")
-    private val base = "https://api.telegram.org/bot$token/"
-    private val http = HttpClient(CIO) {
-        install(HttpTimeout) { requestTimeoutMillis = 60_000 }
+    val bot: TelegramBot = telegramBot(token)
+
+    private suspend fun <T> safe(what: String, block: suspend TelegramBot.() -> T): T? =
+        runCatching { bot.block() }.onFailure {
+            if (it.message?.contains("message is not modified") != true) log.warn("$what failed: ${it.message}")
+        }.getOrNull()
+
+    private fun keyboard(rows: List<List<Btn>>): InlineKeyboardMarkup = inlineKeyboard {
+        for (r in rows) row { for (b in r) dataButton(b.text, b.data) }
     }
 
-    suspend fun call(method: String, body: JsonObject): JsonElement? {
-        val resp = http.post(base + method) {
-            contentType(ContentType.Application.Json)
-            setBody(body.toString())
+    suspend fun send(chat: Long, thread: Long?, text: String, html: Boolean = false, buttons: List<List<Btn>>? = null): Long? =
+        safe("sendMessage") {
+            sendTextMessage(
+                chatId = ChatId(RawChatId(chat)),
+                text = text,
+                parseMode = if (html) HTMLParseMode else null,
+                threadId = thread?.let(::MessageThreadId),
+                replyMarkup = buttons?.let(::keyboard),
+            ).messageId.long
         }
-        val json = Json.parseToJsonElement(resp.bodyAsText()).jsonObject
-        if (json["ok"]?.jsonPrimitive?.boolean != true) {
-            val desc = json["description"]?.jsonPrimitive?.content
-            if (desc?.contains("message is not modified") != true) log.warn("$method failed: $desc")
-            return null
-        }
-        return json["result"]
-    }
-
-    /** Fire-and-forget variant: logs and swallows network errors. */
-    suspend fun safe(method: String, body: JsonObject): JsonElement? =
-        runCatching { call(method, body) }.onFailure { log.warn("$method error: ${it.message}") }.getOrNull()
-
-    suspend fun send(chat: Long, thread: Long?, text: String, html: Boolean = false, buttons: JsonArray? = null): Long? =
-        safe("sendMessage", buildJsonObject {
-            put("chat_id", chat)
-            thread?.let { put("message_thread_id", it) }
-            put("text", text)
-            if (html) put("parse_mode", "HTML")
-            buttons?.let { put("reply_markup", buildJsonObject { put("inline_keyboard", it) }) }
-        })?.jsonObject?.get("message_id")?.jsonPrimitive?.long
 
     suspend fun edit(chat: Long, msg: Long, text: String, html: Boolean = false) =
-        safe("editMessageText", buildJsonObject {
-            put("chat_id", chat); put("message_id", msg); put("text", text)
-            if (html) put("parse_mode", "HTML")
-        })
+        safe("editMessageText") {
+            editMessageText(ChatId(RawChatId(chat)), MessageId(msg), text, parseMode = if (html) HTMLParseMode else null)
+        }
 
+    /** Telegram only accepts its six preset topic colours; this is the blue one. */
     suspend fun createTopic(chat: Long, name: String): Long? =
-        safe("createForumTopic", buildJsonObject { put("chat_id", chat); put("name", name) })
-            ?.jsonObject?.get("message_thread_id")?.jsonPrimitive?.long
+        safe("createForumTopic") { createForumTopic(ChatId(RawChatId(chat)), name, RGBColor(0x6FB9F0)).messageThreadId.long }
 
     suspend fun editTopic(chat: Long, thread: Long, name: String) =
-        safe("editForumTopic", buildJsonObject { put("chat_id", chat); put("message_thread_id", thread); put("name", name) })
+        safe("editForumTopic") { editForumTopic(ChatId(RawChatId(chat)), MessageThreadId(thread), name = name) }
 
     suspend fun closeTopic(chat: Long, thread: Long) =
-        safe("closeForumTopic", buildJsonObject { put("chat_id", chat); put("message_thread_id", thread) })
+        safe("closeForumTopic") { closeForumTopic(ChatId(RawChatId(chat)), MessageThreadId(thread)) }
 
     suspend fun deleteTopic(chat: Long, thread: Long) =
-        safe("deleteForumTopic", buildJsonObject { put("chat_id", chat); put("message_thread_id", thread) })
+        safe("deleteForumTopic") { deleteForumTopic(ChatId(RawChatId(chat)), MessageThreadId(thread)) }
 
-    suspend fun answerCallback(id: String, text: String? = null) =
-        safe("answerCallbackQuery", buildJsonObject { put("callback_query_id", id); text?.let { put("text", it) } })
+    suspend fun answerCallback(q: CallbackQuery, text: String? = null) = safe("answerCallbackQuery") { answer(q, text) }
 
-    suspend fun updates(offset: Long): JsonArray =
-        call("getUpdates", buildJsonObject {
-            put("offset", offset); put("timeout", 30)
-            put("allowed_updates", buildJsonArray { add("message"); add("callback_query") })
-        })?.jsonArray ?: JsonArray(emptyList())
+    fun updates(): Flow<Update> = bot.longPollingFlow(timeoutSeconds = 30, allowedUpdates = listOf("message", "callback_query"))
 }
-
-fun button(text: String, data: String) = buildJsonObject { put("text", text); put("callback_data", data) }
