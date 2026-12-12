@@ -51,7 +51,7 @@ class Plane(
     var ownIntercept = false
     /** Runway from an "expect approach" instruction; until then the STAR's runway. */
     var expectRwy: String? = null
-    val expectedRunway get() = expectRwy ?: star.runway
+    val expectedRunway get() = expectRwy ?: fsm.star.runway
 
     /** Distance before the threshold along the approach course, and cross-track (positive = right of centreline). */
     fun ilsGeometry(r: Runway): Pair<Double, Double> {
