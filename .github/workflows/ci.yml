@@ -1,0 +1,38 @@
+name: Build and deploy
+
+on:
+  push:
+    branches: [ "main" ]
+  pull_request:
+
+permissions:
+  contents: read
+  packages: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '25'
+          cache: gradle
+      - uses: gradle/actions/setup-gradle@v6
+      - name: Test
+        run: ./gradlew --no-daemon test
+      - name: Build and push image
+        if: github.event_name == 'push'
+        env:
+          JIB_USER: ${{ github.actor }}
+          JIB_PASS: ${{ secrets.GITHUB_TOKEN }}
+        run: ./gradlew --no-daemon jib -Djib.to.auth.username="$JIB_USER" -Djib.to.auth.password="$JIB_PASS"
+      - name: Trigger Coolify deploy
+        if: github.event_name == 'push'
+        env:
+          HOOK: ${{ secrets.COOLIFY_DEPLOY_HOOK_URL }}
+          TOKEN: ${{ secrets.COOLIFY_DEPLOY_BEARER_TOKEN }}
+        run: |
+          if [ -z "$HOOK" ]; then echo "No deploy hook set, skipping"; exit 0; fi
+          curl -fsS -X POST -H "Authorization: Bearer $TOKEN" "$HOOK"

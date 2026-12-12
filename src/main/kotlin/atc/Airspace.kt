@@ -1,0 +1,60 @@
+package atc
+
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.Json
+import kotlin.math.*
+
+@Serializable data class LatLon(val lat: Double, val lon: Double)
+@Serializable data class RunwayDef(
+    val id: String, val lat: Double, val lon: Double, val elevationFt: Int,
+    val endLat: Double, val endLon: Double, val active: Boolean,
+)
+@Serializable data class FixDef(val name: String, val lat: Double, val lon: Double, val entry: Boolean, val approximate: Boolean)
+@Serializable data class TypeDef(
+    val code: String, val vmin: Int, val vmax: Int, val vapp: Int,
+    val climbFpm: Int, val descentFpm: Int, val heavy: Boolean,
+)
+@Serializable data class AirlineDef(val icao: String, val telephony: String, val types: List<String>, val weight: Int)
+@Serializable data class AirspaceDef(
+    val arp: LatLon, val runways: List<RunwayDef>, val fixes: List<FixDef>,
+    val types: List<TypeDef>, val airlines: List<AirlineDef>,
+)
+
+/** Flat-earth NM coordinates around the ARP: x east, y north. Good enough inside 60 NM. */
+data class Vec(val x: Double, val y: Double) {
+    operator fun minus(o: Vec) = Vec(x - o.x, y - o.y)
+    operator fun plus(o: Vec) = Vec(x + o.x, y + o.y)
+    fun len() = hypot(x, y)
+    /** True bearing of this vector, 0..360. */
+    fun bearing() = norm360(Math.toDegrees(atan2(x, y)))
+}
+
+fun norm360(d: Double) = ((d % 360) + 360) % 360
+/** Signed shortest difference to - from, in -180..180. */
+fun angleDiff(from: Double, to: Double): Double { val d = norm360(to - from); return if (d > 180) d - 360 else d }
+fun unit(bearing: Double) = Vec(sin(Math.toRadians(bearing)), cos(Math.toRadians(bearing)))
+
+class Runway(val id: String, val thr: Vec, val course: Double, val elevationFt: Int, val active: Boolean)
+class Fix(val name: String, val pos: Vec, val entry: Boolean)
+
+class Airspace(val def: AirspaceDef) {
+    private val cosLat = cos(Math.toRadians(def.arp.lat))
+    fun toVec(lat: Double, lon: Double) = Vec((lon - def.arp.lon) * 60 * cosLat, (lat - def.arp.lat) * 60)
+
+    val runways = def.runways.map {
+        val thr = toVec(it.lat, it.lon)
+        Runway(it.id, thr, (toVec(it.endLat, it.endLon) - thr).bearing(), it.elevationFt, it.active)
+    }
+    val fixes = def.fixes.map { Fix(it.name, toVec(it.lat, it.lon), it.entry) }
+    val types = def.types.associateBy { it.code }
+
+    fun runway(id: String) = runways.firstOrNull { it.id == id && it.active }
+    fun fix(name: String) = fixes.firstOrNull { it.name == name }
+
+    companion object {
+        fun load(): Airspace {
+            val text = Airspace::class.java.getResource("/airspace.json")!!.readText()
+            return Airspace(Json { ignoreUnknownKeys = true }.decodeFromString(text))
+        }
+    }
+}

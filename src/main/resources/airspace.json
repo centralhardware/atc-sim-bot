@@ -1,0 +1,261 @@
+{
+ "_note": "Runway thresholds and VKL from OurAirports (public domain). Fix names are real WMKK STAR waypoints (eAIP STAR 1G/1H), but positions marked approximate=true are placed by bearing/distance from the ARP, NOT taken from the AIP: replace with AIP coordinates when available. Not for real navigation.",
+ "arp": {
+  "lat": 2.7433,
+  "lon": 101.6981
+ },
+ "runways": [
+  {
+   "id": "32R",
+   "lat": 2.74739,
+   "lon": 101.722,
+   "elevationFt": 70,
+   "endLat": 2.77828,
+   "endLon": 101.702003,
+   "active": true
+  },
+  {
+   "id": "32L",
+   "lat": 2.71313,
+   "lon": 101.718002,
+   "elevationFt": 48,
+   "endLat": 2.74351,
+   "endLon": 101.697998,
+   "active": true
+  },
+  {
+   "id": "33",
+   "lat": 2.7085,
+   "lon": 101.69733,
+   "elevationFt": 27,
+   "endLat": 2.73817,
+   "endLon": 101.6775,
+   "active": false
+  },
+  {
+   "id": "14L",
+   "lat": 2.77828,
+   "lon": 101.702003,
+   "elevationFt": 55,
+   "endLat": 2.74739,
+   "endLon": 101.722,
+   "active": false
+  },
+  {
+   "id": "14R",
+   "lat": 2.74351,
+   "lon": 101.697998,
+   "elevationFt": 54,
+   "endLat": 2.71313,
+   "endLon": 101.718002,
+   "active": false
+  },
+  {
+   "id": "15",
+   "lat": 2.73817,
+   "lon": 101.6775,
+   "elevationFt": 27,
+   "endLat": 2.7085,
+   "endLon": 101.69733,
+   "active": false
+  }
+ ],
+ "fixes": [
+  {
+   "name": "GUPTA",
+   "lat": 3.4327,
+   "lon": 101.5764,
+   "entry": true,
+   "approximate": true
+  },
+  {
+   "name": "KAKAK",
+   "lat": 3.3051,
+   "lon": 102.17,
+   "entry": true,
+   "approximate": true
+  },
+  {
+   "name": "PULIP",
+   "lat": 2.6823,
+   "lon": 102.3962,
+   "entry": true,
+   "approximate": true
+  },
+  {
+   "name": "SAROX",
+   "lat": 2.1426,
+   "lon": 102.1192,
+   "entry": true,
+   "approximate": true
+  },
+  {
+   "name": "SALAX",
+   "lat": 2.1699,
+   "lon": 101.2961,
+   "entry": true,
+   "approximate": true
+  },
+  {
+   "name": "PUGER",
+   "lat": 2.6852,
+   "lon": 101.0332,
+   "entry": true,
+   "approximate": true
+  },
+  {
+   "name": "NIREN",
+   "lat": 3.2147,
+   "lon": 101.1357,
+   "entry": true,
+   "approximate": true
+  },
+  {
+   "name": "VEKTO",
+   "lat": 2.56,
+   "lon": 102.016,
+   "entry": false,
+   "approximate": true
+  },
+  {
+   "name": "RITLO",
+   "lat": 2.4301,
+   "lon": 101.584,
+   "entry": false,
+   "approximate": true
+  },
+  {
+   "name": "BORDU",
+   "lat": 3.0608,
+   "lon": 101.8816,
+   "entry": false,
+   "approximate": true
+  },
+  {
+   "name": "LIBKI",
+   "lat": 2.91,
+   "lon": 101.4091,
+   "entry": false,
+   "approximate": true
+  },
+  {
+   "name": "VKL",
+   "lat": 2.72444,
+   "lon": 101.738,
+   "entry": false,
+   "approximate": false
+  }
+ ],
+ "types": [
+  {
+   "code": "A320",
+   "vmin": 140,
+   "vmax": 320,
+   "vapp": 135,
+   "climbFpm": 2200,
+   "descentFpm": 2000,
+   "heavy": false
+  },
+  {
+   "code": "A321",
+   "vmin": 145,
+   "vmax": 320,
+   "vapp": 140,
+   "climbFpm": 2000,
+   "descentFpm": 2000,
+   "heavy": false
+  },
+  {
+   "code": "B738",
+   "vmin": 145,
+   "vmax": 320,
+   "vapp": 145,
+   "climbFpm": 2200,
+   "descentFpm": 2000,
+   "heavy": false
+  },
+  {
+   "code": "A330",
+   "vmin": 150,
+   "vmax": 320,
+   "vapp": 140,
+   "climbFpm": 1800,
+   "descentFpm": 1800,
+   "heavy": true
+  },
+  {
+   "code": "B789",
+   "vmin": 150,
+   "vmax": 320,
+   "vapp": 145,
+   "climbFpm": 1800,
+   "descentFpm": 1800,
+   "heavy": true
+  }
+ ],
+ "airlines": [
+  {
+   "icao": "AXM",
+   "telephony": "Red Cap",
+   "types": [
+    "A320",
+    "A321"
+   ],
+   "weight": 5
+  },
+  {
+   "icao": "MAS",
+   "telephony": "Malaysian",
+   "types": [
+    "B738",
+    "A330"
+   ],
+   "weight": 4
+  },
+  {
+   "icao": "MXD",
+   "telephony": "Malindo",
+   "types": [
+    "B738",
+    "A330"
+   ],
+   "weight": 3
+  },
+  {
+   "icao": "SIA",
+   "telephony": "Singapore",
+   "types": [
+    "B789",
+    "A330"
+   ],
+   "weight": 2
+  },
+  {
+   "icao": "THA",
+   "telephony": "Thai",
+   "types": [
+    "A320",
+    "B789"
+   ],
+   "weight": 1
+  },
+  {
+   "icao": "QTR",
+   "telephony": "Qatari",
+   "types": [
+    "B789",
+    "A330"
+   ],
+   "weight": 1
+  },
+  {
+   "icao": "CPA",
+   "telephony": "Cathay",
+   "types": [
+    "A330",
+    "A321"
+   ],
+   "weight": 1
+  }
+ ]
+}
