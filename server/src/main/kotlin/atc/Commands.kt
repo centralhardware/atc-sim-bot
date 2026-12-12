@@ -18,6 +18,8 @@ sealed interface Cmd {
     data class Report(val kind: ReportKind) : Cmd
     /** "Expect ILS approach runway 32L": changes the planned runway only; a STAR is kept until vectored. */
     data class Expect(val runway: String) : Cmd
+    /** Expedite the climb/descent to the cleared level; [fpm] = "at N feet per minute or greater". */
+    data class Expedite(val fpm: Int? = null) : Cmd
     /** Reply to a weather deviation request; [deg]/[dir] limit or set it ("up to 20 degrees left"). */
     data class Deviation(val approved: Boolean, val deg: Int? = null, val dir: Char? = null) : Cmd
 }
@@ -69,6 +71,7 @@ fun parseCommands(line: String): List<Cmd>? {
                 out += Cmd.Deviation(t[i + 1] == "OK", lim?.groupValues?.get(2)?.toInt(), lim?.groupValues?.get(1)?.get(0))
                 i += if (lim != null) 3 else 2
             }
+            tok == "X" || tok == "EXD" || tok == "EXC" -> { out += Cmd.Expedite(); i++ }
             tok == "EXP" && i + 1 < t.size -> {
                 val r = if (t[i + 1] == "ILS" && i + 2 < t.size) t[i + 2] else t[i + 1]
                 out += Cmd.Expect(r); i += if (t[i + 1] == "ILS") 3 else 2
@@ -99,6 +102,16 @@ fun Sim.apply(p: Plane, cmds: List<Cmd>): Pair<String, Event?> {
         if (c is Cmd.Deviation && !c.approved) {
             p.devRequest = null
             parts += "roger, continuing on track"
+            continue
+        }
+        if (c is Cmd.Expedite) {
+            val dh = p.cmdAlt - p.alt
+            if (abs(dh) < 100) { refusal = "already at ${Phrase.level(p.cmdAlt)}"; break }
+            // speed brakes can't slow it down at the same time: refuse while decelerating below 250 kt on the way down
+            if (dh < 0 && c.fpm == null && p.ias < 250 && p.cmdIas < p.ias - 5) { refusal = "to expedite, reducing speed"; break }
+            p.expediteFpm = (c.fpm ?: 0).toDouble()
+            parts += (if (dh > 0) "expediting climb to " else "expediting descent to ") + Phrase.level(p.cmdAlt) +
+                (c.fpm?.let { " at ${Phrase.digits(it.toString())} feet per minute or greater" } ?: "")
             continue
         }
         if (c is Cmd.Expect) {

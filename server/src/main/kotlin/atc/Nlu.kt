@@ -144,6 +144,7 @@ class Nlu(private val def: AirspaceDef) {
             }
             if ("resume_star" in on) cmds += (sp.firstOrNull { it.label == "FIX" && "direct" !in on }?.start ?: tagged.size) to Cmd.ResumeStar
             REPORT_INTENTS.forEach { (intent, kind) -> if (intent in on) cmds += tagged.size + 2 to Cmd.Report(kind) }
+            if ("expedite" in on) cmds += tagged.size + 3 to Cmd.Expedite()
             if ("go_around" in on) cmds += tagged.size to Cmd.GoAround
             if ("handoff" in on) cmds += tagged.size + 1 to Cmd.Handoff
             // every predicted intent that needs a value must have produced one

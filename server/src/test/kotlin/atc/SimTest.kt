@@ -441,4 +441,21 @@ class SimTest {
         assertEquals(Phase.VECTORED, p.phase)
         assertTrue(calls.any { "clear of weather" in it }, calls.toString())
     }
+
+    @Test fun expedite() {
+        assertEquals(listOf(Cmd.Altitude(3000), Cmd.Expedite()), parseCommands("A30 X"))
+        assertEquals(listOf(Cmd.Expedite()), parseCommands("EXD"))
+        assertEquals(listOf(Cmd.Altitude(3000), Cmd.Expedite()), parseLine("descend 3000 feet expedite descent", air))
+        assertEquals(listOf(Cmd.Expedite(2000)), parseLine("descend at 2000 feet per minute or greater", air)?.filterIsInstance<Cmd.Expedite>())
+        val sim = sim()
+        val norm = plane(sim, "THA350", Vec(0.0, -40.0), 10000.0, 360.0)
+        val fast = plane(sim, "THA351", Vec(10.0, -40.0), 10000.0, 360.0)
+        sim.apply(norm, parseCommands("A30")!!)
+        val reply = sim.apply(fast, parseCommands("A30 X")!!).first
+        assertTrue(reply.contains("expediting descent to tree thousand feet", ignoreCase = true), reply)
+        repeat(60) { sim.tick(1.0) }
+        assertTrue(norm.alt - fast.alt > 1000, "normal ${norm.alt} expedited ${fast.alt}")
+        repeat(300) { sim.tick(1.0) }
+        assertEquals(null, fast.expediteFpm)
+    }
 }

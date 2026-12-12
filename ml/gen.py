@@ -291,7 +291,8 @@ def c_handoff(s, sloppy):
 
 def c_expedite(s, sloppy):
     s.intents.add("expedite")
-    s.o(R.choice(["expedite", "expedite descent", "expedite climb", "expedite", "quickly"]))
+    s.o(R.choice(["expedite", "expedite descent", "expedite climb", "expedite", "quickly", "expedite descent through fl100",
+                  "expedite your climb", "descend at 2000 feet per minute or greater", "x", "exd"]))
 
 
 def c_maintain_present(s, sloppy):

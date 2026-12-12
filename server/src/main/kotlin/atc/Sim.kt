@@ -61,6 +61,8 @@ class Plane(
     var devStart = 0.0
     var devResumeFix: Fix? = null
     var clearOfWeather = false
+    /** Expedited climb/descent: minimum rate in fpm (0 = just 1.6x normal), until the level is reached. */
+    var expediteFpm: Double? = null
     /** Runway from an "expect approach" instruction; until then the STAR's runway. */
     var expectRwy: String? = null
     val expectedRunway get() = expectRwy ?: fsm.star.runway
@@ -491,7 +493,14 @@ class Sim(val air: Airspace, val rnd: Random = Random.Default) {
         p.ias = if (abs(dv) <= acc * dt) tgtIas else p.ias + sign(dv) * acc * dt
         // altitude
         val dh = tgtAlt - p.alt
-        val climbFpm = if (ph == Phase.TCAS_RA) 2500.0 else p.type.climbFpm.toDouble()
+        var climbFpm = if (ph == Phase.TCAS_RA) 2500.0 else p.type.climbFpm.toDouble()
+        // expedite: 1.6x the normal rate (speed brakes on the way down) or the given rate, until the level
+        p.expediteFpm?.let { x ->
+            if (abs(dh) < 50) p.expediteFpm = null
+            else if (ph != Phase.TCAS_RA && !(ph == Phase.ON_GLIDESLOPE && p.fsm.onGs)) {
+                if (dh > 0) climbFpm = max(climbFpm * 1.6, x) else descentFpm = max(descentFpm * 1.6, x)
+            }
+        }
         val maxDh = (if (dh > 0) climbFpm else descentFpm) / 60.0 * dt
         val before = p.alt
         p.alt = if (abs(dh) <= maxDh) tgtAlt else p.alt + sign(dh) * maxDh

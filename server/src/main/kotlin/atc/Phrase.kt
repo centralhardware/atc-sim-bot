@@ -83,7 +83,7 @@ fun normalisePhrase(text: String): String {
 private val KEYWORDS = listOf(
     "climb", "descend", "maintain", "heading", "speed", "direct", "proceed", "cleared", "approach", "runway",
     "contact", "tower", "resume", "reduce", "increase", "knots", "level", "flight", "around", "report", "confirm",
-    "height", "altitude", "position", "distance", "intentions", "established", "expect", "vectors", "deviation", "approved",
+    "height", "altitude", "position", "distance", "intentions", "established", "expect", "vectors", "deviation", "approved", "expedite",
 )
 
 private fun editDistance(a: String, b: String): Int {
@@ -129,6 +129,10 @@ private val PHRASE_RULES = listOf(
         Cmd.Deviation(true, m.groupValues[1].toIntOrNull(), m.groupValues[2].firstOrNull()?.uppercaseChar())
     },
     PhraseRule(Regex("""(?:unable|negative) deviation|deviation (?:not approved|unable|denied)""")) { Cmd.Deviation(false) },
+    PhraseRule(Regex("""expedite(?: (?:descent|climb|your descent|your climb))?(?: (?:to|through) (?:flight level |fl )?\d{2,5}(?: feet| ft)?)?""")) { Cmd.Expedite() },
+    PhraseRule(Regex("""(?:descend|climb)?(?: at)? (\d{3,4}) (?:feet per minute|fpm|ft per minute|feet a minute)(?: or (?:greater|more))?""")) { m ->
+        m.groupValues[1].toInt().takeIf { it in 500..6000 }?.let { Cmd.Expedite(it) }
+    },
     // a speed needs a speed word: a bare number is never read as a speed
     PhraseRule(Regex("""(?:reduce |increase )?speed(?: to)? (\d{3})(?: knots| kt)?""")) { m -> Cmd.Speed(m.groupValues[1].toInt()) },
     PhraseRule(Regex("""(?:report|say|confirm)(?: your)? (height|altitude|flight level|level|heading|speed|airspeed|position|distance|intentions|established|star|arrival)""")) { m ->
