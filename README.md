@@ -1,6 +1,6 @@
 # atc-sim-bot
 
-A Telegram bot that simulates approach control at Kuala Lumpur (KUL / WMKK). It is fully deterministic: no LLM anywhere. Physics, pilot readbacks and scoring are all code and templates. Built in Kotlin with [ktgbotapi](https://github.com/InsanusMokrassar/ktgbotapi).
+A Telegram bot that simulates approach control at Kuala Lumpur (KUL / WMKK). It is fully deterministic: no LLM anywhere. Physics, pilot readbacks and scoring are all code and templates. Built in Kotlin with [ktgbotapi](https://github.com/InsanusMokrassar/ktgbotapi). Each plane is a [KStateMachine](https://github.com/KStateMachine/kstatemachine) state machine (`Fsm.kt`); the physics only reads its phase.
 
 - `/start` opens a `📡 Scope` forum topic with one radar table that the bot keeps editing. Every arrival gets its own `✈️ CALLSIGN · TYPE` topic.
 - Commands in a plane's topic: `H270`, `L270`/`R270`, `A50`, `FL120`, `S210`, `DCT VKL`, `ILS 32L`/`ILS 32R`, `GA`, `HO`. Put several on one line, or use the inline buttons.

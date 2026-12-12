@@ -60,13 +60,13 @@ class Bot(private val tg: Telegram, private val chat: Long, private val air: Air
 
     private fun resolveButton(cs: String, cmd: String): String {
         val p = session?.sim?.find(cs) ?: return cmd
-        fun h(d: Int) = norm360(p.tgtHdg + d).roundToInt().let { if (it == 0) 360 else it }
-        fun a(d: Int) = ((p.tgtAlt + d) / 100).roundToInt()
+        fun h(d: Int) = norm360(p.cmdHdg + d).roundToInt().let { if (it == 0) 360 else it }
+        fun a(d: Int) = ((p.cmdAlt + d) / 100).roundToInt()
         return when (cmd) {
             "L10" -> "L%03d".format(h(-10))
             "R10" -> "R%03d".format(h(10))
-            "D1000" -> if (p.tgtAlt - 1000 >= TRANSITION_ALT) "FL${a(-1000)}" else "A${a(-1000)}"
-            "C1000" -> if (p.tgtAlt + 1000 >= TRANSITION_ALT) "FL${a(1000)}" else "A${a(1000)}"
+            "D1000" -> if (p.cmdAlt - 1000 >= TRANSITION_ALT) "FL${a(-1000)}" else "A${a(-1000)}"
+            "C1000" -> if (p.cmdAlt + 1000 >= TRANSITION_ALT) "FL${a(1000)}" else "A${a(1000)}"
             else -> cmd
         }
     }
@@ -86,9 +86,10 @@ class Bot(private val tg: Telegram, private val chat: Long, private val air: Air
         val s = session ?: return "No session — /start"
         val p = s.sim.find(cs) ?: return "$cs is no longer on frequency"
         val cmds = parseCommands(line)
-        val reply = if (cmds == null) "Say again, ${p.callsign}" else s.sim.apply(p, cmds)
-        p.topicId?.let { tg.send(chat, it, "🧑‍✈️ $reply", buttons = if (p.handedOff) null else planeButtons(p)) }
-        if (p.handedOff) p.topicId?.let { tg.editTopic(chat, it, "🛬 ${p.callsign} · ${p.type.code} (tower)") }
+        val (reply, event) = if (cmds == null) "Say again, ${p.callsign}" to null else s.sim.apply(p, cmds)
+        val withTower = p.phase == Phase.HANDED_OFF
+        p.topicId?.let { tg.send(chat, it, "🧑‍✈️ $reply", buttons = if (withTower) null else planeButtons(p)) }
+        if (withTower && event != null) p.topicId?.let { tg.editTopic(chat, it, "🛬 ${p.callsign} · ${p.type.code} (tower)") }
         renderScope(s)
         return reply
     }
@@ -98,7 +99,7 @@ class Bot(private val tg: Telegram, private val chat: Long, private val air: Air
         return listOf(
             listOf(Btn("◀ 10°", "$cs:L10"), Btn("10° ▶", "$cs:R10"), Btn("▼ 1000", "$cs:D1000"), Btn("▲ 1000", "$cs:C1000")),
             listOf(Btn("S180", "$cs:S180"), Btn("S160", "$cs:S160"), Btn("DCT VKL", "$cs:DCT VKL")),
-            (if (p.locEst) listOf(Btn("📻 HO tower", "$cs:HO"))
+            (if (p.phase == Phase.ESTABLISHED || p.phase == Phase.ON_GLIDESLOPE) listOf(Btn("📻 HO tower", "$cs:HO"))
              else air.runways.filter { it.active }.map { Btn("ILS ${it.id}", "$cs:ILS ${it.id}") }) + Btn("GA", "$cs:GA"),
         )
     }
@@ -135,15 +136,19 @@ class Bot(private val tg: Telegram, private val chat: Long, private val air: Air
                         "${altLabel(p.alt)}, inbound ${e.fix}, information ${s.info}", buttons = planeButtons(p))
                 }
             }
-            is Event.Established -> p.topicId?.let {
-                tg.send(chat, it, "🧑‍✈️ Established localiser ${e.runway}, ${p.callsign}", buttons = planeButtons(p))
-            }
-            is Event.WentAround -> p.topicId?.let {
-                tg.send(chat, it, "🧑‍✈️ Going around, ${e.reason}, ${p.callsign} (−5)", buttons = planeButtons(p))
+            is Event.Changed -> {
+                val t = p.topicId
+                when (e.to) {
+                    Phase.ESTABLISHED -> t?.let { tg.send(chat, it, "🧑‍✈️ Established localiser ${p.fsm.rwy?.id}, ${p.callsign}", buttons = planeButtons(p)) }
+                    Phase.GO_AROUND -> if (e.from != Phase.ESTABLISHED && e.from != Phase.ON_GLIDESLOPE || p.fsm.goAroundReason != "ATC instruction")
+                        t?.let { tg.send(chat, it, "🧑‍✈️ Going around, ${p.fsm.goAroundReason}, ${p.callsign} (−5)", buttons = planeButtons(p)) }
+                    Phase.VECTORED -> if (e.from == Phase.GO_AROUND) t?.let { tg.send(chat, it, "🧑‍✈️ Level 3000 ft, heading %03d, request vectors, ${p.callsign}".format(p.cmdHdg.roundToInt()), buttons = planeButtons(p)) }
+                    Phase.LANDED -> retire(p, "🛬 Landed ${p.fsm.rwy?.id} (${if (e.from == Phase.HANDED_OFF) "+10" else "+5, no handoff"})")
+                    Phase.LEFT_SECTOR -> retire(p, "↗️ Left the sector (−10)")
+                    else -> {}
+                }
             }
             is Event.SepLoss -> { for (q in listOf(p, e.other)) q.topicId?.let { tg.send(chat, it, "⚠️ Separation lost with ${if (q === p) e.other.callsign else p.callsign} (−5)") } }
-            is Event.Landed -> retire(p, "🛬 Landed ${e.runway} (+${e.points})")
-            is Event.LeftSector -> retire(p, "↗️ Left the sector (−10)")
         }
     }
 

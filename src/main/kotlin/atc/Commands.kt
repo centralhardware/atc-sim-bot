@@ -1,6 +1,7 @@
 package atc
 
 import kotlin.math.roundToInt
+import ru.nsk.kstatemachine.statemachine.ProcessingResult
 
 sealed interface Cmd {
     data class Heading(val hdg: Int, val dir: Char?) : Cmd
@@ -49,41 +50,50 @@ fun parseCommands(line: String): List<Cmd>? {
     return out
 }
 
-/** Applies commands to a plane. Returns the pilot readback, or a refusal/"say again" text. */
-fun Sim.apply(p: Plane, cmds: List<Cmd>): String {
-    // validate everything first, so a line is applied all-or-nothing
-    for (c in cmds) when (c) {
-        is Cmd.Altitude -> if (c.ft !in 2000..25000) return "Unable altitude ${altLabel(c.ft.toDouble())}, ${p.callsign}"
-        is Cmd.Speed -> if (c.kt !in p.type.vmin..p.type.vmax) return "Unable speed ${c.kt}, ${p.callsign}"
-        is Cmd.Direct -> if (air.fix(c.fix) == null) return "Say again the fix, ${p.callsign}"
-        is Cmd.Ils -> if (air.runway(c.runway) == null) return "Say again the runway, ${p.callsign}"
-        Cmd.Handoff -> if (!p.locEst) return "Not established yet, ${p.callsign}"
-        else -> {}
-    }
+/**
+ * Feeds a line of commands to the plane's state machine, in order. A command the current phase does not accept
+ * (the machine ignores the event) stops the line: the pilot reads back what was applied, then "unable …".
+ * Returns the readback and the phase-change event, if any.
+ */
+fun Sim.apply(p: Plane, cmds: List<Cmd>): Pair<String, Event?> {
+    val before = p.phase
     val parts = mutableListOf<String>()
-    for (c in cmds) when (c) {
-        is Cmd.Heading -> {
-            p.clearApproach(); p.dct = null
-            p.tgtHdg = c.hdg.toDouble(); p.turnDir = c.dir
-            parts += when (c.dir) { 'L' -> "turn left heading %03d"; 'R' -> "turn right heading %03d"; else -> "heading %03d" }.format(c.hdg)
-        }
-        is Cmd.Altitude -> {
-            if (p.gsEst) p.clearApproach()
-            val verb = if (c.ft > p.alt) "climb" else "descend"
-            p.tgtAlt = c.ft.toDouble()
-            parts += "$verb ${if (c.ft >= TRANSITION_ALT) altLabel(c.ft.toDouble()) else "${c.ft} ft"}"
-        }
-        is Cmd.Speed -> { p.tgtIas = c.kt.toDouble(); parts += "speed ${c.kt}" }
-        is Cmd.Direct -> { p.clearApproach(); p.dct = air.fix(c.fix); p.turnDir = null; parts += "direct ${c.fix}" }
-        is Cmd.Ils -> { p.ils = air.runway(c.runway); p.locEst = false; p.gsEst = false; parts += "cleared ILS ${c.runway}" }
-        Cmd.GoAround -> {
-            goAround(p, "ATC instruction")
-            parts += "going around, runway heading %03d, climb 3000 ft".format(p.tgtHdg.roundToInt())
-        }
-        Cmd.Handoff -> {
-            p.handedOff = true; score += 2; note("${p.callsign} handed to tower +2")
-            parts += "contact Kuala Lumpur Tower, good day"
+    var refusal: String? = null
+    for (c in cmds) {
+        val ev = when (c) {
+            is Cmd.Heading -> HeadingEvent
+            is Cmd.Altitude -> if (c.ft in 2000..25000) AltitudeEvent else null.also { refusal = "altitude ${altLabel(c.ft.toDouble())}" }
+            is Cmd.Speed -> if (c.kt in p.type.vmin..p.type.vmax) SpeedEvent else null.also { refusal = "speed ${c.kt}" }
+            is Cmd.Direct -> air.fix(c.fix)?.let(::DirectEvent).also { if (it == null) refusal = "unknown fix ${c.fix}" }
+            is Cmd.Ils -> air.runway(c.runway)?.let(::IlsEvent).also { if (it == null) refusal = "runway ${c.runway} not in use" }
+            Cmd.GoAround -> GoAroundEvent
+            Cmd.Handoff -> HandoffEvent
+        } ?: break
+        val phaseBefore = p.phase
+        if (p.fsm.process(ev) != ProcessingResult.PROCESSED) { refusal = refusal(p.phase, c); break }
+        parts += when (c) {
+            is Cmd.Heading -> {
+                p.cmdHdg = c.hdg.toDouble(); p.turnDir = c.dir
+                when (c.dir) { 'L' -> "turn left heading %03d"; 'R' -> "turn right heading %03d"; else -> "heading %03d" }.format(c.hdg)
+            }
+            is Cmd.Altitude -> {
+                val verb = if (c.ft > p.alt) "climb" else "descend"
+                p.cmdAlt = c.ft.toDouble()
+                "$verb ${if (c.ft >= TRANSITION_ALT) altLabel(c.ft.toDouble()) else "${c.ft} ft"}"
+            }
+            is Cmd.Speed -> { p.cmdIas = c.kt.toDouble(); "speed ${c.kt}" }
+            is Cmd.Direct -> "direct ${c.fix}"
+            is Cmd.Ils -> {
+                // leaving own navigation: keep the present heading until vectored
+                if (phaseBefore == Phase.INBOUND || phaseBefore == Phase.DIRECT) { p.cmdHdg = p.hdg; p.turnDir = null }
+                "cleared ILS ${c.runway}"
+            }
+            Cmd.GoAround -> "going around"
+            Cmd.Handoff -> "contact Kuala Lumpur Tower, good day"
         }
     }
-    return parts.joinToString(", ").replaceFirstChar { it.uppercase() } + ", ${p.callsign}"
+    val event = entered(p, before)
+    if (p.phase == Phase.GO_AROUND && before != Phase.GO_AROUND) parts += "runway heading %03d, climb 3000 ft".format(p.cmdHdg.roundToInt())
+    refusal?.let { parts += "unable $it" }
+    return parts.joinToString(", ").replaceFirstChar { it.uppercase() } + ", ${p.callsign}" to event
 }
