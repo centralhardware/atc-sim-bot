@@ -7,7 +7,7 @@ plugins {
     id("org.jetbrains.compose")
 }
 
-val ktorVersion: String by rootProject.extra
+val ktorVersion = rootProject.extra["ktorVersion"] as String
 
 // The radar UI: Compose for Web (Kotlin/Wasm). Its distribution is packed into the server jar under /static.
 kotlin {

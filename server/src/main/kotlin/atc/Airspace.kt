@@ -62,9 +62,11 @@ class Airspace(val def: AirspaceDef) {
     fun fix(name: String) = fixes.firstOrNull { it.name == name }
 
     companion object {
+        private val json = Json { ignoreUnknownKeys = true }
+
         fun load(): Airspace {
             val text = Airspace::class.java.getResource("/airspace.json")!!.readText()
-            return Airspace(Json { ignoreUnknownKeys = true }.decodeFromString(text))
+            return Airspace(json.decodeFromString(text))
         }
     }
 }

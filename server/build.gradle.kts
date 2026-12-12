@@ -4,7 +4,7 @@ plugins {
     id("com.google.cloud.tools.jib")
 }
 
-val ktorVersion: String by rootProject.extra
+val ktorVersion = rootProject.extra["ktorVersion"] as String
 
 
 dependencies {
@@ -16,6 +16,11 @@ dependencies {
     implementation("org.slf4j:slf4j-simple:2.0.17")
     testImplementation(kotlin("test"))
     testImplementation("io.ktor:ktor-server-test-host:$ktorVersion")
+    testImplementation("org.jetbrains.kotlinx:kotlinx-coroutines-test:1.10.2")
+}
+
+kotlin {
+    compilerOptions { allWarningsAsErrors = true }
 }
 
 tasks.test {

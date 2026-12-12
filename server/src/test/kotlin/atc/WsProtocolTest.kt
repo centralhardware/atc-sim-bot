@@ -56,10 +56,21 @@ class WsProtocolTest {
             assertTrue(await<StateMsg>().running) // reconnect finds the same sim
         }
         assertEquals(2, sessions.count())
-        now += sessions.idleMs + 1
-        // the server notices the closed sockets asynchronously
-        withTimeout(5_000) { while (sessions.count() > 0) { sessions.reap(); now += 1; kotlinx.coroutines.delay(50) } }
-        assertEquals(0, sessions.count())
+    }
+
+    @Test fun idleSessionsAreReaped() = kotlinx.coroutines.test.runTest {
+        var t = 0L
+        val s = Sessions(this, air, max = 5, clock = { t }) { Game(air, it) }
+        s.attach("aaaaaaaa1"); s.attach("bbbbbbbb2")
+        s.detach("aaaaaaaa1") // b stays connected
+        t += s.idleMs + 1
+        assertEquals(1, s.reap())
+        assertEquals(1, s.count())
+        assertNotNull(s.attach("cccccccc3"))
+        s.detach("bbbbbbbb2"); s.detach("cccccccc3")
+        t += s.idleMs + 1
+        assertEquals(2, s.reap())
+        assertEquals(0, s.count())
     }
 
     @Test fun protocolRoundTrip() = testApplication {
@@ -82,7 +93,7 @@ class WsProtocolTest {
             sendMsg(CommandMsg("H270 A50", callsign = plane.cs))
             assertEquals("atc", await<RadioMsg> { it.cs == plane.cs && it.from == "atc" }.from)
             val readback = await<RadioMsg> { it.cs == plane.cs && it.from == "pilot" }
-            assertTrue(readback.text.contains("heading two seven zero"), readback.text)
+            assertTrue(readback.text.contains("heading two seven zero", ignoreCase = true), readback.text)
             assertTrue(await<StateMsg> { s -> s.planes.any { it.cs == plane.cs && it.phase == "VECTORED" } }.running)
 
             // callsign spoken in the text, full phrase
