@@ -1,14 +1,13 @@
 package atc
 
-import kotlinx.serialization.json.Json
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
 import kotlin.test.assertTrue
 
 class NluTest {
-    private val def = Json { ignoreUnknownKeys = true }.decodeFromString<AirspaceDef>(
-        NluTest::class.java.getResource("/airspace.json")!!.readText())
+    private val air = Airspace.load()
+    private val def = air.def
     private val nlu = Nlu(def)
 
     private fun cmds(text: String): NluResult.Commands {
@@ -46,7 +45,6 @@ class NluTest {
     }
 
     @Test fun parseLineFallsBackToModel() {
-        val air = Airspace(def)
         assertEquals(listOf(Cmd.Heading(270, 'L'), Cmd.Altitude(5000)), parseLine("left 270 down 5k", air))
         assertEquals(null, parseLine("roger", air))
     }
