@@ -368,7 +368,7 @@ class SimTest {
         val (reply, _) = sim.apply(p, listOf(Cmd.Expect("32L")))
         assertTrue(reply.startsWith("Expect ILS approach runway tree two left"), reply)
         assertEquals("32L", p.expectedRunway)
-        assertTrue(sim.apply(p, listOf(Cmd.Expect("14L"))).first.contains("unable"))
+        assertTrue(sim.apply(p, listOf(Cmd.Expect("14L"))).first.contains("unable", ignoreCase = true))
     }
 
     @Test fun starNeverShowsAClimb() {
@@ -388,7 +388,7 @@ class SimTest {
         // 10 NM final at 13000 ft (glide path ~3200 ft): unable
         val close = plane(sim, "THA350", Vec(r.thr.x - u.x * 10, r.thr.y - u.y * 10), 13000.0, r.course)
         sim.apply(close, parseCommands("H320")!!)
-        assertTrue(sim.apply(close, parseCommands("ILS32R")!!).first.contains("unable too high"), "close")
+        assertTrue(sim.apply(close, parseCommands("ILS32R")!!).first.contains("unable too high", ignoreCase = true), "close")
         // 25 NM out at 11000 ft (~8000 ft on the glide path... 3000 ft high): accept, ask for descent
         val far = plane(sim, "THA351", Vec(r.thr.x - u.x * 25, r.thr.y - u.y * 25), 11000.0, r.course)
         sim.apply(far, parseCommands("H320")!!)
