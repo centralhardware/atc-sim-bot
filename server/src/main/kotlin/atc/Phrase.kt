@@ -8,6 +8,8 @@ object Phrase {
 
     fun digits(s: String) = s.filter { it.isDigit() }.map { DIGITS[it - '0'] }.joinToString(" ")
     fun digits(n: Int) = digits(n.toString())
+    /** "RUSBU 1D" → "RUSBU one delta" */
+    fun procedure(name: String) = "${name.substringBefore(' ')} ${digits(name.substringAfter(' '))} ${phonetic(name.last()).lowercase()}"
 
     /** "Malaysian one two tree" — telephony designator plus the flight number digit by digit. */
     fun callsign(p: Plane) = "${p.telephony} ${flightNumber(p.callsign.dropWhile { it.isLetter() })}"
@@ -137,6 +139,9 @@ private val PHRASE_RULES = listOf(
         """(?:,? except (?:maintain )?(?:(\d{3}) (?:knots|kt)|(?:not below |level |altitude )?(?:flight level |fl )?(\d{2,5})(?: feet| ft)?))?""")) { m ->
         fun ft(s: String) = s.toIntOrNull()?.let { if (it < 1000) it * 100 else it }
         Cmd.DescendVia(ft(m.groupValues[1]) ?: ft(m.groupValues[3]), m.groupValues[2].toIntOrNull())
+    },
+    PhraseRule(Regex("""climb via (?:the )?(?:sid|standard departure|[a-z]{5}(?: \d)?(?: [a-z]+)?)(?: departure)?(?:,? to (?:flight level |fl )?(\d{2,5})(?: feet| ft)?)?""")) { m ->
+        Cmd.ClimbVia(m.groupValues[1].toIntOrNull()?.let { if (it < 1000) it * 100 else it })
     },
     PhraseRule(Regex("""\b(?:roger|copied|copy)\b""")) { Cmd.Ack(AckKind.ROGER) },
     PhraseRule(Regex("""\baffirm(?:ative)?\b""")) { Cmd.Ack(AckKind.AFFIRM) },

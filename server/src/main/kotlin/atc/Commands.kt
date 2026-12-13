@@ -31,6 +31,8 @@ sealed interface Cmd {
     data class Ack(val kind: AckKind) : Cmd
     /** Descend via the STAR's published altitude and speed constraints; [floorFt] = "to/not below", [speedKt] = "except maintain". */
     data class DescendVia(val floorFt: Int? = null, val speedKt: Int? = null) : Cmd
+    /** Climb via the SID: its lateral path and minimum altitudes, to [levelFt] if given. */
+    data class ClimbVia(val levelFt: Int? = null) : Cmd
 }
 
 enum class AckKind { ROGER, AFFIRM, NEGATIVE, CORRECT }
@@ -45,7 +47,7 @@ private val SPD = Regex("S(\\d{3})")
 private val ILS = Regex("ILS(\\w+)")
 private val ORB = Regex("([LR])(\\d|\\*)?")
 private val FIX_TOKEN = Regex("[A-Z]{2,5}\\d{0,3}")
-private val KEYWORD_TOKENS = setOf("DCT", "ILS", "EXP", "GA", "HO", "RS", "FL", "HOLD", "VIA", "DEV", "EXD", "EXC", "R", "ROG", "AFF", "NEG", "DVS")
+private val KEYWORD_TOKENS = setOf("DCT", "ILS", "EXP", "GA", "HO", "RS", "FL", "HOLD", "VIA", "DEV", "EXD", "EXC", "R", "ROG", "AFF", "NEG", "DVS", "CVS")
 
 /** Parses "H270 A50 S210", "DCT VKL", "ILS 32L", "GA", "HO". Returns null if any token is invalid. */
 fun parseCommands(line: String): List<Cmd>? {
@@ -83,6 +85,11 @@ fun parseCommands(line: String): List<Cmd>? {
             }
             tok == "HOLD" && i + 1 < t.size -> { out += Cmd.Hold(t[i + 1]); i += 2 }
             tok == "GA" -> { out += Cmd.GoAround; i++ }
+            tok == "CVS" -> {
+                // "CVS FL240": climb via the SID to that level
+                val a = t.getOrNull(i + 1)?.let { FL.matchEntire(it) ?: ALT.matchEntire(it) }
+                out += Cmd.ClimbVia(a?.groupValues?.get(1)?.toInt()?.times(100)); i += if (a != null) 2 else 1
+            }
             tok == "DVS" -> {
                 // "DVS S250 A70": modifiers right after DVS belong to it
                 var floor: Int? = null; var spd: Int? = null; i++
@@ -158,6 +165,16 @@ fun Sim.apply(p: Plane, cmds: List<Cmd>): Pair<String, Event?> {
                 (c.speedKt?.let { ", except maintain ${Phrase.speed(it.toDouble())}" } ?: "")
             continue
         }
+        if (c is Cmd.ClimbVia) {
+            if (p.phase != Phase.DEPARTING || p.sid == null) { refusal = "climb via SID, not on a SID"; break }
+            c.levelFt?.let { lv ->
+                if (lv !in 2000..45000) { refusal = Phrase.level(lv.toDouble()); return@let }
+                p.cmdAlt = lv.toDouble(); p.altAssigned = true; p.levelReported = false
+            }
+            if (refusal != null) break
+            parts += "climbing via ${Phrase.procedure(p.sid!!.name)} departure" + (c.levelFt?.let { " to ${Phrase.level(it.toDouble())}" } ?: "")
+            continue
+        }
         if (c is Cmd.Report) { parts += report(p, c.kind); continue }
         if (c is Cmd.Deviation && !c.approved) {
             p.devRequest = null
@@ -230,7 +247,7 @@ fun Sim.apply(p: Plane, cmds: List<Cmd>): Pair<String, Event?> {
                 else { p.devHdg = norm360(p.hdg + if (dir == 'L') -deg.toDouble() else deg.toDouble()); p.devDeg = deg; p.devDir = dir; DeviationEvent }
             }
             is Cmd.Orbit -> { p.orbitDir = c.dir; p.orbitCount = c.count; p.orbitTurned = 0.0; OrbitEvent }
-            is Cmd.Report, is Cmd.Expect, is Cmd.Ack, is Cmd.DescendVia -> null
+            is Cmd.Report, is Cmd.Expect, is Cmd.Ack, is Cmd.DescendVia, is Cmd.ClimbVia -> null
         } ?: break
         val phaseBefore = p.phase
         if (p.fsm.process(ev) != ProcessingResult.PROCESSED) { refusal = refusal(p.phase, c); break }
@@ -242,7 +259,7 @@ fun Sim.apply(p: Plane, cmds: List<Cmd>): Pair<String, Event?> {
             is Cmd.Heading -> {
                 p.route.clear()
                 val h = if (misheard) norm360(c.hdg + if (rnd.nextBoolean()) 10.0 else -10.0).let { if (it == 0.0) 360.0 else it } else c.hdg.toDouble()
-                p.cmdHdg = h; p.turnDir = c.dir; p.ownIntercept = false
+                p.cmdHdg = h; p.turnDir = c.dir; p.ownIntercept = false; p.sid = null
                 Phrase.turn(c.dir) + Phrase.heading(h)
             }
             is Cmd.Altitude -> {
@@ -281,7 +298,7 @@ fun Sim.apply(p: Plane, cmds: List<Cmd>): Pair<String, Event?> {
                 p.devStart = simTime; p.devRequest = null; p.route.clear()
                 "deviating ${Phrase.digits(p.devDeg.toString())} degrees ${if (p.devDir == 'L') "left" else "right"}, will report clear of weather"
             }
-            is Cmd.Report, is Cmd.Expect, is Cmd.Ack, is Cmd.DescendVia -> ""
+            is Cmd.Report, is Cmd.Expect, is Cmd.Ack, is Cmd.DescendVia, is Cmd.ClimbVia -> ""
             Cmd.ResumeStar -> "resuming ${p.fsm.star.name.let { n -> n.substringBefore(' ') + " " + Phrase.digits(n.substringAfter(' ')) + " " + n.last().let(::phonetic) }} arrival, next ${p.fsm.legFix.name}"
         }
     }

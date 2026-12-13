@@ -32,8 +32,9 @@ import kotlin.math.*
 @Serializable data class AirspaceDef(
     val arp: LatLon, val runways: List<RunwayDef>, val fixes: List<FixDef>,
     val types: List<TypeDef>, val airlines: List<AirlineDef>, val stars: List<StarDef> = emptyList(),
-    val approaches: List<ApproachDef> = emptyList(),
+    val approaches: List<ApproachDef> = emptyList(), val sids: List<SidDef> = emptyList(),
 )
+@Serializable data class SidDef(val name: String, val runway: String, val legs: List<StarLegDef>)
 
 /** Flat-earth NM coordinates around the ARP: x east, y north. Good enough inside 60 NM. */
 data class Vec(val x: Double, val y: Double) {
@@ -77,6 +78,9 @@ class Airspace(val def: AirspaceDef) {
     val fixes = def.fixes.map { Fix(it.name, toVec(it.lat, it.lon), it.entry) }
     val types = def.types.associateBy { it.code }
     val stars = def.stars.map { sd -> Star(sd.name, sd.runway, sd.legs.map { StarLeg(fix(it.fix)!!, it.altFt, it.speedKt) }) }
+
+    /** Departures: the same leg shape as a STAR; altitudes are "at or above" minimums. */
+    val sids = def.sids.map { sd -> Star(sd.name, sd.runway, sd.legs.map { StarLeg(fix(it.fix)!!, it.altFt, it.speedKt) }) }
 
     val approaches = def.approaches.map { a ->
         fun legs(l: List<StarLegDef>) = l.map { StarLeg(fix(it.fix)!!, it.altFt, it.speedKt) }

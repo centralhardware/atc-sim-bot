@@ -641,4 +641,48 @@ class SimTest {
         flyOut(sim, p, emptyList())
         assertEquals(Phase.LANDED, p.phase, "${p.phase}")
     }
+
+    // ---- SIDs ----
+
+    @Test fun sidsAreRealAndReachable() {
+        assertTrue(air.sids.isNotEmpty())
+        for (s in air.sids) {
+            val r = air.runway(s.runway); assertNotNull(r, s.name)
+            assertTrue((s.legs.first().fix.pos - r.thr).len() < 10, "${s.name} starts near the runway")
+            assertTrue(s.legs.last().fix.pos.len() > 30, "${s.name} ends out in the TMA")
+        }
+        assertEquals(listOf(Cmd.ClimbVia(24000)), parseCommands("CVS FL240"))
+        assertEquals(listOf(Cmd.ClimbVia(null)), parseCommands("CVS"))
+        assertEquals(listOf(Cmd.ClimbVia(24000)), parseLine("climb via SID to flight level 240", air))
+    }
+
+    @Test fun departuresFlyTheirSidAndLeaveAtItsEnd() {
+        for (s in air.sids) {
+            val sim = sim().apply { pilotCalls = true }
+            val p = sim.spawnDeparture("MAS77", "A320", s.runway, s.legs.last().fix.pos.bearing())!!
+            assertSame(s, p.sid, "picked by the exit bearing")
+            assertTrue(sim.initialCall(p, "A").endsWith("${Phrase.procedure(s.name)} departure"), sim.initialCall(p, "A"))
+            val reply = sim.apply(p, parseCommands("CVS FL240")!!).first
+            assertTrue(reply.startsWith("Climbing via ${Phrase.procedure(s.name)} departure"), reply)
+            val closest = s.legs.drop(p.sidLeg).associate { it.fix.name to Double.MAX_VALUE }.toMutableMap()
+            repeat(2000) {
+                if (!p.phase.terminal) { sim.tick(1.0); for (l in s.legs) closest.computeIfPresent(l.fix.name) { _, d -> minOf(d, (l.fix.pos - p.pos).len()) } }
+            }
+            assertEquals(Phase.LEFT_SECTOR, p.phase, s.name)
+            assertTrue(p.alt >= 10000, "${s.name}: left at ${p.alt}")
+            for ((n, d) in closest) assertTrue(d < 2.0, "${s.name}: passed $n at $d NM")
+            assertEquals(1, sim.departed)
+        }
+    }
+
+    @Test fun vectorTakesADepartureOffItsSid() {
+        val s = air.sids.first()
+        val sim = sim()
+        val p = sim.spawnDeparture("MAS78", "A320", s.runway, s.legs.last().fix.pos.bearing())!!
+        sim.apply(p, parseCommands("H090 FL150")!!)
+        assertNull(p.sid)
+        repeat(120) { sim.tick(1.0) }
+        assertTrue(abs(angleDiff(p.hdg, 90.0)) < 5, "hdg ${p.hdg}")
+        assertTrue(sim.apply(p, parseCommands("CVS")!!).first.contains("unable", ignoreCase = true))
+    }
 }

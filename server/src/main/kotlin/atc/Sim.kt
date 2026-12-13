@@ -88,6 +88,10 @@ class Plane(
     /** The instruction the pilot misheard (and is flying wrongly) until corrected. */
     var misheard: Cmd? = null
     var exitBearing = 0.0
+    /** The SID being flown (null once vectored off it), the next leg, and whether it reached the end on climb. */
+    var sid: Star? = null
+    var sidLeg = 0
+    var sidDone = false
     /** Runway from an "expect approach" instruction; until then the STAR's runway. */
     var expectRwy: String? = null
     val expectedRunway get() = expectRwy ?: fsm.star.runway
@@ -205,6 +209,13 @@ class Sim(val air: Airspace, val rnd: Random = Random.Default, val scenario: Sce
             Vec(rwy.thr.x + u.x * 2.5, rwy.thr.y + u.y * 2.5), 1500.0, rwy.course, 180.0, air.stars.first())
         p.departure = true; p.exitBearing = exit ?: rnd.nextDouble(0.0, 360.0)
         p.cmdAlt = 5000.0; p.cmdHdg = rwy.course; p.cmdIas = 250.0
+        // the SID towards where it is going: the one whose end fix lies closest to the exit bearing
+        p.sid = air.sids.filter { it.runway == rwy.id }
+            .minByOrNull { abs(angleDiff(p.exitBearing, it.legs.last().fix.pos.bearing())) }
+        p.sid?.let { s ->
+            // legs already behind the plane (the climb-out fixes off the runway end) count as flown
+            while (p.sidLeg < s.legs.lastIndex && (s.legs[p.sidLeg].fix.pos - p.pos).let { d -> d.x * u.x + d.y * u.y } < 0.5) p.sidLeg++
+        }
         p.fsm.process(DepartEvent)
         p.lastAtcAt = simTime; p.lastRequestAt = simTime
         p.viaStar = scenario.autoDescendViaStar
@@ -384,7 +395,8 @@ class Sim(val air: Airspace, val rnd: Random = Random.Default, val scenario: Sce
     // ---- pilot-initiated calls ----
 
     fun initialCall(p: Plane, info: String): String {
-        if (p.departure) return "Kuala Lumpur Departure, ${Phrase.callsign(p)}, passing ${Phrase.level(p.alt)}, climbing ${Phrase.level(p.cmdAlt)}"
+        if (p.departure) return "Kuala Lumpur Departure, ${Phrase.callsign(p)}, passing ${Phrase.level(p.alt)}, climbing ${Phrase.level(p.cmdAlt)}" +
+            (p.sid?.let { ", ${Phrase.procedure(it.name)} departure" } ?: "")
         val star = p.fsm.star.name
         val starSpoken = "${star.substringBefore(' ')} ${Phrase.digits(star.substringAfter(' '))} ${phonetic(star.last())}"
         val from = if (p.origin.isNotEmpty()) ", inbound from ${p.origin}" else ""
@@ -734,7 +746,8 @@ class Sim(val air: Airspace, val rnd: Random = Random.Default, val scenario: Sce
     fun sense(p: Plane, collided: Boolean = false, ra: Map<String, Int> = emptyMap(), wakeGa: Boolean = false): Facts {
         val ph = p.phase
         val base = Facts(
-            outOfSector = p.pos.len() > SECTOR_NM,
+            // a departure at the end of its SID, high enough, is handed to the area controller: out of the sector
+            outOfSector = p.pos.len() > SECTOR_NM || p.sidDone,
             collided = collided,
             raSense = if (ph == Phase.TCAS_RA) 0 else ra[p.callsign] ?: 0,
             raClear = ph == Phase.TCAS_RA && p.callsign !in ra,
@@ -786,6 +799,17 @@ class Sim(val air: Airspace, val rnd: Random = Random.Default, val scenario: Sce
         val fix = p.fsm.fix
         val r = p.fsm.rwy
         when {
+            ph == Phase.DEPARTING && p.sid != null -> {
+                val s = p.sid!!
+                val leg = s.legs[p.sidLeg]
+                turnDir = null; tgtHdg = (leg.fix.pos - p.pos).bearing()
+                if ((leg.fix.pos - p.pos).len() < 1.5) {
+                    if (p.sidLeg < s.legs.lastIndex) p.sidLeg++
+                    // the end of the SID: handed off if at 10000 ft or above, else on along the last track
+                    else if (p.alt >= 10000) p.sidDone = true
+                    else { p.cmdHdg = p.hdg; p.sid = null }
+                }
+            }
             ph == Phase.DEPARTING -> { turnDir = null; tgtHdg = p.cmdHdg }
             ph == Phase.ON_STAR -> {
                 tgtHdg = (p.fsm.legFix.pos - p.pos).bearing(); turnDir = null

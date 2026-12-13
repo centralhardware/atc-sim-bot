@@ -236,6 +236,230 @@
    "entry": false,
    "approximate": false,
    "source": "CAAM eAIP AD 2-WMKK-8-24 (DVOR/DME 116.10)"
+  },
+  {
+   "name": "ATIMU",
+   "lat": 3.671544,
+   "lon": 100.981181,
+   "entry": false,
+   "approximate": false,
+   "source": "CAAM eAIP AD 2-WMKK-6-20 SID waypoint list (AIRAC 2026-11-03)"
+  },
+  {
+   "name": "BIKDU",
+   "lat": 3.843717,
+   "lon": 101.418814,
+   "entry": false,
+   "approximate": false,
+   "source": "CAAM eAIP AD 2-WMKK-6-20 SID waypoint list (AIRAC 2026-11-03)"
+  },
+  {
+   "name": "GOSMU",
+   "lat": 2.586286,
+   "lon": 102.091364,
+   "entry": false,
+   "approximate": false,
+   "source": "CAAM eAIP AD 2-WMKK-6-20 SID waypoint list (AIRAC 2026-11-03)"
+  },
+  {
+   "name": "IBUKU",
+   "lat": 3.591614,
+   "lon": 100.778297,
+   "entry": false,
+   "approximate": false,
+   "source": "CAAM eAIP AD 2-WMKK-6-20 SID waypoint list (AIRAC 2026-11-03)"
+  },
+  {
+   "name": "IDUMI",
+   "lat": 2.358528,
+   "lon": 101.676719,
+   "entry": false,
+   "approximate": false,
+   "source": "CAAM eAIP AD 2-WMKK-6-20 SID waypoint list (AIRAC 2026-11-03)"
+  },
+  {
+   "name": "KIMAT",
+   "lat": 3.1622,
+   "lon": 102.3506,
+   "entry": false,
+   "approximate": false,
+   "source": "CAAM eAIP AD 2-WMKK-6-20 SID waypoint list (AIRAC 2026-11-03)"
+  },
+  {
+   "name": "LIKBO",
+   "lat": 3.164147,
+   "lon": 101.355306,
+   "entry": false,
+   "approximate": false,
+   "source": "CAAM eAIP AD 2-WMKK-6-20 SID waypoint list (AIRAC 2026-11-03)"
+  },
+  {
+   "name": "MAGIB",
+   "lat": 3.267225,
+   "lon": 101.940561,
+   "entry": false,
+   "approximate": false,
+   "source": "CAAM eAIP AD 2-WMKK-6-20 SID waypoint list (AIRAC 2026-11-03)"
+  },
+  {
+   "name": "MITOS",
+   "lat": 1.975,
+   "lon": 102.1028,
+   "entry": false,
+   "approximate": false,
+   "source": "CAAM eAIP AD 2-WMKK-6-20 SID waypoint list (AIRAC 2026-11-03)"
+  },
+  {
+   "name": "PATPI",
+   "lat": 2.474828,
+   "lon": 102.093419,
+   "entry": false,
+   "approximate": false,
+   "source": "CAAM eAIP AD 2-WMKK-6-20 SID waypoint list (AIRAC 2026-11-03)"
+  },
+  {
+   "name": "PIBOS",
+   "lat": 3.3517,
+   "lon": 102.0544,
+   "entry": false,
+   "approximate": false,
+   "source": "CAAM eAIP AD 2-WMKK-6-20 SID waypoint list (AIRAC 2026-11-03)"
+  },
+  {
+   "name": "RUPDO",
+   "lat": 3.233836,
+   "lon": 100.979761,
+   "entry": false,
+   "approximate": false,
+   "source": "CAAM eAIP AD 2-WMKK-6-20 SID waypoint list (AIRAC 2026-11-03)"
+  },
+  {
+   "name": "RUSBU",
+   "lat": 2.022978,
+   "lon": 102.511697,
+   "entry": false,
+   "approximate": false,
+   "source": "CAAM eAIP AD 2-WMKK-6-20 SID waypoint list (AIRAC 2026-11-03)"
+  },
+  {
+   "name": "KK701",
+   "lat": 2.794128,
+   "lon": 101.691292,
+   "entry": false,
+   "approximate": false,
+   "source": "CAAM eAIP AD 2-WMKK-6-20 SID waypoint list (AIRAC 2026-11-03)"
+  },
+  {
+   "name": "KK702",
+   "lat": 2.914061,
+   "lon": 101.647958,
+   "entry": false,
+   "approximate": false,
+   "source": "CAAM eAIP AD 2-WMKK-6-20 SID waypoint list (AIRAC 2026-11-03)"
+  },
+  {
+   "name": "KK703",
+   "lat": 2.961411,
+   "lon": 101.631725,
+   "entry": false,
+   "approximate": false,
+   "source": "CAAM eAIP AD 2-WMKK-6-20 SID waypoint list (AIRAC 2026-11-03)"
+  },
+  {
+   "name": "KK704",
+   "lat": 2.905333,
+   "lon": 101.504689,
+   "entry": false,
+   "approximate": false,
+   "source": "CAAM eAIP AD 2-WMKK-6-20 SID waypoint list (AIRAC 2026-11-03)"
+  },
+  {
+   "name": "KK705",
+   "lat": 3.169597,
+   "lon": 101.796419,
+   "entry": false,
+   "approximate": false,
+   "source": "CAAM eAIP AD 2-WMKK-6-20 SID waypoint list (AIRAC 2026-11-03)"
+  },
+  {
+   "name": "KK706",
+   "lat": 2.957028,
+   "lon": 101.742858,
+   "entry": false,
+   "approximate": false,
+   "source": "CAAM eAIP AD 2-WMKK-6-20 SID waypoint list (AIRAC 2026-11-03)"
+  },
+  {
+   "name": "GUTIK",
+   "lat": 3.140278,
+   "lon": 101.361753,
+   "entry": false,
+   "approximate": false,
+   "source": "CAAM eAIP AD 2-WMKK-6-27 SID waypoint list (AIRAC 2026-11-03)"
+  },
+  {
+   "name": "OMBIR",
+   "lat": 2.045572,
+   "lon": 101.994028,
+   "entry": false,
+   "approximate": false,
+   "source": "CAAM eAIP AD 2-WMKK-6-27 SID waypoint list (AIRAC 2026-11-03)"
+  },
+  {
+   "name": "KK707",
+   "lat": 2.758981,
+   "lon": 101.687433,
+   "entry": false,
+   "approximate": false,
+   "source": "CAAM eAIP AD 2-WMKK-6-27 SID waypoint list (AIRAC 2026-11-03)"
+  },
+  {
+   "name": "KK708",
+   "lat": 2.870611,
+   "lon": 101.554736,
+   "entry": false,
+   "approximate": false,
+   "source": "CAAM eAIP AD 2-WMKK-6-27 SID waypoint list (AIRAC 2026-11-03)"
+  },
+  {
+   "name": "KK709",
+   "lat": 2.939664,
+   "lon": 101.472633,
+   "entry": false,
+   "approximate": false,
+   "source": "CAAM eAIP AD 2-WMKK-6-27 SID waypoint list (AIRAC 2026-11-03)"
+  },
+  {
+   "name": "KK710",
+   "lat": 2.840853,
+   "lon": 101.390439,
+   "entry": false,
+   "approximate": false,
+   "source": "CAAM eAIP AD 2-WMKK-6-27 SID waypoint list (AIRAC 2026-11-03)"
+  },
+  {
+   "name": "KK711",
+   "lat": 2.708931,
+   "lon": 101.546586,
+   "entry": false,
+   "approximate": false,
+   "source": "CAAM eAIP AD 2-WMKK-6-27 SID waypoint list (AIRAC 2026-11-03)"
+  },
+  {
+   "name": "KK712",
+   "lat": 2.630483,
+   "lon": 101.575725,
+   "entry": false,
+   "approximate": false,
+   "source": "CAAM eAIP AD 2-WMKK-6-27 SID waypoint list (AIRAC 2026-11-03)"
+  },
+  {
+   "name": "KK713",
+   "lat": 2.994131,
+   "lon": 101.537497,
+   "entry": false,
+   "approximate": false,
+   "source": "CAAM eAIP AD 2-WMKK-6-27 SID waypoint list (AIRAC 2026-11-03)"
   }
  ],
  "types": [
@@ -658,6 +882,448 @@
   }
  ],
  "_starNote": "Real RNP 1 STARs from CAAM eAIP AD 2-WMKK-7-19/20/21 (PUGER/KAKAK/SAROX/NIREN/PULIP/GUPTA/SALAX 3J, RWY 32R/32L/33; AMDT 02/2023, current at AIRAC 2026-11-03). Leg sequences are as published. Published altitudes are AT OR ABOVE (+FL220/+FL160/+10000/+4500) and are used here as targets; the charts publish no speed limits: 250 kt at the 10000 ft fixes (the general below-FL100 limit) and 210 kt at KARBO are simulator values. All 3J STARs end at KARBO; the runway each STAR is assigned to here (east entries 32R, west 32L) is a simulator choice: the STARs serve all three south-flow runways. North-flow 1K/3K STARs (RWY 14L/14R/15) are not included.",
+ "sids": [
+  {
+   "name": "RUSBU 1D",
+   "runway": "32R",
+   "legs": [
+    {
+     "fix": "KK701",
+     "altFt": 470
+    },
+    {
+     "fix": "KK702",
+     "altFt": 3000
+    },
+    {
+     "fix": "KK706"
+    },
+    {
+     "fix": "GOSMU"
+    },
+    {
+     "fix": "RUSBU"
+    }
+   ]
+  },
+  {
+   "name": "MITOS 1D",
+   "runway": "32R",
+   "legs": [
+    {
+     "fix": "KK701",
+     "altFt": 470
+    },
+    {
+     "fix": "KK702",
+     "altFt": 3000
+    },
+    {
+     "fix": "KK706"
+    },
+    {
+     "fix": "GOSMU"
+    },
+    {
+     "fix": "PATPI"
+    },
+    {
+     "fix": "MITOS"
+    }
+   ]
+  },
+  {
+   "name": "KIMAT 1D",
+   "runway": "32R",
+   "legs": [
+    {
+     "fix": "KK701",
+     "altFt": 470
+    },
+    {
+     "fix": "KK702",
+     "altFt": 3000
+    },
+    {
+     "fix": "KK705"
+    },
+    {
+     "fix": "MAGIB"
+    },
+    {
+     "fix": "KIMAT"
+    }
+   ]
+  },
+  {
+   "name": "PIBOS 1D",
+   "runway": "32R",
+   "legs": [
+    {
+     "fix": "KK701",
+     "altFt": 470
+    },
+    {
+     "fix": "KK702",
+     "altFt": 3000
+    },
+    {
+     "fix": "KK705"
+    },
+    {
+     "fix": "MAGIB"
+    },
+    {
+     "fix": "PIBOS"
+    }
+   ]
+  },
+  {
+   "name": "BIKDU 1D",
+   "runway": "32R",
+   "legs": [
+    {
+     "fix": "KK701",
+     "altFt": 470
+    },
+    {
+     "fix": "KK702",
+     "altFt": 3000
+    },
+    {
+     "fix": "KK705"
+    },
+    {
+     "fix": "MAGIB"
+    },
+    {
+     "fix": "BIKDU"
+    }
+   ]
+  },
+  {
+   "name": "ATIMU 1D",
+   "runway": "32R",
+   "legs": [
+    {
+     "fix": "KK701",
+     "altFt": 470
+    },
+    {
+     "fix": "KK702",
+     "altFt": 3000
+    },
+    {
+     "fix": "KK703",
+     "altFt": 4000
+    },
+    {
+     "fix": "LIKBO"
+    },
+    {
+     "fix": "ATIMU"
+    }
+   ]
+  },
+  {
+   "name": "IBUKU 1D",
+   "runway": "32R",
+   "legs": [
+    {
+     "fix": "KK701",
+     "altFt": 470
+    },
+    {
+     "fix": "KK702",
+     "altFt": 3000
+    },
+    {
+     "fix": "KK703",
+     "altFt": 4000
+    },
+    {
+     "fix": "LIKBO"
+    },
+    {
+     "fix": "IBUKU"
+    }
+   ]
+  },
+  {
+   "name": "PUGER 1D",
+   "runway": "32R",
+   "legs": [
+    {
+     "fix": "KK701",
+     "altFt": 470
+    },
+    {
+     "fix": "KK702",
+     "altFt": 3000
+    },
+    {
+     "fix": "KK703",
+     "altFt": 4000
+    },
+    {
+     "fix": "LIKBO"
+    },
+    {
+     "fix": "RUPDO"
+    },
+    {
+     "fix": "PUGER"
+    }
+   ]
+  },
+  {
+   "name": "SALAX 1D",
+   "runway": "32R",
+   "legs": [
+    {
+     "fix": "KK701",
+     "altFt": 470
+    },
+    {
+     "fix": "KK702",
+     "altFt": 3000
+    },
+    {
+     "fix": "KK703",
+     "altFt": 4000
+    },
+    {
+     "fix": "KK704"
+    },
+    {
+     "fix": "IDUMI"
+    },
+    {
+     "fix": "SALAX"
+    }
+   ]
+  },
+  {
+   "name": "RUSBU 1E",
+   "runway": "32L",
+   "legs": [
+    {
+     "fix": "KK707"
+    },
+    {
+     "fix": "KK708"
+    },
+    {
+     "fix": "KK709"
+    },
+    {
+     "fix": "KK710",
+     "altFt": 7000
+    },
+    {
+     "fix": "KK711",
+     "altFt": 10000
+    },
+    {
+     "fix": "KK712"
+    },
+    {
+     "fix": "IDUMI"
+    },
+    {
+     "fix": "OMBIR"
+    },
+    {
+     "fix": "RUSBU"
+    }
+   ]
+  },
+  {
+   "name": "MITOS 1E",
+   "runway": "32L",
+   "legs": [
+    {
+     "fix": "KK707"
+    },
+    {
+     "fix": "KK708"
+    },
+    {
+     "fix": "KK709"
+    },
+    {
+     "fix": "KK710",
+     "altFt": 7000
+    },
+    {
+     "fix": "KK711",
+     "altFt": 10000
+    },
+    {
+     "fix": "KK712"
+    },
+    {
+     "fix": "IDUMI"
+    },
+    {
+     "fix": "OMBIR"
+    },
+    {
+     "fix": "MITOS"
+    }
+   ]
+  },
+  {
+   "name": "SALAX 1E",
+   "runway": "32L",
+   "legs": [
+    {
+     "fix": "KK707"
+    },
+    {
+     "fix": "KK708"
+    },
+    {
+     "fix": "KK709"
+    },
+    {
+     "fix": "KK710",
+     "altFt": 7000
+    },
+    {
+     "fix": "KK711",
+     "altFt": 10000
+    },
+    {
+     "fix": "KK712"
+    },
+    {
+     "fix": "IDUMI"
+    },
+    {
+     "fix": "SALAX"
+    }
+   ]
+  },
+  {
+   "name": "IBUKU 1E",
+   "runway": "32L",
+   "legs": [
+    {
+     "fix": "KK707"
+    },
+    {
+     "fix": "KK708"
+    },
+    {
+     "fix": "GUTIK"
+    },
+    {
+     "fix": "IBUKU"
+    }
+   ]
+  },
+  {
+   "name": "PUGER 1E",
+   "runway": "32L",
+   "legs": [
+    {
+     "fix": "KK707"
+    },
+    {
+     "fix": "KK708"
+    },
+    {
+     "fix": "GUTIK"
+    },
+    {
+     "fix": "RUPDO"
+    },
+    {
+     "fix": "PUGER"
+    }
+   ]
+  },
+  {
+   "name": "ATIMU 1E",
+   "runway": "32L",
+   "legs": [
+    {
+     "fix": "KK707"
+    },
+    {
+     "fix": "KK708"
+    },
+    {
+     "fix": "GUTIK"
+    },
+    {
+     "fix": "ATIMU"
+    }
+   ]
+  },
+  {
+   "name": "BIKDU 1E",
+   "runway": "32L",
+   "legs": [
+    {
+     "fix": "KK707"
+    },
+    {
+     "fix": "KK708"
+    },
+    {
+     "fix": "GUTIK"
+    },
+    {
+     "fix": "BIKDU"
+    }
+   ]
+  },
+  {
+   "name": "KIMAT 1E",
+   "runway": "32L",
+   "legs": [
+    {
+     "fix": "KK707"
+    },
+    {
+     "fix": "KK708"
+    },
+    {
+     "fix": "KK713"
+    },
+    {
+     "fix": "MAGIB"
+    },
+    {
+     "fix": "KIMAT"
+    }
+   ]
+  },
+  {
+   "name": "PIBOS 1E",
+   "runway": "32L",
+   "legs": [
+    {
+     "fix": "KK707"
+    },
+    {
+     "fix": "KK708"
+    },
+    {
+     "fix": "KK713"
+    },
+    {
+     "fix": "MAGIB"
+    },
+    {
+     "fix": "PIBOS"
+    }
+   ]
+  }
+ ],
+ "_sidNote": "Real RNAV(GNSS) SIDs from CAAM eAIP (AIRAC 2026-11-03, AIRAC AMDT 01/26): RWY 32R 1D AD 2-WMKK-6-17..20, RWY 32L 1E AD 2-WMKK-6-23..27. Leg sequences as published (first leg CF on 326, fly-over). Published altitudes are AT OR ABOVE (+470/+3000/+4000/+7000/+10000) and are used as minimums; no speed limits are published (250 kt below FL100 applies). RWY 33 (1F) and north-flow 14L/14R/15 SIDs are not included: those runways are not in use in the simulator. Not for navigation.",
  "approaches": [
   {
    "name": "ILS 32R",
