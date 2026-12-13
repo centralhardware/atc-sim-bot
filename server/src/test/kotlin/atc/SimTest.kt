@@ -301,13 +301,13 @@ class SimTest {
     @Test fun icaoPhraseology() {
         assertEquals("heading two seven zero", Phrase.heading(270.0))
         assertEquals("flight level one two zero", Phrase.level(12000.0))
-        assertEquals("tree thousand fife hundred feet", Phrase.level(3500.0))
+        assertEquals("tree thousand five hundred feet", Phrase.level(3500.0))
         assertEquals("runway tree two left", Phrase.runway("32L"))
         assertEquals("two one zero knots", Phrase.speed(210.0))
         val p = Plane("MAS123", "Malaysian", air.types.getValue("A330"), star.entry.pos, 15000.0, 180.0, 280.0, star)
         assertEquals("Malaysian one two tree", Phrase.callsign(p))
         val call = sim().initialCall(p, "Bravo")
-        assertTrue(call.startsWith("Kuala Lumpur Approach, Malaysian one two tree, flight level one fife zero, GUPTA tree Juliett arrival"), call)
+        assertTrue(call.startsWith("Kuala Lumpur Approach, Malaysian one two tree, flight level one five zero, GUPTA tree Juliett arrival"), call)
     }
 
     @Test fun fullPhraseInput() {
@@ -329,7 +329,7 @@ class SimTest {
         assertTrue(calls.any { it.contains("request further descent") }, calls.toString())
         sim.apply(p, parseCommands("A50")!!)
         repeat(120) { sim.tick(1.0).filterIsInstance<Event.PilotCall>().forEach { calls += it.text } }
-        assertTrue(calls.any { it.contains("maintaining fife thousand feet") }, calls.toString())
+        assertTrue(calls.any { it.contains("maintaining five thousand feet") }, calls.toString())
     }
 
     @Test fun readbackErrorFliesTheWrongValue() {
@@ -361,7 +361,7 @@ class SimTest {
         sim.apply(p, parseCommands("FL80")!!)
         sim.tick(1.0)
         val (reply, _) = sim.apply(p, parseLine("report height", air)!!)
-        assertTrue(reply.startsWith("x tree fife zero, passing flight level one"), reply)
+        assertTrue(reply.startsWith("x tree five zero, passing flight level one"), reply)
         assertTrue(reply.contains("descending eight thousand feet"), reply)
     }
 

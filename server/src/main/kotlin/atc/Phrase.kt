@@ -4,7 +4,7 @@ import kotlin.math.roundToInt
 
 /** ICAO radiotelephony rendering (Annex 10 Vol II / Doc 9432 digit pronunciation). */
 object Phrase {
-    private val DIGITS = listOf("zero", "one", "two", "tree", "four", "fife", "six", "seven", "eight", "niner")
+    private val DIGITS = listOf("zero", "one", "two", "tree", "four", "five", "six", "seven", "eight", "niner")
 
     fun digits(s: String) = s.filter { it.isDigit() }.map { DIGITS[it - '0'] }.joinToString(" ")
     fun digits(n: Int) = digits(n.toString())

@@ -288,7 +288,7 @@ fun Sim.apply(p: Plane, cmds: List<Cmd>): Pair<String, Event?> {
     val event = entered(p, before)
     if (p.phase == Phase.GO_AROUND && before != Phase.GO_AROUND) parts += "${Phrase.heading(p.cmdHdg)}, climb ${Phrase.level(p.cmdAlt)}"
     refusal?.let { parts += "unable $it" }
-    // a pure information request is answered callsign first: "Thai tree fife zero, maintaining …"
+    // a pure information request is answered callsign first: "Thai tree five zero, maintaining …"
     if (cmds.all { it is Cmd.Report }) return "${Phrase.callsign(p)}, ${parts.joinToString(", ")}" to event
     return parts.joinToString(", ").replaceFirstChar { it.uppercase() } + ", ${Phrase.callsign(p)}" to event
 }
