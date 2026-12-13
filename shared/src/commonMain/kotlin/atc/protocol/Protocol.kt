@@ -68,6 +68,8 @@ data class ApproachDto(
     val cmdHdg: Double, val cmdAlt: Double, val cmdIas: Double,
     val star: String, val origin: String, val rwy: String? = null, val emergency: String? = null, val approach: String? = null,
     val departure: Boolean = false,
+    /** Worked by the other (AI) controller position: drawn dimmed, not selectable. */
+    val ai: Boolean = false,
 )
 
 /** Sent every tick and after every change. */

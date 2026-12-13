@@ -94,7 +94,7 @@ class Game(
                     x = p.pos.x, y = p.pos.y, alt = p.alt, hdg = p.hdg, ias = p.ias, gs = p.vel.len() * 3600, vs = p.vs,
                     phase = p.phase.name, label = s.stateLabel(p),
                     cmdHdg = p.cmdHdg, cmdAlt = p.cmdAlt, cmdIas = p.cmdIas,
-                    star = p.fsm.star.name, origin = p.origin, rwy = p.fsm.rwy?.id ?: p.expectedRunway, approach = p.approachName, departure = p.departure, emergency = p.emergency?.label,
+                    star = if (p.departure) p.sid?.name ?: "" else p.fsm.star.name, origin = p.origin, rwy = p.fsm.rwy?.id ?: p.expectedRunway, approach = p.approachName, departure = p.departure, ai = p.ai, emergency = p.emergency?.label,
                 )
             },
         )
@@ -125,7 +125,7 @@ class Game(
             ?: return error("bad message")
         when (msg) {
             is ControlMsg -> when (msg.action) {
-                "start" -> start(msg.scenario, departures = msg.value == 1, seed = msg.seed)
+                "start" -> start(msg.scenario, if (msg.value == 1) Position.DEPARTURE else Position.APPROACH, seed = msg.seed)
                 "stop" -> stop()
                 "speed" -> setSpeed(msg.value ?: 1)
                 "voice" -> voiceOn = (msg.value ?: 0) != 0
@@ -141,16 +141,18 @@ class Game(
 
     private fun error(text: String) { _out.tryEmit(encode(ErrorMsg(text))) }
 
-    suspend fun start(scenarioId: String? = null, departures: Boolean = false, seed: Long? = null) = lock.withLock {
+    /** Starts a session at [position]; the other position's traffic is flown by the AI controller. */
+    suspend fun start(scenarioId: String? = null, position: Position = Position.APPROACH, seed: Long? = null) = lock.withLock {
         if (job?.isActive == true) return@withLock
         val sc = if (scenarioId == null) Scenario.CLASSIC else Scenario.byId(scenarioId)
         val r = rnd()
-        val s = Sim(air, r, sc, departures, seed ?: (r.nextLong(1, 1_000_000_000L)),
-            live = if (sc.source == "live") liveSource ?: LiveFeed.shared(air) else null).apply(configure)
+        val s = Sim(air, r, sc, departures = true, seed = seed ?: (r.nextLong(1, 1_000_000_000L)),
+            live = if (sc.source == "live") liveSource ?: LiveFeed.shared(air) else null, position = position, aiOthers = true).apply(configure)
         sim = s
         radio.clear()
         info = listOf("Alpha", "Bravo", "Charlie", "Delta").random(s.rnd)
-        emit(null, "system", "Kuala Lumpur Approach open. Runways 32L and 32R, information $info.")
+        emit(null, "system", if (position == Position.DEPARTURE) "Kuala Lumpur Departure open. Departures off 32L and 32R on their SIDs; arrivals are worked by Approach (dimmed)."
+            else "Kuala Lumpur Approach open. Runways 32L and 32R, information $info. Departures are worked by Departure (dimmed).")
         job = scope.launch { loop(s) }
         pushState()
     }
@@ -207,6 +209,7 @@ class Game(
         val split = splitCallsign(text, air)
         val cs = callsign ?: split?.first ?: text.substringBefore(' ')
         val p = s.find(cs) ?: return@withLock error("unknown callsign $cs")
+        if (p.ai) return@withLock error("${p.callsign} is not on your frequency (${if (p.departure) "Departure" else "Approach"})")
         val line = when {
             callsign == null && split != null -> split.second
             callsign == null -> text.substringAfter(' ', "")
@@ -223,6 +226,8 @@ class Game(
 
     private fun onEvent(s: Sim, e: Event) {
         val p = e.plane
+        // the other position's traffic talks to the other controller; only conflicts with yours reach you
+        if (p.ai && e !is Event.Collision && !(e is Event.SepLoss && !e.other.ai)) return
         val cs = Phrase.callsign(p)
         when (e) {
             is Event.Spawned -> {

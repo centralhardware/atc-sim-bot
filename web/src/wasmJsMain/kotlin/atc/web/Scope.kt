@@ -217,7 +217,7 @@ fun Scope(store: Store, mono: FontFamily, modifier: Modifier) {
                                 hit != null -> store.selected = hit.cs
                                 !moved -> {
                                     tool = null
-                                    val near = planes.minByOrNull { (toScreen(it.x, it.y) - pos).getDistance() }
+                                    val near = planes.filter { !it.ai }.minByOrNull { (toScreen(it.x, it.y) - pos).getDistance() }
                                     if (near != null && (toScreen(near.x, near.y) - pos).getDistance() < 14f) store.selected = near.cs
                                 }
                             }
@@ -236,7 +236,7 @@ fun Scope(store: Store, mono: FontFamily, modifier: Modifier) {
             }
             val conflicted = store.state.conflicts.flatten().toSet()
             for (p in planes) drawTarget(p, measurer, mono, ::toScreen, vectorMin, store.trails[p.cs],
-                blockPos[p.cs] ?: 1, colour(p, store.selected, conflicted, blink), hits)
+                blockPos[p.cs] ?: 1, colour(p, store.selected, conflicted, blink), if (p.ai) mutableListOf() else hits)
             tool?.let { (a, b) ->
                 val sa = toScreen(a.x.toDouble(), a.y.toDouble()); val sb = toScreen(b.x.toDouble(), b.y.toDouble())
                 drawLine(TOOL, sa, sb, 1.2f)
@@ -309,6 +309,7 @@ fun Scope(store: Store, mono: FontFamily, modifier: Modifier) {
 
 private fun colour(p: PlaneDto, selected: String?, conflicted: Set<String>, blink: Boolean): Color = when {
     p.cs in conflicted -> if (blink) STCA else STCA.copy(alpha = 0.35f)
+    p.ai -> UNCONCERNED.copy(alpha = 0.55f)
     p.emergency != null -> EMERGENCY
     p.cs == selected -> SELECTED
     p.phase == "HANDED_OFF" -> UNCONCERNED

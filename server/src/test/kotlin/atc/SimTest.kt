@@ -685,4 +685,42 @@ class SimTest {
         assertTrue(abs(angleDiff(p.hdg, 90.0)) < 5, "hdg ${p.hdg}")
         assertTrue(sim.apply(p, parseCommands("CVS")!!).first.contains("unable", ignoreCase = true))
     }
+
+    // ---- controller positions: the other side is flown by the AI controller ----
+
+    private fun posSim(pos: Position) = Sim(air, Random(5), position = pos, aiOthers = true)
+        .apply { nextSpawn = 1e9; windKt = 0.0; windDrifts = false; weatherEnabled = false; readbackErrorRate = 0.0; pilotCalls = true }
+
+    @Test fun approachPositionLeavesDeparturesToTheAi() {
+        val sim = posSim(Position.APPROACH)
+        val s = air.sids.first()
+        val d = sim.spawnDeparture("AXM1", "A320", s.runway, s.legs.last().fix.pos.bearing())!!
+        assertTrue(d.ai)
+        val calls = mutableListOf<Event>()
+        repeat(2000) { if (!d.phase.terminal) calls += sim.tick(1.0).filter { it.plane === d && it !is Event.Changed } }
+        assertEquals(Phase.LEFT_SECTOR, d.phase, "AI climbs it via the SID and hands it off")
+        assertTrue(d.alt >= 10000)
+        assertEquals(0, sim.score, "the other position's traffic is never scored")
+        assertTrue(calls.none { it is Event.PilotCall }, calls.toString())
+    }
+
+    @Test fun departurePositionLeavesArrivalsToTheAi() {
+        val sim = posSim(Position.DEPARTURE)
+        val landed = air.stars.map { st ->
+            Plane("AI" + st.name.take(3), "Malaysian", air.types.getValue("A320"), st.entry.pos, 12000.0,
+                (st.legs[1].fix.pos - st.entry.pos).bearing(), 250.0, st)
+        }
+        val dep = sim.spawnDeparture("AXM2", "A320", air.sids.first().runway, 0.0)!!
+        assertFalse(dep.ai)
+        // one arrival every three minutes, as a real flow
+        var t = 0
+        while (t < 7000 && sim.gameOver == null && (t < landed.size * 180 || landed.any { !it.phase.terminal && it.ground == null })) {
+            if (t % 180 == 0 && t / 180 < landed.size) landed[t / 180].let { sim.planes += it; sim.markAi(it); assertTrue(it.ai) }
+            sim.tick(1.0); t++
+        }
+        assertNull(sim.gameOver)
+        // every arrival sequenced and landed by the AI, none lost
+        for (p in landed) assertEquals(Phase.LANDED, p.phase, "${p.callsign} ${p.fsm.star.name}")
+        assertEquals(0, sim.landed, "AI landings are not the player's")
+    }
 }

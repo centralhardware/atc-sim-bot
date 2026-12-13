@@ -124,7 +124,7 @@ private fun SidePanel(store: Store, modifier: Modifier) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text("CHOOSE A SCENARIO", color = DIM, fontSize = 11.sp)
                 Spacer(Modifier.weight(1f))
-                SmallButton(if (store.departures) "DEPARTURES ON" else "DEPARTURES OFF", if (store.departures) SEL else DIM) { store.toggleDepartures() }
+                SmallButton(if (store.departures) "POSITION: DEPARTURE" else "POSITION: APPROACH", SEL) { store.toggleDepartures() }
             }
             for (sc in store.static?.scenarios.orEmpty()) Column(
                 Modifier.fillMaxWidth().border(1.dp, MID).clickable { store.start(sc.id) }.padding(6.dp),
@@ -153,7 +153,7 @@ private fun SidePanel(store: Store, modifier: Modifier) {
         // flight strips
         Text("STRIPS", color = DIM, fontSize = 11.sp)
         LazyColumn(Modifier.heightIn(max = 220.dp).fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-            items(s.planes.sortedBy { hypot(it.x, it.y) }, key = { it.cs }) { p -> Strip(p, p.cs == store.selected) { store.selected = if (store.selected == p.cs) null else p.cs } }
+            items(s.planes.filter { !it.ai }.sortedBy { hypot(it.x, it.y) }, key = { it.cs }) { p -> Strip(p, p.cs == store.selected) { store.selected = if (store.selected == p.cs) null else p.cs } }
             items(s.ground, key = { "g-" + it.cs }) { g ->
                 Text("%-8s %-5s %s".fmt(g.cs, g.type, when (g.stage) { "PARKED" -> "PARKED ${g.stand}"; "TAXI_IN" -> "TAXI → ${g.stand}"; else -> "ROLLOUT → ${g.stand}" }),
                     color = DIM, fontSize = 11.sp)

@@ -92,6 +92,8 @@ class Plane(
     var sid: Star? = null
     var sidLeg = 0
     var sidDone = false
+    /** Worked by the other (AI) controller position: shown dimmed, no radio to the player, never scored. */
+    var ai = false
     /** Runway from an "expect approach" instruction; until then the STAR's runway. */
     var expectRwy: String? = null
     val expectedRunway get() = expectRwy ?: fsm.star.runway
@@ -125,11 +127,15 @@ sealed interface Event {
     data class Wake(override val plane: Plane, val leader: Plane, val gapNm: Double, val requiredNm: Double) : Event
 }
 
+enum class Position { APPROACH, DEPARTURE }
+
 class Sim(val air: Airspace, val rnd: Random = Random.Default, val scenario: Scenario = Scenario.CLASSIC, val departures: Boolean = false,
           /** Varies a recorded timetable per session; 0 = the exact recording. */
           val seed: Long = 0,
           /** Real traffic for a live scenario (source "live"); null or down = the generated flow. */
-          val live: LiveSource? = null) {
+          val live: LiveSource? = null,
+          /** The player's position; with [aiOthers] the other side's traffic is flown by the AI controller. */
+          val position: Position = Position.APPROACH, val aiOthers: Boolean = false) {
     val isLive get() = scenario.source == "live"
     /** Feed state for the UI: "ok" or why the generated flow is running instead. */
     var liveStatus: String? = null
@@ -219,7 +225,7 @@ class Sim(val air: Airspace, val rnd: Random = Random.Default, val scenario: Sce
         p.fsm.process(DepartEvent)
         p.lastAtcAt = simTime; p.lastRequestAt = simTime
         p.viaStar = scenario.autoDescendViaStar
-        planes += p; spawned++
+        planes += p; markAi(p); spawned++
         return p
     }
 
@@ -238,7 +244,7 @@ class Sim(val air: Airspace, val rnd: Random = Random.Default, val scenario: Sce
         val p = Plane(e.callsign, telephony, type, star.entry.pos, (rnd.nextInt(12, 18) * 1000).toDouble(),
             (next.pos - star.entry.pos).bearing(), 280.0, star, e.origin)
         p.lastAtcAt = simTime; p.lastRequestAt = simTime
-        planes += p; spawned++
+        planes += p; markAi(p); spawned++
         return p
     }
     /**
@@ -298,7 +304,7 @@ class Sim(val air: Airspace, val rnd: Random = Random.Default, val scenario: Sce
             type, pos, alt, a.track, ias, star)
         p.cmdIas = ias; p.cmdAlt = alt
         p.lastAtcAt = simTime; p.lastRequestAt = simTime
-        planes += p; spawned++
+        planes += p; markAi(p); spawned++
         return p
     }
 
@@ -386,7 +392,7 @@ class Sim(val air: Airspace, val rnd: Random = Random.Default, val scenario: Sce
             p.emergency = if (rnd.nextBoolean()) Emergency.FUEL else Emergency.MEDICAL
             emergencyAt[cs] = simTime + rnd.nextInt(60, 181)
         }
-        planes += p
+        planes += p; markAi(p)
         spawned++
         p.viaStar = scenario.autoDescendViaStar
         return p
@@ -506,6 +512,7 @@ class Sim(val air: Airspace, val rnd: Random = Random.Default, val scenario: Sce
         scenario.totalArrivals?.let { if (spawned >= it && active().isEmpty() && finished == null) finished = "All arrivals handled" }
         scenario.failScore?.let { if (score < it && gameOver == null) gameOver = "Score below $it" }
         for (p in active()) if (!p.viaStarInit) { p.viaStarInit = true; if (scenario.autoDescendViaStar && !p.departure) p.viaStar = true }
+        for (p in active()) if (p.ai) aiControl(p)
         for (p in active()) fly(p, dt)
         for (p in planes) p.ground?.let { if (it.stage != GroundStage.GONE) groundTick(p, it, dt) }
         val collided = detectCollisions(ev)
@@ -534,9 +541,9 @@ class Sim(val air: Airspace, val rnd: Random = Random.Default, val scenario: Sce
                 if (!p.altAssigned) p.cmdAlt = min(p.alt, interceptAlt(r))
             }
             // clearance limit reached without an approach clearance: hold as published, and say so
-            if (before == Phase.ON_STAR && p.phase == Phase.HOLDING && pilotCalls)
+            if (before == Phase.ON_STAR && p.phase == Phase.HOLDING && pilotCalls && !p.ai)
                 ev += Event.PilotCall(p, "${Phrase.callsign(p)}, holding at ${p.fsm.holdFix!!.name}, ${Phrase.level(p.alt)}")
-            if (!p.phase.terminal) pilotCall(p)?.let { ev += Event.PilotCall(p, it); p.pendingReportAt = simTime }
+            if (!p.phase.terminal && !p.ai) pilotCall(p)?.let { ev += Event.PilotCall(p, it); p.pendingReportAt = simTime }
             p.pendingReportAt?.let { at ->
                 if (simTime - at > 60 && !p.phase.terminal) {
                     p.pendingReportAt = null
@@ -708,12 +715,53 @@ class Sim(val air: Airspace, val rnd: Random = Random.Default, val scenario: Sce
     private fun interceptAlt(r: Runway): Double =
         air.approach(r.id)?.let { a -> (a.transitions.values.flatten() + a.final).mapNotNull { it.altFt }.minOrNull() }?.toDouble() ?: 3000.0
 
+    /** Which side the player works; the other side is flown by an AI controller when [aiOthers] is on. */
+    fun markAi(p: Plane) { p.ai = aiOthers && p.departure != (position == Position.DEPARTURE) }
+
+    /**
+     * The AI controller for the other position. Departures: climb via the SID to FL240, handed off at its end.
+     * Arrivals: descend via the STAR, cleared for the ILS once the approach ahead is clear (one aircraft on the
+     * transition per runway, the previous one inside 10 NM on the localiser), handed to tower when established;
+     * after a missed approach, direct to the STAR's end for another go.
+     */
+    private fun aiControl(p: Plane) {
+        if (p.departure) {
+            if (!p.altAssigned) { p.cmdAlt = 24000.0; p.altAssigned = true }
+            return
+        }
+        p.viaStar = true
+        val rwy = air.runway(p.fsm.star.runway) ?: return
+        val end = p.fsm.star.legs.last().fix
+        when {
+            p.phase == Phase.ESTABLISHED || p.phase == Phase.ON_GLIDESLOPE -> apply(p, listOf(Cmd.Handoff))
+            p.fsm.rwy != null -> {}
+            p.phase == Phase.HOLDING && p.fsm.holdFix !== end || p.phase == Phase.VECTORED -> apply(p, listOf(Cmd.Direct(end.name)))
+            (p.phase == Phase.ON_STAR && (end.pos - p.pos).len() < 25 || p.phase == Phase.HOLDING || p.phase == Phase.DIRECT && p.fsm.fix === end) &&
+                approachClear(rwy, p) -> apply(p, listOf(Cmd.Ils(rwy.id)))
+        }
+    }
+
+    private fun approachClear(r: Runway, me: Plane): Boolean = active().none { q ->
+        q !== me && q.fsm.rwy === r && (q.phase in setOf(Phase.APPROACH_TRANSITION, Phase.CLEARED, Phase.INTERCEPTING) ||
+            q.phase.onLocaliser && q.ilsGeometry(r).first > 10)
+    }
+
     fun entered(p: Plane, prev: Phase): Event? {
         val next = p.phase
         if (prev == next) return null
         if (prev == Phase.ON_STAR) {
             if (!p.altAssigned) p.cmdAlt = p.alt
             if (!p.speedAssigned) p.cmdIas = p.ias
+        }
+        // the other position's traffic: the same flying, none of the scoring
+        if (p.ai) {
+            when (next) {
+                Phase.GO_AROUND -> { p.cmdHdg = p.fsm.rwy?.course ?: p.hdg; p.turnDir = null; p.cmdAlt = MISSED_APPROACH_ALT; p.cmdIas = 200.0 }
+                Phase.LANDED -> p.fsm.rwy?.let { r -> runwayBusyUntil[r.id] = if (startGround(p, r)) Double.MAX_VALUE else simTime + RUNWAY_OCCUPANCY_S }
+                Phase.COLLIDED -> score -= 100
+                else -> {}
+            }
+            return Event.Changed(p, prev, next)
         }
         when (next) {
             Phase.GO_AROUND -> {
@@ -913,6 +961,7 @@ class Sim(val air: Airspace, val rnd: Random = Random.Default, val scenario: Sce
             val p = a[i]; val q = a[j]
             // independent parallel approaches are exempt
             if (p.phase.onLocaliser && q.phase.onLocaliser && p.fsm.rwy?.id != q.fsm.rwy?.id) continue
+            if (p.ai && q.ai) continue
             if ((p.pos - q.pos).len() < LATERAL_SEP_NM && abs(p.alt - q.alt) < VERTICAL_SEP_FT - 1) {
                 val key = listOf(p.callsign, q.callsign).sorted().let { it[0] to it[1] }
                 now += key
