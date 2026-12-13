@@ -42,7 +42,7 @@ data class ApproachDto(
 /** Sent every tick and after every change. */
 @Serializable @SerialName("state")
 data class StateMsg(
-    val running: Boolean, val speed: Int,
+    val running: Boolean, val speed: Int, val paused: Boolean = false,
     val time: Double = 0.0, val score: Int = 0, val landed: Int = 0, val info: String = "",
     val windFrom: Int = 0, val windKt: Int = 0, val qnh: Int = 1013,
     val gameOver: String? = null,
@@ -70,5 +70,9 @@ data class ErrorMsg(val text: String) : ServerMsg
 data class ControlMsg(val action: String, val value: Int? = null) : ClientMsg
 
 /** A controller transmission. Without callsign the text must begin with one ("MAS123 H270", "Malaysian one two tree, …"). */
+/** Freeze the sim (no movement, spawns, timers or weather); commands are still applied. */
+@Serializable @SerialName("pause") data object PauseMsg : ClientMsg
+@Serializable @SerialName("resume") data object ResumeMsg : ClientMsg
+
 @Serializable @SerialName("cmd")
 data class CommandMsg(val text: String, val callsign: String? = null) : ClientMsg

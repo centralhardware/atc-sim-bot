@@ -83,6 +83,8 @@ class Store(private val scope: CoroutineScope) {
 
     fun start() = send(ControlMsg("start"))
     fun stop() = send(ControlMsg("stop"))
+    fun togglePause() = send(if (state.paused) ResumeMsg else PauseMsg)
+    fun pause() { if (!state.paused) send(PauseMsg) }
     fun speed(v: Int) = send(ControlMsg("speed", v))
     /** A quick instruction from the data block (level / heading / speed field). */
     fun commandFor(cs: String, text: String) { error = null; send(CommandMsg(text, cs)) }

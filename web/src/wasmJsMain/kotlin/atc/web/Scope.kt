@@ -88,7 +88,8 @@ fun Scope(store: Store, mono: FontFamily, modifier: Modifier) {
     val hits = remember { mutableListOf<BlockHit>() }
     val planes by rememberUpdatedState(store.state.planes)
 
-    LaunchedEffect(Unit) { while (true) { delay(500); blink = !blink; clock = utcClock() } }
+    val paused by rememberUpdatedState(store.state.paused)
+    LaunchedEffect(Unit) { while (true) { delay(500); blink = !blink; if (!paused) clock = utcClock() } }
 
     fun toScreen(x: Double, y: Double) = Offset(size.width / 2 + ((x - pan.x) * scale).toFloat(), size.height / 2 - ((y - pan.y) * scale).toFloat())
     fun toWorld(o: Offset) = Offset(pan.x + (o.x - size.width / 2) / scale, pan.y - (o.y - size.height / 2) / scale)
@@ -259,6 +260,12 @@ fun Scope(store: Store, mono: FontFamily, modifier: Modifier) {
                 modifier = Modifier.padding(top = 4.dp).border(1.dp, if (showApproaches) SELECTED else MAP_LINE).clickable { showApproaches = !showApproaches }.padding(horizontal = 5.dp))
             Text("right-drag or shift-drag: range/bearing", color = MAP_LINE, fontSize = 10.sp)
         }
+
+        if (store.state.paused) Text(
+            "PAUSED", color = TOOL, fontSize = 28.sp,
+            modifier = Modifier.align(androidx.compose.ui.Alignment.TopCenter).padding(top = 18.dp)
+                .background(Color(0xCC111A23)).border(1.dp, TOOL).padding(horizontal = 18.dp, vertical = 6.dp),
+        )
 
         // ---- quick input from a data-block field ----
         quick?.let { (cs, field) ->

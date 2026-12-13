@@ -54,9 +54,9 @@ class Game(
     )
 
     fun stateMsg(): StateMsg {
-        val s = sim ?: return StateMsg(running = false, speed = speed)
+        val s = sim ?: return StateMsg(running = false, speed = speed, paused = paused)
         return StateMsg(
-            running = job?.isActive == true, speed = speed,
+            running = job?.isActive == true, speed = speed, paused = paused,
             time = s.simTime, score = s.score, landed = s.landed, info = info,
             windFrom = s.windFrom.roundToInt(), windKt = s.windKt.roundToInt(), qnh = s.qnh,
             gameOver = s.gameOver,
@@ -97,9 +97,13 @@ class Game(
                 "start" -> start()
                 "stop" -> stop()
                 "speed" -> setSpeed(msg.value ?: 1)
+                "pause" -> setPaused(true)
+                "resume" -> setPaused(false)
                 else -> error("unknown control ${msg.action}")
             }
             is CommandMsg -> command(msg.callsign, msg.text)
+            PauseMsg -> setPaused(true)
+            ResumeMsg -> setPaused(false)
         }
     }
 
@@ -128,6 +132,17 @@ class Game(
         j?.cancel()
     }
 
+    /** Paused: the loop keeps running but the sim does not tick; commands still apply (clearances, movement frozen). */
+    var paused = false
+        private set
+
+    suspend fun setPaused(p: Boolean) = lock.withLock {
+        if (paused == p) return@withLock
+        paused = p
+        if (sim != null && job != null) emit(null, "system", if (p) "Simulation paused." else "Simulation resumed.")
+        pushState()
+    }
+
     suspend fun setSpeed(v: Int) = lock.withLock {
         if (v !in setOf(1, 2, 4)) return@withLock error("speed must be 1, 2 or 4")
         speed = v
@@ -139,6 +154,7 @@ class Game(
             delay(tickMs)
             lock.withLock {
                 if (sim !== s || job == null) return
+                if (paused) return@withLock
                 for (e in s.tick(speed.toDouble())) onEvent(s, e)
                 pushState()
                 s.gameOver?.let { end(it) }

@@ -112,6 +112,16 @@ class WsProtocolTest {
 
             sendMsg(ControlMsg("speed", 4))
             await<StateMsg> { it.speed == 4 }
+            // pause: the clock freezes, commands still get read back; resume: time moves again
+            sendMsg(PauseMsg)
+            val frozen = await<StateMsg> { it.paused }
+            kotlinx.coroutines.delay(300)
+            sendMsg(CommandMsg("A60", callsign = plane.cs))
+            assertTrue(await<RadioMsg> { it.cs == plane.cs && it.from == "pilot" && it.text.contains("six thousand") }.text.isNotEmpty())
+            assertEquals(frozen.time, await<StateMsg>().time)
+            sendMsg(ResumeMsg)
+            assertTrue(await<StateMsg> { !it.paused && it.time > frozen.time }.running)
+
             sendMsg(ControlMsg("stop"))
             await<StateMsg> { !it.running }
         }

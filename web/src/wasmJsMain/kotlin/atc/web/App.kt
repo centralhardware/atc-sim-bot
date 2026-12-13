@@ -60,6 +60,8 @@ fun App() {
     val scope = rememberCoroutineScope()
     val store = remember { Store(scope) }
     LaunchedEffect(Unit) { store.connect() }
+    // Space (outside a text field) or Esc toggles pause; hiding the tab pauses
+    LaunchedEffect(Unit) { onHotkey { key -> if (key == "hidden") store.pause() else if (store.state.running) store.togglePause() } }
     val mono = FontFamily(Font(Res.font.plex_mono_regular, FontWeight.Normal), Font(Res.font.plex_mono_medium, FontWeight.Medium))
     MaterialTheme(colorScheme = darkColorScheme(primary = MID, surface = PANEL, background = BG)) {
         ProvideTextStyle(TextStyle(fontFamily = mono, color = GREEN, fontSize = 13.sp)) {
@@ -103,6 +105,7 @@ private fun SidePanel(store: Store, modifier: Modifier) {
         // controls
         Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             if (s.running) SmallButton("STOP", ALERT) { store.stop() } else SmallButton("START", MID) { store.start() }
+            if (s.running) SmallButton(if (s.paused) "RESUME" else "PAUSE", if (s.paused) ALERT else MID) { store.togglePause() }
             for (v in listOf(1, 2, 4)) SmallButton("${v}x", if (s.speed == v) SEL else DIM) { store.speed(v) }
 
         }
@@ -144,6 +147,15 @@ private fun SidePanel(store: Store, modifier: Modifier) {
         )
     }
 }
+
+private fun onHotkey(cb: (String) -> Unit): Unit = js("""{
+    document.addEventListener('keydown', function (e) {
+        var t = document.activeElement;
+        var typing = t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.isContentEditable);
+        if (e.key === 'Escape' || (e.key === ' ' && !typing)) { e.preventDefault(); cb(e.key); }
+    });
+    document.addEventListener('visibilitychange', function () { if (document.hidden) cb('hidden'); });
+}""")
 
 private fun removeBoot(): Unit = js("{ var b = document.getElementById('boot'); if (b) b.remove(); }")
 
