@@ -46,7 +46,7 @@ class NluTest {
 
     @Test fun parseLineFallsBackToModel() {
         assertEquals(listOf(Cmd.Heading(270, 'L'), Cmd.Altitude(5000)), parseLine("left 270 down 5k", air))
-        assertEquals(null, parseLine("roger", air))
+        assertEquals(listOf(Cmd.Ack(AckKind.ROGER)), parseLine("roger", air)) // roger is a command now
     }
 
     @Test fun nonsenseIsSayAgain() {
