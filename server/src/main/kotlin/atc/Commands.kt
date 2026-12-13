@@ -27,7 +27,11 @@ sealed interface Cmd {
     data class Orbit(val dir: Char, val count: Int? = 1) : Cmd
     /** Reply to a weather deviation request; [deg]/[dir] limit or set it ("up to 20 degrees left"). */
     data class Deviation(val approved: Boolean, val deg: Int? = null, val dir: Char? = null) : Cmd
+    /** Roger / affirm / negative / correct: no clearance, no readback (negative + an instruction corrects a readback). */
+    data class Ack(val kind: AckKind) : Cmd
 }
+
+enum class AckKind { ROGER, AFFIRM, NEGATIVE, CORRECT }
 
 enum class ReportKind { LEVEL, HEADING, SPEED, POSITION, INTENTIONS, ESTABLISHED, STAR }
 
@@ -39,7 +43,7 @@ private val SPD = Regex("S(\\d{3})")
 private val ILS = Regex("ILS(\\w+)")
 private val ORB = Regex("([LR])(\\d|\\*)?")
 private val FIX_TOKEN = Regex("[A-Z]{2,5}\\d{0,3}")
-private val KEYWORD_TOKENS = setOf("DCT", "ILS", "EXP", "GA", "HO", "RS", "FL", "HOLD", "VIA", "DEV", "EXD", "EXC")
+private val KEYWORD_TOKENS = setOf("DCT", "ILS", "EXP", "GA", "HO", "RS", "FL", "HOLD", "VIA", "DEV", "EXD", "EXC", "R", "ROG", "AFF", "NEG")
 
 /** Parses "H270 A50 S210", "DCT VKL", "ILS 32L", "GA", "HO". Returns null if any token is invalid. */
 fun parseCommands(line: String): List<Cmd>? {
@@ -77,6 +81,10 @@ fun parseCommands(line: String): List<Cmd>? {
             }
             tok == "HOLD" && i + 1 < t.size -> { out += Cmd.Hold(t[i + 1]); i += 2 }
             tok == "GA" -> { out += Cmd.GoAround; i++ }
+            tok == "R" || tok == "ROG" || tok == "ROGER" -> { out += Cmd.Ack(AckKind.ROGER); i++ }
+            tok == "AFF" || tok == "AFFIRM" -> { out += Cmd.Ack(AckKind.AFFIRM); i++ }
+            tok == "NEG" || tok == "NEGATIVE" -> { out += Cmd.Ack(AckKind.NEGATIVE); i++ }
+            tok == "CORRECT" -> { out += Cmd.Ack(AckKind.CORRECT); i++ }
             tok == "HO" -> { out += Cmd.Handoff; i++ }
             tok == "RS" -> { out += Cmd.ResumeStar; i++ }
             tok == "DEV" && i + 1 < t.size && t[i + 1] in setOf("OK", "NO") -> {
@@ -114,7 +122,18 @@ fun Sim.apply(p: Plane, cmds: List<Cmd>): Pair<String, Event?> {
     val parts = mutableListOf<String>()
     var refusal: String? = null
     p.lastAtcAt = simTime
+    p.pendingReportAt = null   // any transmission to the plane acknowledges its last report
+    val negative = cmds.any { it == Cmd.Ack(AckKind.NEGATIVE) }
+    if (cmds.all { it is Cmd.Ack }) {
+        val wrong = p.misheard
+        if (cmds.any { it == Cmd.Ack(AckKind.CORRECT) || it == Cmd.Ack(AckKind.ROGER) || it == Cmd.Ack(AckKind.AFFIRM) }) p.misheard = null
+        // "negative" alone after a wrong readback: the pilot asks for the correct value
+        if (negative && wrong != null) return "Say again ${if (wrong is Cmd.Heading) "heading" else "level"}, ${Phrase.callsign(p)}" to null
+        return "" to null   // pilots don't read back a roger
+    }
+    if (negative) p.misheard = null
     for (c in cmds) {
+        if (c is Cmd.Ack) continue
         if (c is Cmd.Report) { parts += report(p, c.kind); continue }
         if (c is Cmd.Deviation && !c.approved) {
             p.devRequest = null
@@ -176,12 +195,14 @@ fun Sim.apply(p: Plane, cmds: List<Cmd>): Pair<String, Event?> {
                 else { p.devHdg = norm360(p.hdg + if (dir == 'L') -deg.toDouble() else deg.toDouble()); p.devDeg = deg; p.devDir = dir; DeviationEvent }
             }
             is Cmd.Orbit -> { p.orbitDir = c.dir; p.orbitCount = c.count; p.orbitTurned = 0.0; OrbitEvent }
-            is Cmd.Report, is Cmd.Expect -> null
+            is Cmd.Report, is Cmd.Expect, is Cmd.Ack -> null
         } ?: break
         val phaseBefore = p.phase
         if (p.fsm.process(ev) != ProcessingResult.PROCESSED) { refusal = refusal(p.phase, c); break }
         // occasionally the pilot mishears a heading or level, reads it back wrong and flies it
-        val misheard = (c is Cmd.Heading || c is Cmd.Altitude) && rnd.nextDouble() < readbackErrorRate
+        // ... but not a correction ("negative, descend 3000")
+        val misheard = !negative && (c is Cmd.Heading || c is Cmd.Altitude) && rnd.nextDouble() < readbackErrorRate
+        if (misheard) p.misheard = c else if (c is Cmd.Heading || c is Cmd.Altitude) p.misheard = null
         parts += when (c) {
             is Cmd.Heading -> {
                 p.route.clear()
@@ -224,7 +245,7 @@ fun Sim.apply(p: Plane, cmds: List<Cmd>): Pair<String, Event?> {
                 p.devStart = simTime; p.devRequest = null; p.route.clear()
                 "deviating ${Phrase.digits(p.devDeg.toString())} degrees ${if (p.devDir == 'L') "left" else "right"}, will report clear of weather"
             }
-            is Cmd.Report, is Cmd.Expect -> ""
+            is Cmd.Report, is Cmd.Expect, is Cmd.Ack -> ""
             Cmd.ResumeStar -> "resuming ${p.fsm.star.name.let { n -> n.substringBefore(' ') + " " + Phrase.digits(n.substringAfter(' ')) + " " + n.last().let(::phonetic) }} arrival, next ${p.fsm.legFix.name}"
         }
     }

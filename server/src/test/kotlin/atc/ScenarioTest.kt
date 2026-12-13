@@ -96,4 +96,38 @@ class ScenarioTest {
         assertEquals("tree seven zero", Phrase.flightNumber("370"))
         assertEquals("six eight kilo", Phrase.flightNumber("68K"))
     }
+
+    @Test fun acknowledgements() {
+        assertEquals(listOf(Cmd.Ack(AckKind.ROGER)), parseCommands("R"))
+        assertEquals(listOf(Cmd.Ack(AckKind.NEGATIVE), Cmd.Altitude(3000)), parseCommands("NEG A30"))
+        assertEquals(listOf(Cmd.Ack(AckKind.ROGER)), parseLine("roger", air))
+        assertEquals(listOf(Cmd.Ack(AckKind.AFFIRM)), parseLine("affirmative", air))
+        assertEquals(listOf(Cmd.Ack(AckKind.CORRECT)), parseLine("correct", air))
+        assertEquals(listOf(Cmd.Ack(AckKind.NEGATIVE), Cmd.Altitude(3000)), parseLine("negative, descend 3000", air))
+        assertEquals(listOf(Cmd.Deviation(false)), parseLine("negative deviation", air))
+
+        val sc = Scenario("a", "a", "", spawnIntervalStartS = 9999.0, weatherCells = 0, unackedReportPenalty = 2)
+        val sim = Sim(air, Random(3), sc).apply { pilotCalls = false }
+        sim.tick(1.0)
+        val p = sim.planes.first()
+        // roger: no readback, no state change, clears the pending call
+        p.pendingReportAt = sim.simTime
+        val alt = p.cmdAlt
+        assertEquals("", sim.apply(p, listOf(Cmd.Ack(AckKind.ROGER))).first)
+        assertEquals(alt, p.cmdAlt); assertEquals(null, p.pendingReportAt)
+        // an unanswered call costs the scenario's penalty once
+        val before = sim.score
+        p.pendingReportAt = sim.simTime
+        repeat(70) { sim.tick(1.0) }
+        assertEquals(before - 2, sim.score)
+        // a wrong readback corrected with "negative, ..." is flown correctly
+        sim.apply(p, listOf(Cmd.Heading(270, null)))
+        sim.readbackErrorRate = 1.0
+        sim.apply(p, listOf(Cmd.Altitude(8000)))
+        assertTrue(p.cmdAlt != 8000.0 && p.misheard != null)
+        assertTrue(sim.apply(p, listOf(Cmd.Ack(AckKind.NEGATIVE))).first.startsWith("Say again level"))
+        val (r, _) = sim.apply(p, listOf(Cmd.Ack(AckKind.NEGATIVE), Cmd.Altitude(8000)))
+        assertEquals(8000.0, p.cmdAlt); assertEquals(null, p.misheard)
+        assertTrue(r.contains("eight thousand"), r)
+    }
 }

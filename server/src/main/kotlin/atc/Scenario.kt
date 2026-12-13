@@ -52,6 +52,8 @@ data class Scenario(
     /** Score below which the session fails (endless mode). */
     val failScore: Int? = null,
     val tips: Boolean = false,
+    /** Points lost when a pilot call goes unanswered for over a minute (0 = off). */
+    val unackedReportPenalty: Int = 1,
     /** Seconds between generated departures when departures are switched on. */
     val departureIntervalS: Double = 150.0,
     /** Real departures to replay when departures are on (replaces the generated ones). */

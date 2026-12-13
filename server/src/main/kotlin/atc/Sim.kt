@@ -75,6 +75,10 @@ class Plane(
     var orbitComplete = false
     /** A departure: scored on leaving the sector high, not on landing. */
     var departure = false
+    /** When the last pilot report went out unacknowledged. */
+    var pendingReportAt: Double? = null
+    /** The instruction the pilot misheard (and is flying wrongly) until corrected. */
+    var misheard: Cmd? = null
     var exitBearing = 0.0
     /** Runway from an "expect approach" instruction; until then the STAR's runway. */
     var expectRwy: String? = null
@@ -354,7 +358,13 @@ class Sim(val air: Airspace, val rnd: Random = Random.Default, val scenario: Sce
             // end of the STAR with an approach clearance: turn onto the localiser course
             if (p.phase == Phase.CLEARED && (before == Phase.ON_STAR || before == Phase.APPROACH_TRANSITION)) { p.cmdHdg = p.fsm.rwy!!.course; p.ownIntercept = true }
             entered(p, before)?.let { ev += it }
-            if (!p.phase.terminal) pilotCall(p)?.let { ev += Event.PilotCall(p, it) }
+            if (!p.phase.terminal) pilotCall(p)?.let { ev += Event.PilotCall(p, it); p.pendingReportAt = simTime }
+            p.pendingReportAt?.let { at ->
+                if (simTime - at > 60 && !p.phase.terminal) {
+                    p.pendingReportAt = null
+                    if (scenario.unackedReportPenalty > 0) { score -= scenario.unackedReportPenalty; note("${p.callsign} call not answered −${scenario.unackedReportPenalty}") }
+                }
+            }
         }
         checkSeparation(ev)
         return ev

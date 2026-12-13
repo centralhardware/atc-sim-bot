@@ -198,7 +198,7 @@ class Game(
         val cmds = parseLine(line, air)
         if (cmds == null) { emit(p.callsign, "pilot", "Say again, ${Phrase.callsign(p)}"); return@withLock }
         val (reply, _) = s.apply(p, cmds)
-        emit(p.callsign, "pilot", reply)
+        if (reply.isNotEmpty()) emit(p.callsign, "pilot", reply)
         pushState()
     }
 
