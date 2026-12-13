@@ -30,6 +30,10 @@ class GroundTest {
         val r = air.runways.first { it.id == "32R" }
         val p = Plane("AXM7", "Red Cap", air.types.getValue("A320"), r.thr, 0.0, r.course, 140.0, air.stars.first())
         sim.planes += p
+        // landed through the machine first: the ground region only rolls out after the flight region has landed
+        listOf(HeadingEvent, IlsEvent(r), Sensed(Facts(locCapture = true, inInterceptZone = true)), Sensed(Facts(gsCapture = true)), Sensed(Facts(atThreshold = true)))
+            .forEach { p.fsm.process(it) }
+        assertEquals(Phase.LANDED, p.phase)
         assertTrue(sim.startGround(p, r))
         val m = p.ground!!
         assertEquals("klia2", m.stand.terminal)
