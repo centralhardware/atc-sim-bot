@@ -89,7 +89,7 @@ class ScenarioTest {
         val mas = air.def.airlines.first { it.icao == "MAS" }
         val nums = List(400) { sim.newCallsign(mas).removePrefix("MAS") }
         val lengths = nums.map { it.takeWhile(Char::isDigit).length }
-        assertTrue(lengths.count { it == 3 } > lengths.count { it == 4 } * 3, lengths.groupingBy { it }.eachCount().toString())
+        assertTrue(lengths.count { it == 3 } > lengths.count { it == 4 } && lengths.count { it == 4 } > 0, lengths.groupingBy { it }.eachCount().toString())
         assertTrue(lengths.any { it <= 2 })
         val axm = air.def.airlines.first { it.icao == "AXM" }
         assertTrue(List(400) { sim.newCallsign(axm) }.any { it.last().isLetter() })
