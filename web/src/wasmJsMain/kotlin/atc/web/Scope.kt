@@ -137,10 +137,11 @@ fun Scope(store: Store, mono: FontFamily, modifier: Modifier) {
             val label = TextStyle(fontFamily = mono, fontSize = 10.sp, color = FIX)
             onDrawBehind {
                 drawPath(coast, COAST, style = Stroke(1.2f))
-                // range rings every 10 NM; the 60 NM ring is the approach sector boundary
                 val c = toScreen(0.0, 0.0)
-                for (r in 10..60 step 10) drawCircle(MAP_LINE, r * scale, c, style = Stroke(if (r == 60) 1.6f else 0.6f,
-                    pathEffect = if (r == 60) PathEffect.dashPathEffect(floatArrayOf(12f, 6f)) else null))
+                // range rings every 10 NM out to the sector boundary (dashed)
+                val sector = (static?.sectorNm ?: 60.0).toInt()
+                for (r in 10..sector step 10) drawCircle(MAP_LINE, r * scale, c, style = Stroke(if (r == sector) 1.6f else 0.6f,
+                    pathEffect = if (r == sector) PathEffect.dashPathEffect(floatArrayOf(12f, 6f)) else null))
                 drawPath(stars, STAR, style = Stroke(1f, pathEffect = PathEffect.dashPathEffect(floatArrayOf(3f, 5f))))
                 drawPath(app, APPROACH, style = Stroke(1f))
                 for ((o, t) in appLabels) drawText(measurer, t, o, label.copy(color = APPROACH, fontSize = 9.sp))

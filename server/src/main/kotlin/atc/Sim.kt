@@ -4,7 +4,7 @@ import kotlin.math.*
 import kotlin.random.Random
 
 const val GS_FT_PER_NM = 318.4 // 3° glideslope
-const val SECTOR_NM = 60.0
+const val SECTOR_NM = 100.0 // real STAR entry fixes lie up to ~93 NM out
 const val LATERAL_SEP_NM = 3.0
 const val VERTICAL_SEP_FT = 1000.0
 const val TRANSITION_ALT = 11000
