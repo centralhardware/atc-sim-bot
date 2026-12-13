@@ -277,8 +277,11 @@ class SimTest {
         var minAlt = p.alt
         repeat(2000) { if (p.phase == Phase.ON_STAR) { sim.tick(1.0); minAlt = minOf(minAlt, p.alt) } }
         assertEquals(Phase.VECTORED, p.phase, sim.renderScope(1)) // end of STAR, no clearance
-        assertTrue(minAlt < 5000, "min $minAlt") // descended via the STAR towards the last constraint (4000)
-        assertTrue(p.ias < 225, "ias ${p.ias}")
+        // descended via the STAR towards its last altitude constraint
+        val lastAlt = star.legs.mapNotNull { it.altFt }.last()
+        assertTrue(minAlt < lastAlt + 500, "min $minAlt")
+        // speed constraints are flown when the STAR has any (the real 3J STARs publish none)
+        star.legs.mapNotNull { it.speedKt }.lastOrNull()?.let { assertTrue(p.ias < it + 10, "ias ${p.ias}") }
     }
 
     @Test fun clearedViaStarLandsOnItsOwn() {
