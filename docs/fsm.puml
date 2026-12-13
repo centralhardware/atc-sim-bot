@@ -144,173 +144,106 @@ state plane_StateMachine {
     }
     --
     state flight {
-        state NAV {
-            state ON_STAR
-            state VECTORED
-            state DIRECT
-            state APPROACH_TRANSITION
-            state HOLDING {
-                state HOLD_ENTRY
-                state HOLD_OUTBOUND
-                state HOLD_INBOUND
+        state IN_FLIGHT {
+            state NAV {
+                state ON_STAR
+                state VECTORED
+                state DIRECT
+                state APPROACH_TRANSITION
+                state HOLDING {
+                    state HOLD_ENTRY
+                    state HOLD_OUTBOUND
+                    state HOLD_INBOUND
+                    
+                    [*] --> HOLD_ENTRY
+                    HOLD_ENTRY --> HOLD_OUTBOUND : Sensed
+                    HOLD_OUTBOUND --> HOLD_INBOUND : Sensed
+                    HOLD_INBOUND --> HOLD_OUTBOUND : Sensed
+                }
+                state DEVIATING
+                state CLEARED
                 
-                [*] --> HOLD_ENTRY
-                HOLD_ENTRY --> HOLD_OUTBOUND : Sensed
-                HOLD_OUTBOUND --> HOLD_INBOUND : Sensed
-                HOLD_INBOUND --> HOLD_OUTBOUND : Sensed
+                [*] --> ON_STAR
+                ON_STAR --> ON_STAR : DirectEvent
+                ON_STAR --> DIRECT : DirectEvent
+                ON_STAR --> ON_STAR : IlsEvent
+                ON_STAR --> APPROACH_TRANSITION : IlsEvent
+                ON_STAR --> HOLDING : HoldEvent
+                ON_STAR --> ON_STAR : Sensed
+                ON_STAR --> DEVIATING : DeviationEvent
+                VECTORED --> HOLDING : HoldEvent
+                VECTORED --> ON_STAR : ResumeStarEvent
+                VECTORED --> DEVIATING : DeviationEvent
+                VECTORED --> VECTORED : HeadingEvent
+                DIRECT --> HOLDING : HoldEvent
+                DIRECT --> ON_STAR : ResumeStarEvent
+                DIRECT --> DEVIATING : DeviationEvent
+                DIRECT --> VECTORED : Sensed
+                APPROACH_TRANSITION --> HOLDING : HoldEvent
+                APPROACH_TRANSITION --> APPROACH_TRANSITION : Sensed
+                APPROACH_TRANSITION --> CLEARED : Sensed
+                HOLDING --> HOLDING : HoldEvent
+                HOLDING --> ON_STAR : ResumeStarEvent
+                DEVIATING --> ON_STAR : ResumeStarEvent
+                DEVIATING --> VECTORED : Sensed
+                CLEARED --> HOLDING : HoldEvent
+                CLEARED --> ON_STAR : ResumeStarEvent
+                CLEARED --> CLEARED : HeadingEvent
             }
-            state DEVIATING
-            state CLEARED
+            state DEPARTING
+            state ORBITING
+            state INTERCEPTING
+            state ESTABLISHED
+            state ON_GLIDESLOPE
+            state HANDED_OFF
+            state GO_AROUND
+            state TCAS_RA
             
-            [*] --> ON_STAR
-            ON_STAR --> VECTORED : HeadingEvent
-            ON_STAR --> ON_STAR : AltitudeEvent
-            ON_STAR --> ON_STAR : SpeedEvent
-            ON_STAR --> ON_STAR : DirectEvent
-            ON_STAR --> DIRECT : DirectEvent
-            ON_STAR --> ON_STAR : IlsEvent
-            ON_STAR --> APPROACH_TRANSITION : IlsEvent
-            ON_STAR --> HOLDING : HoldEvent
-            ON_STAR --> ON_STAR : Sensed
-            ON_STAR --> DEVIATING : DeviationEvent
-            VECTORED --> HOLDING : HoldEvent
-            VECTORED --> DEVIATING : DeviationEvent
-            VECTORED --> VECTORED : HeadingEvent
-            VECTORED --> VECTORED : AltitudeEvent
-            VECTORED --> VECTORED : SpeedEvent
-            VECTORED --> DIRECT : DirectEvent
-            VECTORED --> ON_STAR : ResumeStarEvent
-            DIRECT --> HOLDING : HoldEvent
-            DIRECT --> DEVIATING : DeviationEvent
-            DIRECT --> VECTORED : HeadingEvent
-            DIRECT --> DIRECT : AltitudeEvent
-            DIRECT --> DIRECT : SpeedEvent
-            DIRECT --> DIRECT : DirectEvent
-            DIRECT --> ON_STAR : ResumeStarEvent
-            DIRECT --> VECTORED : Sensed
-            APPROACH_TRANSITION --> VECTORED : HeadingEvent
-            APPROACH_TRANSITION --> APPROACH_TRANSITION : AltitudeEvent
-            APPROACH_TRANSITION --> APPROACH_TRANSITION : SpeedEvent
-            APPROACH_TRANSITION --> DIRECT : DirectEvent
-            APPROACH_TRANSITION --> HOLDING : HoldEvent
-            APPROACH_TRANSITION --> APPROACH_TRANSITION : Sensed
-            APPROACH_TRANSITION --> CLEARED : Sensed
-            HOLDING --> VECTORED : HeadingEvent
-            HOLDING --> HOLDING : AltitudeEvent
-            HOLDING --> HOLDING : SpeedEvent
-            HOLDING --> DIRECT : DirectEvent
-            HOLDING --> ON_STAR : ResumeStarEvent
-            HOLDING --> HOLDING : HoldEvent
-            DEVIATING --> VECTORED : HeadingEvent
-            DEVIATING --> DEVIATING : AltitudeEvent
-            DEVIATING --> DEVIATING : SpeedEvent
-            DEVIATING --> DIRECT : DirectEvent
-            DEVIATING --> ON_STAR : ResumeStarEvent
-            DEVIATING --> VECTORED : Sensed
-            CLEARED --> HOLDING : HoldEvent
-            CLEARED --> CLEARED : HeadingEvent
-            CLEARED --> CLEARED : AltitudeEvent
-            CLEARED --> CLEARED : SpeedEvent
-            CLEARED --> DIRECT : DirectEvent
-            CLEARED --> ON_STAR : ResumeStarEvent
+            [*] --> NAV
+            NAV --> NAV : AltitudeEvent
+            NAV --> NAV : SpeedEvent
+            NAV --> ORBITING : OrbitEvent
+            DEPARTING --> DEPARTING : AltitudeEvent
+            DEPARTING --> DEPARTING : SpeedEvent
+            ORBITING --> ORBITING : AltitudeEvent
+            ORBITING --> ORBITING : SpeedEvent
+            ORBITING --> ORBITING : OrbitEvent
+            INTERCEPTING --> INTERCEPTING : AltitudeEvent
+            INTERCEPTING --> INTERCEPTING : SpeedEvent
+            INTERCEPTING --> ESTABLISHED : Sensed
+            ESTABLISHED --> ESTABLISHED : AltitudeEvent
+            ESTABLISHED --> ESTABLISHED : SpeedEvent
+            ESTABLISHED --> GO_AROUND : GoAroundEvent
+            ESTABLISHED --> HANDED_OFF : HandoffEvent
+            ESTABLISHED --> GO_AROUND : Sensed
+            ESTABLISHED --> ON_GLIDESLOPE : Sensed
+            ON_GLIDESLOPE --> ON_GLIDESLOPE : SpeedEvent
+            ON_GLIDESLOPE --> GO_AROUND : GoAroundEvent
+            ON_GLIDESLOPE --> HANDED_OFF : HandoffEvent
+            ON_GLIDESLOPE --> GO_AROUND : Sensed
+            HANDED_OFF --> GO_AROUND : Sensed
+            HANDED_OFF --> HANDED_OFF : Sensed
+            GO_AROUND --> GO_AROUND : AltitudeEvent
+            GO_AROUND --> GO_AROUND : SpeedEvent
         }
-        state DEPARTING
-        state ORBITING
-        state INTERCEPTING
-        state ESTABLISHED
-        state ON_GLIDESLOPE
-        state HANDED_OFF
-        state GO_AROUND
-        state TCAS_RA
         state LANDED
         state LEFT_SECTOR
         state COLLIDED
         
-        [*] --> NAV
-        DEPARTING --> COLLIDED : Sensed
-        DEPARTING --> LEFT_SECTOR : Sensed
-        DEPARTING --> TCAS_RA : Sensed
-        DEPARTING --> DEPARTING : AltitudeEvent
-        DEPARTING --> DEPARTING : SpeedEvent
-        ORBITING --> COLLIDED : Sensed
-        ORBITING --> LEFT_SECTOR : Sensed
-        ORBITING --> TCAS_RA : Sensed
-        ORBITING --> ORBITING : AltitudeEvent
-        ORBITING --> ORBITING : SpeedEvent
-        ORBITING --> ORBITING : OrbitEvent
-        INTERCEPTING --> COLLIDED : Sensed
-        INTERCEPTING --> LEFT_SECTOR : Sensed
-        INTERCEPTING --> TCAS_RA : Sensed
-        INTERCEPTING --> INTERCEPTING : AltitudeEvent
-        INTERCEPTING --> INTERCEPTING : SpeedEvent
-        INTERCEPTING --> ESTABLISHED : Sensed
-        ESTABLISHED --> COLLIDED : Sensed
-        ESTABLISHED --> LEFT_SECTOR : Sensed
-        ESTABLISHED --> TCAS_RA : Sensed
-        ESTABLISHED --> ESTABLISHED : AltitudeEvent
-        ESTABLISHED --> ESTABLISHED : SpeedEvent
-        ESTABLISHED --> GO_AROUND : GoAroundEvent
-        ESTABLISHED --> HANDED_OFF : HandoffEvent
-        ESTABLISHED --> GO_AROUND : Sensed
-        ESTABLISHED --> ON_GLIDESLOPE : Sensed
-        ON_GLIDESLOPE --> COLLIDED : Sensed
-        ON_GLIDESLOPE --> LEFT_SECTOR : Sensed
-        ON_GLIDESLOPE --> TCAS_RA : Sensed
-        ON_GLIDESLOPE --> ON_GLIDESLOPE : SpeedEvent
-        ON_GLIDESLOPE --> GO_AROUND : GoAroundEvent
-        ON_GLIDESLOPE --> HANDED_OFF : HandoffEvent
-        ON_GLIDESLOPE --> GO_AROUND : Sensed
-        ON_GLIDESLOPE --> LANDED : Sensed
-        HANDED_OFF --> COLLIDED : Sensed
-        HANDED_OFF --> LEFT_SECTOR : Sensed
-        HANDED_OFF --> TCAS_RA : Sensed
-        HANDED_OFF --> GO_AROUND : Sensed
-        HANDED_OFF --> LANDED : Sensed
-        HANDED_OFF --> HANDED_OFF : Sensed
-        GO_AROUND --> COLLIDED : Sensed
-        GO_AROUND --> LEFT_SECTOR : Sensed
-        GO_AROUND --> TCAS_RA : Sensed
-        GO_AROUND --> GO_AROUND : AltitudeEvent
-        GO_AROUND --> GO_AROUND : SpeedEvent
-        TCAS_RA --> COLLIDED : Sensed
-        TCAS_RA --> LEFT_SECTOR : Sensed
+        [*] --> IN_FLIGHT
+        IN_FLIGHT --> COLLIDED : Sensed
+        IN_FLIGHT --> LEFT_SECTOR : Sensed
         LANDED --> [*]
         LEFT_SECTOR --> [*]
         COLLIDED --> [*]
     }
     
 }
-ON_STAR --> COLLIDED : Sensed
-ON_STAR --> LEFT_SECTOR : Sensed
-ON_STAR --> TCAS_RA : Sensed
-ON_STAR --> ORBITING : OrbitEvent
 ON_STAR --> DEPARTING : DepartEvent
-VECTORED --> COLLIDED : Sensed
-VECTORED --> LEFT_SECTOR : Sensed
-VECTORED --> TCAS_RA : Sensed
-VECTORED --> ORBITING : OrbitEvent
-DIRECT --> COLLIDED : Sensed
-DIRECT --> LEFT_SECTOR : Sensed
-DIRECT --> TCAS_RA : Sensed
-DIRECT --> ORBITING : OrbitEvent
-APPROACH_TRANSITION --> COLLIDED : Sensed
-APPROACH_TRANSITION --> LEFT_SECTOR : Sensed
-APPROACH_TRANSITION --> TCAS_RA : Sensed
-APPROACH_TRANSITION --> ORBITING : OrbitEvent
-HOLDING --> COLLIDED : Sensed
-HOLDING --> LEFT_SECTOR : Sensed
-HOLDING --> TCAS_RA : Sensed
-HOLDING --> ORBITING : OrbitEvent
-DEVIATING --> COLLIDED : Sensed
-DEVIATING --> LEFT_SECTOR : Sensed
-DEVIATING --> TCAS_RA : Sensed
-DEVIATING --> ORBITING : OrbitEvent
-CLEARED --> COLLIDED : Sensed
-CLEARED --> LEFT_SECTOR : Sensed
-CLEARED --> TCAS_RA : Sensed
-CLEARED --> ORBITING : OrbitEvent
 CLEARED --> ESTABLISHED : Sensed
 CLEARED --> INTERCEPTING : Sensed
+NAV --> VECTORED : HeadingEvent
+NAV --> DIRECT : DirectEvent
 DEPARTING --> VECTORED : HeadingEvent
 DEPARTING --> DIRECT : DirectEvent
 ORBITING --> VECTORED : HeadingEvent
@@ -323,8 +256,11 @@ INTERCEPTING --> CLEARED : Sensed
 ESTABLISHED --> VECTORED : HeadingEvent
 ESTABLISHED --> DIRECT : DirectEvent
 ON_GLIDESLOPE --> VECTORED : HeadingEvent
+ON_GLIDESLOPE --> LANDED : Sensed
+HANDED_OFF --> LANDED : Sensed
 GO_AROUND --> VECTORED : HeadingEvent
 GO_AROUND --> DIRECT : DirectEvent
 GO_AROUND --> ON_STAR : ResumeStarEvent
 GO_AROUND --> HOLDING : HoldEvent
+IN_FLIGHT --> TCAS_RA : Sensed
 @enduml
