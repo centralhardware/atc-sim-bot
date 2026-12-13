@@ -44,14 +44,14 @@ maintain 250 knots	maintain,speed	SPD=250
 maintain five thousand	altitude,maintain	ALT=five thousand
 proceed direct pulip, resume own navigation	direct,resume_star	FIX=pulip
 expedite climb to 8000	altitude,expedite	ALT=8000
-hold over vekto	hold	FIX=vekto
+hold over papgo	hold	FIX=papgo
 cathay four five six reduce speed to one eight zero knots	speed	CALLSIGN=cathay four five six;SPD=one eight zero
 go around climb 3000	altitude,go_around	ALT=3000
 turn left hdg 200	heading	LEFT=left;HDG=200
-direct libki	direct	FIX=libki
+direct kk963	direct	FIX=kk963
 r090	heading	HDG=r090
-resume GUPTA one golf arrival	resume_star	FIX=gupta
-direct kilo kilo eight zero one	direct	FIX=kilo kilo eight zero one
+resume GUPTA three juliett arrival	resume_star	FIX=gupta
+direct kilo kilo nine fife seven	direct	FIX=kilo kilo nine fife seven
 Red Cap two tree seven six, decent 200	flight_level	CALLSIGN=red cap two tree seven six;FL=200
 Thai tree fife zero, report height	report_level	CALLSIGN=thai tree fife zero
 desend 120	flight_level	FL=120
@@ -67,3 +67,25 @@ report position	report_position
 say intentions	report_intentions	
 report established	report_established	
 confirm STAR	report_star	
+expect ILS approach runway 32L	expect_approach	RWY=32l
+expect runway three two right	expect_approach	RWY=three two right
+deviation approved	deviation_approved	
+deviation approved up to 20 degrees left	deviation_approved	DEG=20;LEFT=left
+dev ok 15 deg right	deviation_approved	DEG=15;RIGHT=right
+unable deviation due traffic	deviation_unable	
+proceed direct MOTKA then KK957	direct	FIX=motka;FIX=kk957
+direct karbo then papgo	direct	FIX=karbo;FIX=papgo
+expedite descent through FL100	expedite	
+expedite climb at 3000 feet per minute	expedite	RATE=3000
+exd	expedite	
+cleared ILS 32R via MOTKA	ils	RWY=32r;FIX=motka
+cleared ils approach runway 32L via begin	ils	RWY=32l;FIX=begin
+hold at KARBO	hold	FIX=karbo
+hold over eguri as published	hold	FIX=eguri
+direct mesup descend 5000	altitude,direct	FIX=mesup;ALT=5000
+resume SAROX tree juliett arrival	resume_star	FIX=sarox
+make one orbit left	orbit	ORBITS=one;LEFT=left
+make two orbits right for spacing	orbit	ORBITS=two;RIGHT=right
+orbit right continue orbiting until advised	orbit,orbit_until_advised	RIGHT=right
+orb l	orbit	LEFT=l
+orb r2	orbit	ORBITS=r2

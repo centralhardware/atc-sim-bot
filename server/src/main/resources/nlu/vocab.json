@@ -22,7 +22,13 @@
   "B-FIX",
   "I-FIX",
   "B-RWY",
-  "I-RWY"
+  "I-RWY",
+  "B-DEG",
+  "I-DEG",
+  "B-RATE",
+  "I-RATE",
+  "B-ORBITS",
+  "I-ORBITS"
  ],
  "intents": [
   "heading",
@@ -45,6 +51,11 @@
   "report_position",
   "report_intentions",
   "report_established",
-  "report_star"
+  "report_star",
+  "expect_approach",
+  "deviation_approved",
+  "deviation_unable",
+  "orbit",
+  "orbit_until_advised"
  ]
 }

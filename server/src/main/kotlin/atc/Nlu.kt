@@ -122,6 +122,7 @@ class Nlu(private val def: AirspaceDef) {
             var dir: Char? = null
             var devDeg: Int? = null
             var rate: Int? = null
+            var orbits: Int? = null
             val cmds = mutableListOf<Pair<Int, Cmd>>()
             for (s in sp) {
                 val cmd: Cmd? = when (s.label) {
@@ -156,6 +157,12 @@ class Nlu(private val def: AirspaceDef) {
                         if ("expect_approach" in on && "ils" !in on) Cmd.Expect(rw) else Cmd.Ils(rw)
                     } ?: return NluResult.SayAgain("runway")
                     "DEG" -> { devDeg = Normalize.degrees(s.words) ?: return NluResult.SayAgain("degrees"); null }
+                    "ORBITS" -> {
+                        val w = s.words.first()
+                        Regex("([lr])(\\d)").matchEntire(w)?.let { m -> dir = m.groupValues[1][0].uppercaseChar(); orbits = m.groupValues[2].toInt() }
+                            ?: run { orbits = Normalize.orbitCount(s.words) ?: return NluResult.SayAgain("orbits") }
+                        null
+                    }
                     "RATE" -> { rate = Normalize.rate(s.words) ?: return NluResult.SayAgain("rate"); null }
                     else -> null
                 }
@@ -166,6 +173,10 @@ class Nlu(private val def: AirspaceDef) {
             if ("expedite" in on) cmds += tagged.size + 3 to Cmd.Expedite(rate)
             if ("deviation_approved" in on) cmds += tagged.size + 4 to Cmd.Deviation(true, devDeg, dir)
             else if ("deviation_unable" in on) cmds += tagged.size + 4 to Cmd.Deviation(false)
+            if ("orbit" in on) {
+                val d = dir ?: return NluResult.SayAgain("orbit direction")
+                cmds += tagged.size + 5 to Cmd.Orbit(d, if ("orbit_until_advised" in on) null else orbits ?: 1)
+            }
             if ("go_around" in on) cmds += tagged.size to Cmd.GoAround
             if ("handoff" in on) cmds += tagged.size + 1 to Cmd.Handoff
             // every predicted intent that needs a value must have produced one
@@ -225,6 +236,9 @@ object Normalize {
         if (rest != null) total += if (!multiplied && rest <= 250) rest * 100 else rest
         return total.takeIf { it in 500..45000 }
     }
+
+    fun orbitCount(words: List<String>): Int? =
+        if (words.first() == "a") 1 else digits(words)?.toIntOrNull()?.takeIf { it in 1..5 }
 
     fun degrees(words: List<String>) = digits(words)?.toIntOrNull()?.takeIf { it in 1..90 }
 

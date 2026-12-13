@@ -18,8 +18,8 @@ INTENTS = ["heading", "altitude", "flight_level", "speed", "direct", "resume_sta
            "handoff", "hold", "maintain", "expedite", "say_again", "none",
            "report_level", "report_heading", "report_speed", "report_position", "report_intentions",
            "report_established", "report_star", "expect_approach",
-           "deviation_approved", "deviation_unable"]
-SLOTS = ["CALLSIGN", "LEFT", "RIGHT", "HDG", "ALT", "FL", "SPD", "FIX", "RWY"]
+           "deviation_approved", "deviation_unable", "orbit", "orbit_until_advised"]
+SLOTS = ["CALLSIGN", "LEFT", "RIGHT", "HDG", "ALT", "FL", "SPD", "FIX", "RWY", "DEG", "RATE", "ORBITS"]
 TAGS = ["O"] + [f"{p}-{s}" for s in SLOTS for p in "BI"]
 
 SPOKEN = {"0": ["zero"], "1": ["one", "wun"], "2": ["two", "too"], "3": ["three", "tree"], "4": ["four", "fower"],
@@ -207,7 +207,7 @@ def c_speed(s, sloppy):
 
 def fix_words(sloppy):
     f = R.choice(FIXES).lower()
-    if any(c.isdigit() for c in f) and P(0.6):  # KK801 -> "kilo kilo eight zero one" / "kk 801"
+    if any(c.isdigit() for c in f) and P(0.6):  # KK957 -> "kilo kilo nine fife seven" / "kk 801"
         if P(0.5): return [ALPHA[c] if c.isalpha() else R.choice(SPOKEN[c]) for c in f]
         i = next(i for i, c in enumerate(f) if c.isdigit()); return [f[:i], f[i:]]
     if not sloppy and P(0.08):
@@ -223,7 +223,7 @@ def c_direct(s, sloppy):
 
 
 def c_direct_chain(s, sloppy):
-    # "proceed direct PUGER then KK801": both fixes FIX slots, one direct intent
+    # "proceed direct PUGER then KK957": both fixes FIX slots, one direct intent
     s.intents.add("direct")
     s.o(R.choice(["dct", "direct", "proceed direct"]) if sloppy else R.choice(["proceed direct", "direct to", "proceed direct to"]))
     s.slot(fix_words(sloppy), "FIX")
@@ -232,18 +232,29 @@ def c_direct_chain(s, sloppy):
 
 
 def c_deviation(s, sloppy):
-    # reply to "request deviation … due weather"; no slot model for it yet: DEV OK / DEV NO intents
+    # reply to "request deviation … due weather": DEG slot (degrees) and LEFT/RIGHT give the limit
     if P(0.7):
         s.intents.add("deviation_approved")
-        s.o(R.choice(["deviation approved", "deviation ok", "dev ok", "deviation approved up to twenty degrees left",
-                      "deviation approved up to 20 degrees right", "deviation approved report clear of weather"]))
+        s.o(R.choice(["deviation approved", "deviation ok", "dev ok", "deviation approved", "approved deviation"]))
+        if P(0.6):
+            deg = R.randrange(5, 46, 5) if P(0.8) else R.randint(5, 45)
+            if P(0.7): s.o(R.choice(["up to", "up to", "max", "not more than", ""]) or "up to")
+            s.slot(spoken(str(deg)) if not sloppy and P(0.4) else [str(deg)], "DEG")
+            if P(0.85): s.o(R.choice(["degrees", "degrees", "deg", "degree"]))
+            d = R.choice(["LEFT", "RIGHT"])
+            s.slot([d.lower()], d)
+            if P(0.3): s.o("of track")
+        elif P(0.3):
+            d = R.choice(["LEFT", "RIGHT"]); s.slot([d.lower()], d)
+        if P(0.2): s.o("report clear of weather")
     else:
         s.intents.add("deviation_unable")
-        s.o(R.choice(["unable deviation", "deviation not approved", "negative deviation", "dev no", "unable due traffic"]))
+        s.o(R.choice(["unable deviation", "deviation not approved", "negative deviation", "dev no", "deviation unable",
+                      "deviation denied", "unable deviation due traffic"]))
 
 
 def c_ils_via(s, sloppy):
-    # "cleared ILS approach runway 32R via KK801": RWY slot, then the transition fix as a FIX slot
+    # "cleared ILS approach runway 32R via MOTKA": RWY slot, then the transition fix as a FIX slot
     s.intents.add("ils")
     s.o(R.choice(["ils", "cleared ils"]) if sloppy else R.choice(["cleared ils approach runway", "cleared for the ils approach runway"]))
     s.slot([R.choice(RUNWAYS).lower()], "RWY")
@@ -298,9 +309,47 @@ def c_handoff(s, sloppy):
 
 
 def c_expedite(s, sloppy):
+    # "expedite descent through FL100" (level is not a new clearance → O), "at 2000 feet per minute" (RATE slot)
     s.intents.add("expedite")
-    s.o(R.choice(["expedite", "expedite descent", "expedite climb", "expedite", "quickly", "expedite descent through fl100",
-                  "expedite your climb", "descend at 2000 feet per minute or greater", "x", "exd"]))
+    r = R.random()
+    if r < 0.15: s.o(R.choice(["x", "exd", "exc"])); return
+    s.o(R.choice(["expedite", "expedite descent", "expedite climb", "expedite your descent", "expedite your climb", "expd", "expidite"]))
+    if r < 0.4:
+        if P(0.35): s.o(R.choice(["through", "thru", "until passing"])).o("fl" + str(R.randrange(60, 250, 10))); return
+        s.o(R.choice(["through", "thru", "until passing", "through flight level", "through fl"]))
+        s.o(" ".join(spoken(str(R.randrange(60, 250, 10)))) if P(0.3) else str(R.choice([R.randrange(60, 250, 10), R.randrange(3000, 12001, 1000)])))
+    elif r < 0.65:
+        if P(0.5): s.o(R.choice(["descend", "climb", "rate"]))
+        s.o(R.choice(["at", "at a rate of", ""]) or "at")
+        fpm = R.randrange(1000, 4001, 500)
+        s.slot(spoken(str(fpm)) if P(0.15) else [str(fpm)] if P(0.8) else [str(fpm // 1000), "thousand"] if fpm % 1000 == 0 else [str(fpm)], "RATE")
+        s.o(R.choice(["feet per minute", "fpm", "ft per min", "feet per minute or greater", "fpm or more"]))
+
+
+def c_orbit(s, sloppy):
+    # "make two orbits right for spacing": ORBITS slot = count, LEFT/RIGHT = direction; "until advised" → extra intent
+    s.intents.add("orbit")
+    d = R.choice(["LEFT", "RIGHT"])
+    if sloppy and P(0.4):  # short grammar: "orb l", "orb r2", "orb l*"
+        s.o(R.choice(["orb", "orbit"]))
+        n = R.choice(["", "", "1", "2", "3"])
+        if n: s.slot([d[0].lower() + n], "ORBITS")
+        else: s.slot([d[0].lower()], d)
+        return
+    n = R.choices([None, 1, 2, 3], [3, 4, 2, 1])[0]
+    until = P(0.25)
+    words = {1: ["one", "1", "a"], 2: ["two", "2"], 3: ["three", "3", "tree"]}
+    if until and P(0.4):
+        s.o(R.choice(["continue orbiting", "orbit", "keep orbiting"])).slot([d.lower()], d)
+    else:
+        s.o(R.choice(["make", "make", "carry out", "do", ""]) or "make")
+        if n: s.slot([R.choice(words[n])], "ORBITS")
+        s.o("orbits" if (n or 1) > 1 else R.choice(["orbit", "orbit", "three sixty", "360"]))
+        s.slot([d.lower()], d)
+    if until:
+        s.intents.add("orbit_until_advised")
+        s.o(R.choice(["until advised", "until further advised", "continue orbiting until advised", "until further notice"]))
+    elif P(0.4): s.o(R.choice(["for spacing", "for sequencing", "for traffic", "for delay"]))
 
 
 def c_maintain_present(s, sloppy):
@@ -346,7 +395,7 @@ def c_expect(s, sloppy):
 
 
 CLAUSES = [(c_ils_via, 1.5), (c_deviation, 1), (c_direct_chain, 1.5), (c_expect, 1.5), (c_report, 3), (c_heading, 6), (c_altitude, 6), (c_fl, 3), (c_speed, 5), (c_direct, 4), (c_ils, 4), (c_ga, 1.5),
-           (c_handoff, 1.5), (c_hold, 1.5), (c_star, 1.5), (c_expedite, 1), (c_maintain_present, 1), (c_say_again, 1)]
+           (c_handoff, 1.5), (c_hold, 1.5), (c_star, 1.5), (c_expedite, 1), (c_orbit, 1.5), (c_maintain_present, 1), (c_say_again, 1)]
 FNS, WTS = zip(*CLAUSES)
 
 NONE_TEXT = ["roger", "wilco", "good morning", "hello", "thanks", "how are you", "what is the weather", "radar contact",
