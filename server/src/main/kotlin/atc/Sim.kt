@@ -18,6 +18,13 @@ const val WAKE_GA_MARGIN_NM = 1.5
 const val RUNWAY_OCCUPANCY_S = 55.0
 const val EMERGENCY_RATE = 0.03
 const val IDLE_CALL_S = 150.0
+/** Optional pilot calls (requests, ride reports) share one slot this often across the frequency. */
+const val OPTIONAL_GAP_S = 20.0
+/** A departure asks for higher only after sitting level this long. */
+const val LEVEL_BEFORE_REQUEST_S = 90.0
+/** Per-second chances: a ride report from a plane in the mid levels, a request for high speed on the STAR. */
+const val RIDE_REPORT_P = 0.0002
+const val HIGH_SPEED_P = 0.0008
 
 class Plane(
     val callsign: String, val telephony: String, val type: TypeDef,
@@ -43,6 +50,11 @@ class Plane(
     var lastRequestAt = 0.0
     var levelReported = true
     var runwayInSight = false
+    var askedHighSpeed = false
+    var rideReported = false
+    /** Since when the plane has sat level at its cleared level, and the level it last asked to leave. */
+    var levelSince = 0.0
+    var askedHigherAt: Double? = null
     var askedDirect = false
     var askedDeviation = false
     var askedDescent = false
@@ -400,6 +412,10 @@ class Sim(val air: Airspace, val rnd: Random = Random.Default, val scenario: Sce
 
     // ---- pilot-initiated calls ----
 
+    /** Readbacks vary their wording the way crews do; off in tests for exact phrases. */
+    var variedReadbacks = false
+    private var lastOptionalCall = -1e9
+
     fun initialCall(p: Plane, info: String): String {
         if (p.departure) return "Kuala Lumpur Departure, ${Phrase.callsign(p)}, passing ${Phrase.level(p.alt)}, climbing ${Phrase.level(p.cmdAlt)}" +
             (p.sid?.let { ", ${Phrase.procedure(it.name)} departure" } ?: "")
@@ -434,14 +450,34 @@ class Sim(val air: Airspace, val rnd: Random = Random.Default, val scenario: Sce
         }
         if (p.wantsRouting) { p.wantsRouting = false; p.lastRequestAt = simTime; return "$cs, request further routing" }
         val idle = simTime - maxOf(p.lastAtcAt, p.lastRequestAt)
-        if (ph == Phase.ON_STAR && !p.askedDirect && !p.fsm.lastLeg && idle > 45 && rnd.nextDouble() < 0.01 * scenario.pilotInitiative) {
-            p.askedDirect = true; p.lastRequestAt = simTime
+        if (ph == Phase.ON_STAR && simTime - lastOptionalCall >= OPTIONAL_GAP_S && !p.askedDirect && !p.fsm.lastLeg && idle > 45 && rnd.nextDouble() < 0.01 * scenario.pilotInitiative) {
+            p.askedDirect = true; p.lastRequestAt = simTime; lastOptionalCall = simTime
             return "$cs, request direct ${p.fsm.star.legs.last().fix.name}"
         }
+        // the optional calls below share one slot every OPTIONAL_GAP_S across the frequency, so a busy hour stays workable
+        val slotFree = simTime - lastOptionalCall >= OPTIONAL_GAP_S
+        fun optional(text: String): String { lastOptionalCall = simTime; p.lastRequestAt = simTime; return text }
+        if (slotFree && !p.rideReported && p.alt in 8000.0..26000.0 && rnd.nextDouble() < RIDE_REPORT_P) {
+            p.rideReported = true
+            val (what, at) = listOf("light chop", "light turbulence", "moderate turbulence").random(rnd) to Phrase.level((p.alt / 1000).roundToInt() * 1000.0)
+            return optional("$cs, for information, $what at $at")
+        }
         if (p.departure) {
-            val idle = simTime - maxOf(p.lastAtcAt, p.lastRequestAt)
-            if (abs(p.alt - p.cmdAlt) < 50 && p.cmdAlt < 20000 && idle > 45) { p.lastRequestAt = simTime; return "$cs, maintaining ${Phrase.level(p.cmdAlt)}, request higher" }
+            // level at its cleared level for a while: one request per level, worded as crews do
+            if (abs(p.alt - p.cmdAlt) >= 50) p.levelSince = simTime
+            if (slotFree && p.cmdAlt < 20000 && simTime - p.levelSince > LEVEL_BEFORE_REQUEST_S && idle > 60 && p.askedHigherAt != p.cmdAlt) {
+                p.askedHigherAt = p.cmdAlt
+                return optional("$cs, " + when (rnd.nextInt(3)) {
+                    0 -> "maintaining ${Phrase.level(p.cmdAlt)}, request higher"
+                    1 -> "request further climb"
+                    else -> "request climb ${Phrase.level(listOf(24000.0, 28000.0, 32000.0, 36000.0).random(rnd))}"
+                })
+            }
             return null
+        }
+        if (slotFree && ph == Phase.ON_STAR && !p.askedHighSpeed && p.alt > 15000 && !p.speedAssigned && rnd.nextDouble() < HIGH_SPEED_P) {
+            p.askedHighSpeed = true
+            return optional("$cs, request high speed")
         }
         if (p.orbitComplete) { p.orbitComplete = false; p.lastRequestAt = simTime; return "$cs, orbit complete" }
         if (p.clearOfWeather) {
@@ -466,12 +502,16 @@ class Sim(val air: Airspace, val rnd: Random = Random.Default, val scenario: Sce
         }
         if (ph in setOf(Phase.VECTORED, Phase.DIRECT) && !p.askedDescent && p.alt > 10000 && p.pos.len() < 35 && abs(p.vs) < 100) {
             p.askedDescent = true; p.lastRequestAt = simTime
-            return "$cs, approaching top of descent, request descent"
+            return "$cs, approaching top of descent, request " + (if (rnd.nextBoolean()) "descent" else "lower")
         }
         // no requests during a go-around: the next call is "missed approach completed, request vectors"
-        if (scenario.pilotInitiative > 0 && ph in setOf(Phase.VECTORED, Phase.DIRECT) && idle > IDLE_CALL_S / scenario.pilotInitiative) {
+        if (scenario.pilotInitiative > 0 && ph in setOf(Phase.VECTORED, Phase.DIRECT) && idle > IDLE_CALL_S / scenario.pilotInitiative &&
+            simTime - lastOptionalCall >= OPTIONAL_GAP_S) {
+            lastOptionalCall = simTime
             p.lastRequestAt = simTime
-            return if (p.alt > 5000) "Approach, $cs, request further descent" else "Approach, $cs, request vectors for the ILS"
+            val rw = Phrase.runway(p.expectedRunway)
+            return if (p.alt > 5000) "Approach, $cs, " + (if (rnd.nextBoolean()) "request further descent" else "request lower")
+                else "Approach, $cs, " + listOf("request vectors for the ILS", "request ILS approach $rw", "field in sight, request visual approach $rw").random(rnd)
         }
         return null
     }

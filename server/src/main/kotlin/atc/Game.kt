@@ -147,7 +147,7 @@ class Game(
         val sc = if (scenarioId == null) Scenario.CLASSIC else Scenario.byId(scenarioId)
         val r = rnd()
         val s = Sim(air, r, sc, departures = true, seed = seed ?: (r.nextLong(1, 1_000_000_000L)),
-            live = if (sc.source == "live") liveSource ?: LiveFeed.shared(air) else null, position = position, aiOthers = true).apply(configure)
+            live = if (sc.source == "live") liveSource ?: LiveFeed.shared(air) else null, position = position, aiOthers = true).apply { variedReadbacks = true }.apply(configure)
         sim = s
         radio.clear()
         info = listOf("Alpha", "Bravo", "Charlie", "Delta").random(s.rnd)

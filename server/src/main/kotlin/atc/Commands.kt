@@ -201,7 +201,10 @@ fun Sim.apply(p: Plane, cmds: List<Cmd>): Pair<String, Event?> {
         val ev = when (c) {
             is Cmd.Heading -> HeadingEvent
             is Cmd.Altitude -> if (c.ft in 2000..25000) AltitudeEvent else null.also { refusal = Phrase.level(c.ft.toDouble()) }
-            is Cmd.Speed -> if (c.kt in p.type.vmin..p.type.vmax) SpeedEvent else null.also { refusal = "speed ${Phrase.speed(c.kt.toDouble())}" }
+            is Cmd.Speed -> if (c.kt in p.type.vmin..p.type.vmax) SpeedEvent else null.also {
+                refusal = "speed ${Phrase.speed(c.kt.toDouble())}, " +
+                    if (c.kt < p.type.vmin) "minimum speed ${Phrase.speed(p.type.vmin.toDouble())}" else "maximum speed ${Phrase.speed(p.type.vmax.toDouble())}"
+            }
             is Cmd.Direct -> (c.then.firstOrNull { air.fix(it) == null } ?: c.fix.takeIf { air.fix(it) == null })
                 ?.let { refusal = "unknown fix $it"; null }
                 ?: air.fix(c.fix)!!.let { f -> DirectEvent(f, starLegOf(p, f).takeIf { c.then.isEmpty() }) }
@@ -260,16 +263,25 @@ fun Sim.apply(p: Plane, cmds: List<Cmd>): Pair<String, Event?> {
                 p.route.clear()
                 val h = if (misheard) norm360(c.hdg + if (rnd.nextBoolean()) 10.0 else -10.0).let { if (it == 0.0) 360.0 else it } else c.hdg.toDouble()
                 p.cmdHdg = h; p.turnDir = c.dir; p.ownIntercept = false; p.sid = null
-                Phrase.turn(c.dir) + Phrase.heading(h)
+                val turn = Phrase.turn(c.dir)
+                if (variedReadbacks && turn.isEmpty() && rnd.nextInt(3) == 0) "turning ${if (norm360(h - p.hdg) < 180) "right" else "left"} ${Phrase.heading(h)}"
+                else turn + Phrase.heading(h)
             }
             is Cmd.Altitude -> {
                 val ft = if (misheard) c.ft + (if (rnd.nextBoolean()) 1000 else -1000) else c.ft
                 val verb = if (ft > p.alt) "climb" else "descend"
                 p.cmdAlt = ft.toDouble(); p.altAssigned = true; p.levelReported = false
                 p.viaStar = false   // an explicit level cancels the STAR's altitude constraints
-                "$verb ${Phrase.level(ft.toDouble())}"
+                val lv = Phrase.level(ft.toDouble())
+                if (!variedReadbacks) "$verb $lv" else when (rnd.nextInt(4)) {
+                    0 -> "${verb}ing $lv"; 1 -> "$verb and maintain $lv"; 2 -> "$lv, ${verb}ing"; else -> "$verb $lv"
+                }
             }
-            is Cmd.Speed -> { p.cmdIas = c.kt.toDouble(); p.speedAssigned = true; "speed ${Phrase.speed(c.kt.toDouble())}" }
+            is Cmd.Speed -> {
+                p.cmdIas = c.kt.toDouble(); p.speedAssigned = true
+                val sp = Phrase.speed(c.kt.toDouble())
+                if (variedReadbacks && rnd.nextInt(3) == 0) "${if (c.kt < p.ias) "reducing" else "increasing"} $sp" else "speed $sp"
+            }
             is Cmd.Direct -> {
                 p.route.clear(); c.then.forEach { p.route += air.fix(it)!! }
                 "direct " + (listOf(c.fix) + c.then).joinToString(" then ") { spokenFix(it) }

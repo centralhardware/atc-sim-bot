@@ -723,4 +723,38 @@ class SimTest {
         for (p in landed) assertEquals(Phase.LANDED, p.phase, "${p.callsign} ${p.fsm.star.name}")
         assertEquals(0, sim.landed, "AI landings are not the player's")
     }
+
+    // ---- pilot radio: realistic, varied, rate-limited ----
+
+    @Test fun departureAsksForHigherOncePerLevelAfterSittingLevel() {
+        val sim = sim().apply { pilotCalls = true }
+        val p = sim.spawnDeparture("AXM3", "A320", air.sids.first().runway, 0.0)!!
+        sim.apply(p, parseCommands("A60")!!)
+        val calls = mutableListOf<Pair<Double, String>>()
+        repeat(900) { sim.tick(1.0).filterIsInstance<Event.PilotCall>().filter { it.plane === p }.forEach { calls += sim.simTime to it.text } }
+        val asks = calls.filter { "request" in it.second && ("higher" in it.second || "climb" in it.second) }
+        assertEquals(1, asks.size, calls.toString())
+        // only after it had been level for a while
+        val levelAt = calls.first { "maintaining" in it.second }.first
+        assertTrue(asks[0].first - levelAt >= LEVEL_BEFORE_REQUEST_S, calls.toString())
+    }
+
+    @Test fun speedBelowMinimumIsRefusedWithTheMinimum() {
+        val sim = sim()
+        val p = plane(sim, "MAS5", Vec(0.0, -30.0), 9000.0, 360.0)
+        val reply = sim.apply(p, parseCommands("S100")!!).first
+        assertTrue(reply.contains("unable speed one hundred", ignoreCase = true) || reply.contains("unable speed one zero zero", ignoreCase = true), reply)
+        assertTrue("minimum speed" in reply, reply)
+    }
+
+    @Test fun optionalCallsAreRateLimited() {
+        val sim = sim().apply { pilotCalls = true }
+        // ten idle departures sitting level: at most one optional request every OPTIONAL_GAP_S
+        val ps = (1..10).map { i -> sim.spawnDeparture("AXM1$i", "A320", air.sids.first().runway, i * 36.0)!!.also { sim.apply(it, parseCommands("H${(i * 36).toString().padStart(3, '0')} A60")!!) } }
+        val asks = mutableListOf<Double>()
+        repeat(900) { sim.tick(1.0).filterIsInstance<Event.PilotCall>().filter { "request" in it.text }.forEach { _ -> asks += sim.simTime } }
+        assertTrue(asks.size >= 2, asks.toString())
+        assertTrue(asks.zipWithNext().all { (a, b) -> b - a >= OPTIONAL_GAP_S }, asks.toString())
+        assertTrue(ps.isNotEmpty())
+    }
 }
