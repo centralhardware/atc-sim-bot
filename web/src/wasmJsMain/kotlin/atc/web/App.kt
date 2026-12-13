@@ -100,7 +100,7 @@ private fun SidePanel(store: Store, modifier: Modifier) {
     Column(modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         // header
         Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            Text("KUL APP", fontWeight = FontWeight.Medium, fontSize = 15.sp)
+            Text(if (store.departures) "KUL DEP" else "KUL APP", fontWeight = FontWeight.Medium, fontSize = 15.sp)
             Text(if (store.connected) "●" else "○ offline", color = if (store.connected) MID else ALERT)
             Spacer(Modifier.weight(1f))
             Text("SCORE ${s.score}", fontWeight = FontWeight.Medium)
@@ -121,11 +121,20 @@ private fun SidePanel(store: Store, modifier: Modifier) {
         s.timeLeftS?.takeIf { s.running }?.let { Text("TIME LEFT %d:%02d".fmt((it / 60).toInt(), (it % 60).toInt()), color = if (it < 120) EMERG else MID) }
         // scenario picker: replaces the plain Start
         if (!s.running) Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text("CHOOSE A SCENARIO", color = DIM, fontSize = 11.sp)
-                Spacer(Modifier.weight(1f))
-                SmallButton(if (store.departures) "POSITION: DEPARTURE" else "POSITION: APPROACH", SEL) { store.toggleDepartures() }
+            // the controller position: its own row, a two-way segmented control
+            Text("YOUR POSITION", color = DIM, fontSize = 11.sp)
+            Row(Modifier.fillMaxWidth().border(1.dp, SEL, MaterialTheme.shapes.small)) {
+                for ((dep, label) in listOf(false to "APPROACH", true to "DEPARTURE")) {
+                    val on = store.departures == dep
+                    Box(Modifier.weight(1f).background(if (on) SEL else Color.Transparent).clickable { store.setPosition(dep) }.padding(vertical = 7.dp),
+                        contentAlignment = Alignment.Center) {
+                        Text(label, color = if (on) Color.Black else SEL, fontWeight = FontWeight.Medium)
+                    }
+                }
             }
+            Text(if (store.departures) "You work departures from takeoff to the SID end; Approach (AI) works the arrivals, shown dimmed."
+                else "You work arrivals from the STAR to tower; Departure (AI) works the departures, shown dimmed.", color = DIM, fontSize = 11.sp)
+            Text("CHOOSE A SCENARIO", color = DIM, fontSize = 11.sp, modifier = Modifier.padding(top = 6.dp))
             for (sc in store.static?.scenarios.orEmpty()) Column(
                 Modifier.fillMaxWidth().border(1.dp, MID).clickable { store.start(sc.id) }.padding(6.dp),
             ) {

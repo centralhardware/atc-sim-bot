@@ -209,7 +209,7 @@ class Game(
         val split = splitCallsign(text, air)
         val cs = callsign ?: split?.first ?: text.substringBefore(' ')
         val p = s.find(cs) ?: return@withLock error("unknown callsign $cs")
-        if (p.ai) return@withLock error("${p.callsign} is not on your frequency (${if (p.departure) "Departure" else "Approach"})")
+        if (p.ai) return@withLock error("${p.callsign} is not on your frequency (${if (p.departure) "Departure" else "Approach"}; switch position before starting)")
         val line = when {
             callsign == null && split != null -> split.second
             callsign == null -> text.substringAfter(' ', "")

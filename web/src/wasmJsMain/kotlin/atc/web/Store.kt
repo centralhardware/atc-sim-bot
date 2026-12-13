@@ -101,7 +101,8 @@ class Store(private val scope: CoroutineScope) {
 
     /** The controller position: Departure when true, else Approach (the other side is AI); remembered in localStorage. */
     var departures by mutableStateOf(storedDepartures())
-    fun toggleDepartures() { departures = !departures; storeDepartures(departures) }
+    fun toggleDepartures() = setPosition(!departures)
+    fun setPosition(departure: Boolean) { departures = departure; storeDepartures(departure) }
     fun start(scenario: String, seed: Long? = null) { summary = null; send(ControlMsg("start", value = if (departures) 1 else 0, scenario = scenario, seed = seed)) }
     fun stop() = send(ControlMsg("stop"))
     fun togglePause() = send(if (state.paused) ResumeMsg else PauseMsg)
