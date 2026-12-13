@@ -398,14 +398,16 @@
     },
     {
      "fix": "MESUP",
-     "altFt": 10000
+     "altFt": 10000,
+     "speedKt": 250
     },
     {
      "fix": "KK889"
     },
     {
      "fix": "KARBO",
-     "altFt": 4500
+     "altFt": 4500,
+     "speedKt": 210
     }
    ]
   },
@@ -423,14 +425,16 @@
     },
     {
      "fix": "MESUP",
-     "altFt": 10000
+     "altFt": 10000,
+     "speedKt": 250
     },
     {
      "fix": "KK889"
     },
     {
      "fix": "KARBO",
-     "altFt": 4500
+     "altFt": 4500,
+     "speedKt": 210
     }
    ]
   },
@@ -451,7 +455,8 @@
     },
     {
      "fix": "KARBO",
-     "altFt": 4500
+     "altFt": 4500,
+     "speedKt": 210
     }
    ]
   },
@@ -466,14 +471,16 @@
     },
     {
      "fix": "EGURI",
-     "altFt": 10000
+     "altFt": 10000,
+     "speedKt": 250
     },
     {
      "fix": "KK892"
     },
     {
      "fix": "KARBO",
-     "altFt": 4500
+     "altFt": 4500,
+     "speedKt": 210
     }
    ]
   },
@@ -488,14 +495,16 @@
     },
     {
      "fix": "EGURI",
-     "altFt": 10000
+     "altFt": 10000,
+     "speedKt": 250
     },
     {
      "fix": "KK892"
     },
     {
      "fix": "KARBO",
-     "altFt": 4500
+     "altFt": 4500,
+     "speedKt": 210
     }
    ]
   },
@@ -513,7 +522,8 @@
     },
     {
      "fix": "KARBO",
-     "altFt": 4500
+     "altFt": 4500,
+     "speedKt": 210
     }
    ]
   },
@@ -531,12 +541,13 @@
     },
     {
      "fix": "KARBO",
-     "altFt": 4500
+     "altFt": 4500,
+     "speedKt": 210
     }
    ]
   }
  ],
- "_starNote": "Real RNP 1 STARs from CAAM eAIP AD 2-WMKK-7-19/20/21 (PUGER/KAKAK/SAROX/NIREN/PULIP/GUPTA/SALAX 3J, RWY 32R/32L/33; AMDT 02/2023, current at AIRAC 2026-11-03). Leg sequences are as published. Published altitudes are AT OR ABOVE (+FL220/+FL160/+10000/+4500) and are used here as targets; the charts publish no speed limits. All 3J STARs end at KARBO; the runway each STAR is assigned to here (east entries 32R, west 32L) is a simulator choice: the STARs serve all three south-flow runways. North-flow 1K/3K STARs (RWY 14L/14R/15) are not included.",
+ "_starNote": "Real RNP 1 STARs from CAAM eAIP AD 2-WMKK-7-19/20/21 (PUGER/KAKAK/SAROX/NIREN/PULIP/GUPTA/SALAX 3J, RWY 32R/32L/33; AMDT 02/2023, current at AIRAC 2026-11-03). Leg sequences are as published. Published altitudes are AT OR ABOVE (+FL220/+FL160/+10000/+4500) and are used here as targets; the charts publish no speed limits: 250 kt at the 10000 ft fixes (the general below-FL100 limit) and 210 kt at KARBO are simulator values. All 3J STARs end at KARBO; the runway each STAR is assigned to here (east entries 32R, west 32L) is a simulator choice: the STARs serve all three south-flow runways. North-flow 1K/3K STARs (RWY 14L/14R/15) are not included.",
  "approaches": [
   {
    "name": "ILS 32R",
