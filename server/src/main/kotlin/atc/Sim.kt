@@ -81,7 +81,9 @@ class Plane(
     /** Reached the end of a direct with no further clearance. */
     var wantsRouting: Boolean get() = fsm.due(DueCall.FURTHER_ROUTING); set(v) = due(DueCall.FURTHER_ROUTING, v)
     /** Pending weather deviation request: degrees and side. */
-    var devRequest: Pair<Int, Char>? = null
+    var devRequest: Pair<Int, Char>?
+        get() = fsm.devRequest
+        set(v) { fsm.process(v?.let { DevRequestEvent(it.first, it.second) } ?: DevAnsweredEvent) }
     var devHdg = 0.0
     var devDeg = 0
     var devDir = 'L'
@@ -93,9 +95,6 @@ class Plane(
     /** The approach the plane is cleared for, as shown on the strip. */
     var approachName: String? = null
     /** Racetrack state: the hold being flown, whether the fix was reached, end of the current outbound leg. */
-    var holdFlown: Fix? = null
-    var holdArrived = false
-    var holdOutUntil = 0.0
     var orbitDir = 'L'
     var orbitCount: Int? = 1
     var orbitTurned = 0.0
@@ -871,6 +870,9 @@ class Sim(val air: Airspace, val rnd: Random = Random.Default, val scenario: Sce
         val base = Facts(
             // a departure at the end of its SID, high enough, is handed to the area controller: out of the sector
             outOfSector = p.pos.len() > SECTOR_NM || p.sidDone,
+            now = simTime,
+            holdFixReached = ph == Phase.HOLDING && p.fsm.holdFix?.let { (it.pos - p.pos).len() < 1.0 } == true,
+            holdOutboundDone = ph == Phase.HOLDING && p.fsm.holdLeg == HoldLeg.OUTBOUND && simTime >= p.fsm.holdOutUntil,
             collided = collided,
             raSense = if (ph == Phase.TCAS_RA) 0 else ra[p.callsign] ?: 0,
             raClear = ph == Phase.TCAS_RA && p.callsign !in ra,
@@ -965,16 +967,13 @@ class Sim(val air: Airspace, val rnd: Random = Random.Default, val scenario: Sce
             }
             ph == Phase.HOLDING && p.fsm.holdFix != null -> {
                 val hf = p.fsm.holdFix!!
-                if (p.holdFlown !== hf) { p.holdFlown = hf; p.holdArrived = false }
                 val toFix = hf.pos - p.pos
                 when {
                     // over the fix: right turn outbound, one minute after the turn
-                    toFix.len() < 1.0 && (!p.holdArrived || simTime >= p.holdOutUntil) -> {
-                        p.holdArrived = true; p.holdOutUntil = simTime + 120
-                        tgtHdg = norm360(p.fsm.holdInbound + 180); turnDir = 'R'
-                    }
-                    p.holdArrived && simTime < p.holdOutUntil -> { tgtHdg = norm360(p.fsm.holdInbound + 180); turnDir = 'R' }
-                    else -> { tgtHdg = toFix.bearing(); turnDir = if (p.holdArrived && abs(angleDiff(p.hdg, tgtHdg)) > 90) 'R' else null }
+                    // the leg is the HOLDING sub-state: over the fix → outbound (right turn), time up → inbound
+                    p.fsm.holdLeg == HoldLeg.OUTBOUND || p.fsm.holdLeg != HoldLeg.OUTBOUND && toFix.len() < 1.0 ->
+                        { tgtHdg = norm360(p.fsm.holdInbound + 180); turnDir = 'R' }
+                    else -> { tgtHdg = toFix.bearing(); turnDir = if (p.fsm.holdLeg == HoldLeg.INBOUND && abs(angleDiff(p.hdg, tgtHdg)) > 90) 'R' else null }
                 }
                 if (!p.speedAssigned) { tgtIas = min(p.cmdIas, 210.0); p.cmdIas = tgtIas }
             }

@@ -901,4 +901,36 @@ class SimTest {
         assertEquals(VerticalMode.VIA_STAR, f.vertical); assertEquals(Phase.ON_STAR, f.phase)
         f.drive(ReleaseSpeedEvent); assertFalse(f.speedAssigned)
     }
+
+    @Test fun orbitResumesTheInterruptedModeThroughHistory() {
+        for (start in listOf(Phase.ON_STAR, Phase.DIRECT, Phase.HOLDING)) {
+            val f = fsm()
+            when (start) {
+                Phase.DIRECT -> f.drive(DirectEvent(vkl))
+                Phase.HOLDING -> f.drive(HoldEvent(vkl, 90.0))
+                else -> {}
+            }
+            assertEquals(start, f.phase)
+            f.drive(OrbitEvent); assertEquals(Phase.ORBITING, f.phase)
+            f.drive(Sensed(Facts(orbitDone = false))); assertEquals(Phase.ORBITING, f.phase)
+            f.drive(Sensed(Facts(orbitDone = true))); assertEquals(start, f.phase, "back to $start")
+        }
+        // illegal: no orbit on the localiser, no hold-leg events outside a hold
+        val g = fsm().apply { drive(HeadingEvent, IlsEvent(r32l), Sensed(established)) }
+        assertEquals(ProcessingResult.IGNORED, g.process(OrbitEvent))
+    }
+
+    @Test fun holdLegsAreSubStatesOfHolding() {
+        val f = fsm().apply { drive(HoldEvent(vkl, 90.0)) }
+        assertEquals(HoldLeg.ENTRY, f.holdLeg)
+        // the leg facts mean nothing outside the hold's sub-states and leave the phase alone
+        f.drive(Sensed(Facts(holdOutboundDone = true))); assertEquals(HoldLeg.ENTRY, f.holdLeg)
+        f.drive(Sensed(Facts(holdFixReached = true, now = 100.0)))
+        assertEquals(HoldLeg.OUTBOUND, f.holdLeg); assertEquals(220.0, f.holdOutUntil)
+        f.drive(Sensed(Facts(holdOutboundDone = true))); assertEquals(HoldLeg.INBOUND, f.holdLeg)
+        f.drive(Sensed(Facts(holdFixReached = true, now = 400.0))); assertEquals(HoldLeg.OUTBOUND, f.holdLeg); assertEquals(520.0, f.holdOutUntil)
+        assertEquals(Phase.HOLDING, f.phase)
+        // a collision still wins over a leg change
+        f.drive(Sensed(Facts(collided = true, holdOutboundDone = true))); assertEquals(Phase.COLLIDED, f.phase)
+    }
 }

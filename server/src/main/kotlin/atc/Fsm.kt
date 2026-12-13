@@ -6,7 +6,12 @@ import ru.nsk.kstatemachine.statemachine.ProcessingResult
 import ru.nsk.kstatemachine.statemachine.StateMachine
 import ru.nsk.kstatemachine.statemachine.createStdLibStateMachine
 import ru.nsk.kstatemachine.statemachine.processEventBlocking
+import ru.nsk.kstatemachine.transition.noTransition
 import ru.nsk.kstatemachine.transition.onTriggered
+import ru.nsk.kstatemachine.transition.targetState
+
+/** The lateral modes an orbit may interrupt: children of the flight region's NAV state, which keeps their history. */
+val NAV_PHASES = setOf(Phase.ON_STAR, Phase.VECTORED, Phase.DIRECT, Phase.APPROACH_TRANSITION, Phase.HOLDING, Phase.CLEARED, Phase.DEVIATING)
 
 /** Plane phases; each is one KStateMachine state of the same name. */
 enum class Phase {
@@ -66,6 +71,11 @@ data class Facts(
     val weatherClear: Boolean = false,
     /** The ordered number of orbits is flown. */
     val orbitDone: Boolean = false,
+    /** Sim time, for timed legs. */
+    val now: Double = 0.0,
+    /** Holding: over the hold fix, and the outbound leg's time is up. */
+    val holdFixReached: Boolean = false,
+    val holdOutboundDone: Boolean = false,
 )
 
 // Machine events. Fix and runway are resolved before they reach the machine.
@@ -115,6 +125,9 @@ object ReleaseViaEvent : ModeEvent
 object AssignSpeedEvent : ModeEvent
 object ReleaseSpeedEvent : ModeEvent
 
+/** The racetrack leg being flown, a sub-state of HOLDING. */
+enum class HoldLeg { ENTRY, OUTBOUND, INBOUND }
+
 /** One-off pilot calls a plane makes at most once (re-armed by an "expect … later"). */
 enum class RadioCall { DIRECT, DESCENT, DEVIATION, HIGH_SPEED, RIDE_REPORT, RUNWAY_IN_SIGHT }
 /** Calls the pilot owes the controller after something happened. */
@@ -137,6 +150,8 @@ class CallMadeEvent(val call: RadioCall) : RadioEvent
 class ReArmEvent(val call: RadioCall) : RadioEvent
 class HigherAskedEvent(val level: Double?) : RadioEvent
 class CallDueEvent(val call: DueCall) : RadioEvent
+class DevRequestEvent(val degrees: Int, val side: Char) : RadioEvent
+object DevAnsweredEvent : RadioEvent
 class DueCallMadeEvent(val call: DueCall) : RadioEvent
 object LevelReportDueEvent : RadioEvent
 object LevelReportedEvent : RadioEvent
@@ -172,6 +187,11 @@ class PlaneFsm(val star: Star) {
     private var missedInbound = 0.0
     var holdFix: Fix? = null; private set
     var holdInbound = 0.0; private set
+    var holdLeg = HoldLeg.ENTRY; private set
+    /** End of the current outbound leg. */
+    var holdOutUntil = 0.0; private set
+    /** A pending weather deviation request: degrees and side. */
+    var devRequest: Pair<Int, Char>? = null; private set
     val procFix: Fix? get() = procLegs.getOrNull(procLeg)?.fix
     val lastProcLeg get() = procLeg >= procLegs.lastIndex
 
@@ -299,6 +319,14 @@ class PlaneFsm(val star: Star) {
                     targetState = { if (due.size == 1) none else some }
                 }.onTriggered { due -= it.event.call }
             }
+            // a weather deviation the pilot asked for, until answered
+            with(addState(DefaultState("deviation"))) {
+                val none = addInitialState(DefaultState("DEV_NONE")); val asked = addState(DefaultState("DEV_REQUESTED"))
+                none.onEntry { devRequest = null }
+                none.transition<DevRequestEvent> { targetState = asked }.onTriggered { devRequest = it.event.degrees to it.event.side }
+                asked.transition<DevRequestEvent>().onTriggered { devRequest = it.event.degrees to it.event.side }
+                asked.transition<DevAnsweredEvent> { targetState = none }
+            }
             // a level report owed once the cleared level is reached
             with(addState(DefaultState("level"))) {
                 val no = addInitialState(DefaultState("LEVEL_NOT_DUE")); val yes = addState(DefaultState("LEVEL_DUE"))
@@ -349,22 +377,33 @@ class PlaneFsm(val star: Star) {
         // ---- flight region ----
         val flightRegion = addState(DefaultState("flight"))
         with(flightRegion) {
+        // the lateral modes an orbit can interrupt share a parent with a history state, so the orbit resumes the last one
+        val nav = addInitialState(DefaultState("NAV"))
         val s = Phase.entries.associateWith { p ->
             val st = when {
                 p.terminal -> addFinalState(DefaultFinalState(p.name))
-                p == Phase.ON_STAR -> addInitialState(DefaultState(p.name))
+                p == Phase.ON_STAR -> nav.addInitialState(DefaultState(p.name))
+                p in NAV_PHASES -> nav.addState(DefaultState(p.name))
                 else -> addState(DefaultState(p.name))
             }
             st.onEntry { currentPhase = p }
             st as State
         }
         fun st(p: Phase) = s.getValue(p)
+        val navHistory = nav.historyState("NAV_HISTORY")
 
         /** Normal sensed transition: collision, leaving the sector and TCAS take precedence, so they are excluded here. */
         fun State.sensed(target: Phase, guard: (Facts) -> Boolean, effect: (Facts) -> Unit = {}) =
             transition<Sensed> {
                 this.guard = { event.facts.let { f -> !f.collided && !f.outOfSector && f.raSense == 0 && guard(f) } }
                 targetState = st(target)
+            }.onTriggered { effect(it.event.facts) }
+
+        /** A sensed transition to any state (sub-states included). */
+        fun State.sensed0(target: State, guard: (Facts) -> Boolean, effect: (Facts) -> Unit = {}) =
+            transition<Sensed> {
+                this.guard = { event.facts.let { f -> !f.collided && !f.outOfSector && f.raSense == 0 && guard(f) } }
+                targetState = target
             }.onTriggered { effect(it.event.facts) }
 
         fun State.goAroundWhenNeeded() =
@@ -447,15 +486,27 @@ class PlaneFsm(val star: Star) {
         with(st(Phase.DIRECT)) { hold() }
         with(st(Phase.CLEARED)) { hold() }
         // orbits: from any lateral mode except the localiser; back to that mode when done
-        for (p in listOf(Phase.ON_STAR, Phase.VECTORED, Phase.DIRECT, Phase.APPROACH_TRANSITION, Phase.HOLDING, Phase.CLEARED, Phase.DEVIATING))
+        for (p in NAV_PHASES)
             st(p).transition<OrbitEvent> { targetState = st(Phase.ORBITING) }.onTriggered { beforeOrbit = p }
         with(st(Phase.ORBITING)) {
             vectors(); accepts(AltitudeEvent, SpeedEvent); directTo(); clearedIls(); resumeStar(); hold()
             transition<OrbitEvent>() // a new orbit instruction while orbiting
-            transitionOn<Sensed> {
-                guard = { event.facts.let { !it.collided && !it.outOfSector && it.raSense == 0 && it.orbitDone } }
-                targetState = { st(beforeOrbit) }
+            // done: back into the lateral mode the orbit interrupted, through the NAV history state
+            transitionConditionally<Sensed> {
+                direction = {
+                    if (event.facts.let { !it.collided && !it.outOfSector && it.raSense == 0 && it.orbitDone }) targetState(navHistory) else noTransition()
+                }
             }
+        }
+        // the racetrack: entry to the fix, then outbound for its time, then inbound to the fix again
+        with(st(Phase.HOLDING)) {
+            val legs = HoldLeg.entries.associateWith { l ->
+                (if (l == HoldLeg.ENTRY) addInitialState(DefaultState("HOLD_${l.name}")) else addState(DefaultState("HOLD_${l.name}")))
+                    .also { it.onEntry { holdLeg = l } }
+            }
+            fun outbound(from: HoldLeg) = legs.getValue(from).sensed0(legs.getValue(HoldLeg.OUTBOUND), { it.holdFixReached }) { holdOutUntil = it.now + 120 }
+            outbound(HoldLeg.ENTRY); outbound(HoldLeg.INBOUND)
+            legs.getValue(HoldLeg.OUTBOUND).sensed0(legs.getValue(HoldLeg.INBOUND), { it.holdOutboundDone })
         }
         st(Phase.ON_STAR).transition<DepartEvent> { targetState = st(Phase.DEPARTING) }
         with(st(Phase.DEPARTING)) { vectors(); accepts(AltitudeEvent, SpeedEvent); directTo() }
