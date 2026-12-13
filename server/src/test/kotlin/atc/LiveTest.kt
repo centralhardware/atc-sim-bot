@@ -26,6 +26,15 @@ class LiveTest {
         assertTrue(traffic.isDeparture(ac("CSZ328")) || traffic.distNm(ac("CSZ328")) >= 8)
     }
 
+    @Test fun aKnownRouteDecides() {
+        val overflight = ac("MAS1447")
+        assertTrue(traffic.isArrival(overflight, null))
+        assertTrue(!traffic.isArrival(overflight, "WSSS"))
+        assertTrue(traffic.isArrival(ac("SIA338"), "WMKK"))   // climbing in the sample, but the route says KUL
+        assertEquals("WMKK", LiveParse.destination("""{"response":{"flightroute":{"origin":{"icao_code":"WSSS"},"destination":{"icao_code":"WMKK"}}}}"""))
+        assertNull(LiveParse.destination("""{"response":"unknown callsign"}"""))
+    }
+
     @Test fun parsesMetar() {
         val m = LiveParse.metar("""[{"wdir":"VRB","wspd":3,"altim":1007,"rawOb":"METAR WMKK 130600Z VRB03KT 9999 Q1007"}]""")!!
         assertNull(m.windFrom); assertEquals(3.0, m.windKt); assertEquals(1007, m.qnh)

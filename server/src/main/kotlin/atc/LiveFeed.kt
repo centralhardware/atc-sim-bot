@@ -32,6 +32,8 @@ data class Metar(val windFrom: Double?, val windKt: Double, val qnh: Int, val ra
 interface LiveSource {
     fun snapshot(): LiveSnapshot?
     fun metar(): Metar? = null
+    /** The flight's destination ICAO from the route database, if known (null = unknown or not looked up yet). */
+    fun destination(callsign: String): String? = null
 }
 
 const val LIVE_RADIUS_NM = 150
@@ -56,6 +58,12 @@ object LiveParse {
         return LiveSnapshot(now, ac)
     }
 
+    /** Destination ICAO from an adsbdb /v0/callsign response, or null. */
+    fun destination(body: String): String? = runCatching {
+        json.parseToJsonElement(body).jsonObject["response"]?.jsonObject?.get("flightroute")?.jsonObject
+            ?.get("destination")?.jsonObject?.get("icao_code")?.jsonPrimitive?.contentOrNull
+    }.getOrNull()
+
     /** Parses an aviationweather.gov METAR JSON response. */
     fun metar(body: String): Metar? {
         val a = json.parseToJsonElement(body).jsonArray.firstOrNull()?.jsonObject ?: return null
@@ -70,8 +78,13 @@ class LiveTraffic(val air: Airspace) {
     fun pos(a: LiveAc) = air.toVec(a.lat, a.lon)
     fun distNm(a: LiveAc) = pos(a).len()
 
-    /** Airborne, inside the radius, tracking towards the airport and descending or below FL250; not climbing away. */
-    fun isArrival(a: LiveAc): Boolean {
+    /**
+     * A known route decides (destination WMKK yes, any other no); otherwise airborne, inside the radius, tracking
+     * towards the airport and descending or below FL250, not climbing away.
+     */
+    fun isArrival(a: LiveAc, destination: String? = null): Boolean {
+        if (a.altFt == null) return false
+        if (destination != null) return destination == "WMKK" && distNm(a) in 3.0..LIVE_RADIUS_NM.toDouble()
         val alt = a.altFt ?: return false
         val p = pos(a); val d = p.len()
         if (d > LIVE_RADIUS_NM || d < 3 || a.gsKt < 120) return false
@@ -109,11 +122,32 @@ class LiveFeed(private val air: Airspace, private val periodS: Long = 12) : Live
 
     override fun metar(): Metar? = lastMetar
 
-    private fun get(url: String): String? = runCatching {
+    /** callsign → destination ICAO ("" = the database has no route); filled by the poller, a few lookups per cycle. */
+    private val routes = java.util.concurrent.ConcurrentHashMap<String, String>()
+    private val wanted = java.util.concurrent.ConcurrentLinkedQueue<String>()
+
+    override fun destination(callsign: String): String? {
+        if (callsign.isEmpty()) return null
+        val r = routes[callsign]
+        if (r == null && callsign !in wanted) wanted += callsign
+        return r?.ifEmpty { null }
+    }
+
+    private fun lookupRoutes() {
+        repeat(5) {
+            val cs = wanted.poll() ?: return
+            if (routes.containsKey(cs)) return@repeat
+            val body = get("https://api.adsbdb.com/v0/callsign/$cs")
+            routes[cs] = body?.let { LiveParse.destination(it) }.orEmpty()
+            Thread.sleep(1100)
+        }
+    }
+
+    private fun get(url: String, feed: Boolean = false): String? = runCatching {
         val r = http.send(HttpRequest.newBuilder(URI(url)).timeout(Duration.ofSeconds(15)).header("User-Agent", "atc-sim/1.0").build(),
             HttpResponse.BodyHandlers.ofString())
-        if (r.statusCode() == 200) r.body() else { status = "HTTP ${r.statusCode()}"; null }
-    }.getOrElse { status = it.javaClass.simpleName; null }
+        if (r.statusCode() == 200) r.body() else { if (feed) status = "HTTP ${r.statusCode()}"; null }
+    }.getOrElse { if (feed) status = it.javaClass.simpleName; null }
 
     @Synchronized private fun start() {
         if (started) return
@@ -121,10 +155,11 @@ class LiveFeed(private val air: Airspace, private val periodS: Long = 12) : Live
         Thread({
             var nextMetar = 0L
             while (true) {
-                get("https://api.adsb.lol/v2/point/${air.def.arp.lat}/${air.def.arp.lon}/$LIVE_RADIUS_NM")?.let { body ->
+                get("https://api.adsb.lol/v2/point/${air.def.arp.lat}/${air.def.arp.lon}/$LIVE_RADIUS_NM", feed = true)?.let { body ->
                     runCatching { LiveParse.adsb(body) }.onSuccess { last = it.copy(at = System.currentTimeMillis()); status = "ok" }
                         .onFailure { status = "bad data" }
                 }
+                lookupRoutes()
                 if (System.currentTimeMillis() >= nextMetar) {
                     get("https://aviationweather.gov/api/data/metar?ids=WMKK&format=json")?.let { b -> runCatching { LiveParse.metar(b) }.getOrNull()?.let { lastMetar = it } }
                     nextMetar = System.currentTimeMillis() + 600_000

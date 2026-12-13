@@ -254,7 +254,7 @@ class Sim(val air: Airspace, val rnd: Random = Random.Default, val scenario: Sce
                 spawnDeparture(a.callsign.ifEmpty { null }, a.type, exit = a.track)?.let { ev += Event.Spawned(it, "") }
                 continue
             }
-            if (!liveTraffic.isArrival(a) || active().size >= scenario.maxTraffic) continue
+            if (!liveTraffic.isArrival(a, live.destination(a.callsign)) || active().size >= scenario.maxTraffic) continue
             val crossing = prev != null && prev > SECTOR_NM && d <= SECTOR_NM
             val initial = liveFirst && d <= SECTOR_NM && d > 40
             if (!crossing && !initial) continue
