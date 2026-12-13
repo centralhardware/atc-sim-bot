@@ -42,6 +42,15 @@ class Game(
         fixes = air.fixes.map { FixDto(it.name, it.pos.x, it.pos.y, it.entry) },
         stars = air.stars.map { s -> StarDto(s.name, s.runway, s.legs.map { it.fix.name }) },
         coastline = coastline,
+        approaches = air.approaches.map { a ->
+            val legs = (a.transitions.values.flatten() + a.final).distinctBy { it.fix.name }
+            ApproachDto(
+                a.name, a.runway,
+                paths = a.transitions.values.map { t -> (t + a.final).map { it.fix.name } },
+                alts = legs.mapNotNull { l -> l.altFt?.let { l.fix.name to it } }.toMap(),
+                missedFix = a.missedFix.name, missedAlt = a.missedAltFt, holdInbound = a.holdInbound,
+            )
+        },
     )
 
     fun stateMsg(): StateMsg {
@@ -61,7 +70,7 @@ class Game(
                     x = p.pos.x, y = p.pos.y, alt = p.alt, hdg = p.hdg, ias = p.ias, gs = p.vel.len() * 3600, vs = p.vs,
                     phase = p.phase.name, label = s.stateLabel(p),
                     cmdHdg = p.cmdHdg, cmdAlt = p.cmdAlt, cmdIas = p.cmdIas,
-                    star = p.fsm.star.name, origin = p.origin, rwy = p.fsm.rwy?.id ?: p.expectedRunway, emergency = p.emergency?.label,
+                    star = p.fsm.star.name, origin = p.origin, rwy = p.fsm.rwy?.id ?: p.expectedRunway, approach = p.approachName, emergency = p.emergency?.label,
                 )
             },
         )
@@ -170,6 +179,9 @@ class Game(
                 Phase.ESTABLISHED -> emit(p.callsign, "pilot", "$cs, established localiser ${p.fsm.rwy?.id?.let(Phrase::runway)}")
                 Phase.GO_AROUND -> emit(p.callsign, "pilot", "$cs, going around, ${p.fsm.goAroundReason}")
                 Phase.TCAS_RA -> emit(p.callsign, "pilot", "$cs, TCAS RA")
+                Phase.HOLDING -> if (e.from == Phase.GO_AROUND) p.fsm.holdFix?.let {
+                    emit(p.callsign, "pilot", "$cs, missed approach completed, entering the hold at ${spokenFix(it.name)}, ${Phrase.level(p.cmdAlt)}, request vectors")
+                }
                 Phase.VECTORED, Phase.DIRECT, Phase.CLEARED, Phase.INTERCEPTING -> when {
                     e.from == Phase.TCAS_RA -> emit(p.callsign, "pilot", "$cs, clear of conflict, returning to ${Phrase.level(p.cmdAlt)}")
                     e.to == Phase.VECTORED && e.from == Phase.ON_STAR -> emit(p.callsign, "pilot", "$cs, end of STAR, ${Phrase.heading(p.hdg)}, request vectors")

@@ -62,6 +62,7 @@ private val EMERGENCY = Color(0xFFFFA040)
 private val TOOL = Color(0xFFFFE066)
 private val INFO = Color(0xFFB0C0D0)
 private val WEATHER = Color(0xFFE0A030)
+private val APPROACH = Color(0xFF4A6A5E)
 
 private fun utcClock(): String = js("new Date().toISOString().substring(11, 19)")
 
@@ -77,6 +78,7 @@ fun Scope(store: Store, mono: FontFamily, modifier: Modifier) {
     var pan by remember { mutableStateOf(Offset.Zero) } // NM at the view centre
     var size by remember { mutableStateOf(Size.Zero) }
     var vectorMin by remember { mutableStateOf(1) }
+    var showApproaches by remember { mutableStateOf(true) }
     val blockPos = remember { mutableStateMapOf<String, Int>() } // cs → index into BLOCK_DIRS
     var tool by remember { mutableStateOf<Pair<Offset, Offset>?>(null) } // range/bearing line, NM
     var quick by remember { mutableStateOf<Pair<String, Field>?>(null) }
@@ -94,7 +96,32 @@ fun Scope(store: Store, mono: FontFamily, modifier: Modifier) {
     Box(modifier.background(MAP_BG).onSizeChanged { size = Size(it.width.toFloat(), it.height.toFloat()) }) {
         // ---- static video map, cached: rebuilt only when the view or the map changes ----
         val static = store.static
+        val approachesOn = showApproaches
         Box(Modifier.fillMaxSize().drawWithCache {
+            // approach procedures: IAF → IF → FAF → threshold, the missed approach to its hold
+            val app = Path()
+            val appLabels = mutableListOf<Pair<Offset, String>>()
+            if (static != null && approachesOn) {
+                val fixes = static.fixes.associateBy { it.name }
+                for (a in static.approaches) {
+                    val r = static.runways.firstOrNull { it.id == a.runway } ?: continue
+                    for (path in a.paths) {
+                        path.mapNotNull { fixes[it] }.forEachIndexed { i, f -> val o = toScreen(f.x, f.y); if (i == 0) app.moveTo(o.x, o.y) else app.lineTo(o.x, o.y) }
+                        toScreen(r.x, r.y).let { app.lineTo(it.x, it.y) }
+                    }
+                    fixes[a.missedFix]?.let { m ->
+                        val t = toScreen(r.x, r.y); app.moveTo(t.x, t.y); toScreen(m.x, m.y).let { app.lineTo(it.x, it.y) }
+                        // racetrack sketch: inbound leg towards the fix, 4 NM long
+                        val ux = sin(a.holdInbound * PI / 180); val uy = cos(a.holdInbound * PI / 180)
+                        val px = cos(a.holdInbound * PI / 180) * 1.5; val py = -sin(a.holdInbound * PI / 180) * 1.5
+                        val p1 = toScreen(m.x - ux * 4, m.y - uy * 4); val p2 = toScreen(m.x + px, m.y + py); val p3 = toScreen(m.x + px - ux * 4, m.y + py - uy * 4)
+                        val o = toScreen(m.x, m.y)
+                        app.moveTo(p1.x, p1.y); app.lineTo(o.x, o.y); app.lineTo(p2.x, p2.y); app.lineTo(p3.x, p3.y); app.lineTo(p1.x, p1.y)
+                        appLabels += toScreen(m.x, m.y) + Offset(5f, 2f) to "MA ${a.missedAlt / 100}"
+                    }
+                    for ((fx, alt) in a.alts) fixes[fx]?.let { appLabels += toScreen(it.x, it.y) + Offset(5f, 2f) to "A${alt / 100}" }
+                }
+            }
             val coast = Path()
             static?.coastline?.forEach { line ->
                 line.forEachIndexed { i, p -> val o = toScreen(p[0], p[1]); if (i == 0) coast.moveTo(o.x, o.y) else coast.lineTo(o.x, o.y) }
@@ -114,6 +141,8 @@ fun Scope(store: Store, mono: FontFamily, modifier: Modifier) {
                 for (r in 10..60 step 10) drawCircle(MAP_LINE, r * scale, c, style = Stroke(if (r == 60) 1.6f else 0.6f,
                     pathEffect = if (r == 60) PathEffect.dashPathEffect(floatArrayOf(12f, 6f)) else null))
                 drawPath(stars, STAR, style = Stroke(1f, pathEffect = PathEffect.dashPathEffect(floatArrayOf(3f, 5f))))
+                drawPath(app, APPROACH, style = Stroke(1f))
+                for ((o, t) in appLabels) drawText(measurer, t, o, label.copy(color = APPROACH, fontSize = 9.sp))
                 static?.runways?.forEach { r ->
                     val ux = sin(r.course * PI / 180); val uy = cos(r.course * PI / 180)
                     drawLine(RWY, toScreen(r.x, r.y), toScreen(r.x + ux * 2.2, r.y + uy * 2.2), 3f)
@@ -226,6 +255,8 @@ fun Scope(store: Store, mono: FontFamily, modifier: Modifier) {
                 for (m in 1..3) Text("${m}′", color = if (vectorMin == m) SELECTED else UNCONCERNED, fontSize = 11.sp,
                     modifier = Modifier.border(1.dp, if (vectorMin == m) SELECTED else MAP_LINE).clickable { vectorMin = m }.padding(horizontal = 5.dp))
             }
+            Text("APP", color = if (showApproaches) SELECTED else UNCONCERNED, fontSize = 11.sp,
+                modifier = Modifier.padding(top = 4.dp).border(1.dp, if (showApproaches) SELECTED else MAP_LINE).clickable { showApproaches = !showApproaches }.padding(horizontal = 5.dp))
             Text("right-drag or shift-drag: range/bearing", color = MAP_LINE, fontSize = 10.sp)
         }
 

@@ -165,7 +165,7 @@ private fun Strip(p: PlaneDto, selected: Boolean, onClick: () -> Unit) {
         Text("%s  ALT %05d → %05d  HDG %03d → %03d  IAS %03d".fmt(
             p.label, p.alt.roundToInt(), p.cmdAlt.roundToInt(), p.hdg.roundToInt(), p.cmdHdg.roundToInt(), p.ias.roundToInt()),
             color = MID, fontSize = 11.sp)
-        Text("${p.star}${p.rwy?.let { "  RWY $it" } ?: ""}  ${p.phase}", color = DIM, fontSize = 11.sp)
+        Text("${p.approach ?: p.star}${p.rwy?.let { "  RWY $it" } ?: ""}  ${p.phase}", color = DIM, fontSize = 11.sp)
     }
 }
 

@@ -21,14 +21,22 @@ data class StaticMsg(
     val sectorNm: Double, val runways: List<RunwayDto>, val fixes: List<FixDto>, val stars: List<StarDto>,
     /** Video map coastline polylines, each a list of [x, y] NM points. */
     val coastline: List<List<List<Double>>> = emptyList(),
+    val approaches: List<ApproachDto> = emptyList(),
 ) : ServerMsg
+
+/** An instrument approach for the scope: fix-name paths from each IAF to the FAF, altitudes, missed approach hold. */
+@Serializable
+data class ApproachDto(
+    val name: String, val runway: String, val paths: List<List<String>>, val alts: Map<String, Int>,
+    val missedFix: String, val missedAlt: Int, val holdInbound: Double,
+)
 
 @Serializable data class PlaneDto(
     val cs: String, val spoken: String, val type: String, val heavy: Boolean,
     val x: Double, val y: Double, val alt: Double, val hdg: Double, val ias: Double, val gs: Double, val vs: Double,
     val phase: String, val label: String,
     val cmdHdg: Double, val cmdAlt: Double, val cmdIas: Double,
-    val star: String, val origin: String, val rwy: String? = null, val emergency: String? = null,
+    val star: String, val origin: String, val rwy: String? = null, val emergency: String? = null, val approach: String? = null,
 )
 
 /** Sent every tick and after every change. */

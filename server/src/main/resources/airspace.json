@@ -158,6 +158,48 @@
    "lon": 101.8464,
    "entry": false,
    "approximate": true
+  },
+  {
+   "name": "KK811",
+   "lat": 2.60044,
+   "lon": 101.81713,
+   "entry": false,
+   "approximate": true
+  },
+  {
+   "name": "KK803",
+   "lat": 2.60575,
+   "lon": 101.93291,
+   "entry": false,
+   "approximate": true
+  },
+  {
+   "name": "KK821",
+   "lat": 2.90545,
+   "lon": 101.65942,
+   "entry": false,
+   "approximate": true
+  },
+  {
+   "name": "KK812",
+   "lat": 2.56692,
+   "lon": 101.81428,
+   "entry": false,
+   "approximate": true
+  },
+  {
+   "name": "KK804",
+   "lat": 2.46323,
+   "lon": 101.76272,
+   "entry": false,
+   "approximate": true
+  },
+  {
+   "name": "KK822",
+   "lat": 2.83406,
+   "lon": 101.59843,
+   "entry": false,
+   "approximate": true
   }
  ],
  "types": [
@@ -473,5 +515,82 @@
    ]
   }
  ],
- "_starNote": "STAR names follow the eAIP STAR 1G (east) / 1H (west) families, but these leg sequences and constraints are a simplified simulator design, not the published procedures."
+ "_starNote": "STAR names follow the eAIP STAR 1G (east) / 1H (west) families, but these leg sequences and constraints are a simplified simulator design, not the published procedures.",
+ "approaches": [
+  {
+   "name": "ILS 32R",
+   "runway": "32R",
+   "transitions": {
+    "KK801": [
+     {
+      "fix": "KK801",
+      "altFt": 4000,
+      "speedKt": 180
+     }
+    ],
+    "KK803": [
+     {
+      "fix": "KK803",
+      "altFt": 5000,
+      "speedKt": 210
+     },
+     {
+      "fix": "KK801",
+      "altFt": 4000,
+      "speedKt": 180
+     }
+    ]
+   },
+   "final": [
+    {
+     "fix": "KK811",
+     "altFt": 3000,
+     "speedKt": 160
+    }
+   ],
+   "missed": {
+    "altFt": 3000,
+    "fix": "KK821",
+    "holdInbound": 327.1
+   }
+  },
+  {
+   "name": "ILS 32L",
+   "runway": "32L",
+   "transitions": {
+    "KK802": [
+     {
+      "fix": "KK802",
+      "altFt": 4000,
+      "speedKt": 180
+     }
+    ],
+    "KK804": [
+     {
+      "fix": "KK804",
+      "altFt": 5000,
+      "speedKt": 210
+     },
+     {
+      "fix": "KK802",
+      "altFt": 4000,
+      "speedKt": 180
+     }
+    ]
+   },
+   "final": [
+    {
+     "fix": "KK812",
+     "altFt": 3000,
+     "speedKt": 160
+    }
+   ],
+   "missed": {
+    "altFt": 3000,
+    "fix": "KK822",
+    "holdInbound": 326.7
+   }
+  }
+ ],
+ "_approachNote": "Instrument approach procedures are APPROXIMATE (IAF/IF/FAF/missed fixes placed on or beside the extended centrelines), not the published WMKK charts. Not for navigation."
 }

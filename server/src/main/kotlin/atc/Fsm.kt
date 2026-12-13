@@ -15,6 +15,10 @@ enum class Phase {
     /** Under ATC vectors: flies the commanded heading. */
     VECTORED,
     DIRECT,
+    /** Cleared for an approach via a transition: flies the procedure legs with their constraints on its own. */
+    APPROACH_TRANSITION,
+    /** Holding over a fix as published (racetrack). */
+    HOLDING,
     /** Approved weather deviation: flies its offset heading until clear of the cell. */
     DEVIATING,
     /** Cleared for the ILS but not yet converging on the localiser; still flies the last heading. */
@@ -67,7 +71,9 @@ object SpeedEvent : AtcEvent
 class DirectEvent(val fix: Fix, val starLeg: Int? = null) : AtcEvent
 /** Rejoin the STAR at leg [leg]. */
 class ResumeStarEvent(val leg: Int) : AtcEvent
-class IlsEvent(val rwy: Runway) : AtcEvent
+/** [legs]: procedure legs when cleared "via" a transition; [missed]: the published missed approach hold fix. */
+class IlsEvent(val rwy: Runway, val legs: List<StarLeg> = emptyList(), val missed: Fix? = null, val missedInbound: Double = 0.0) : AtcEvent
+class HoldEvent(val fix: Fix, val inbound: Double) : AtcEvent
 object GoAroundEvent : AtcEvent
 object HandoffEvent : AtcEvent
 object DeviationEvent : AtcEvent
@@ -84,6 +90,16 @@ class PlaneFsm(val star: Star) {
     var raSense = 0; private set
     /** The phase the RA interrupted; the plane returns to it when clear of conflict. */
     var beforeRa = Phase.VECTORED; private set
+
+    /** Approach procedure legs and the one being flown. */
+    var procLegs: List<StarLeg> = emptyList(); private set
+    var procLeg = 0; private set
+    var missedFix: Fix? = null; private set
+    private var missedInbound = 0.0
+    var holdFix: Fix? = null; private set
+    var holdInbound = 0.0; private set
+    val procFix: Fix? get() = procLegs.getOrNull(procLeg)?.fix
+    val lastProcLeg get() = procLeg >= procLegs.lastIndex
 
     private var currentPhase = Phase.ON_STAR
     val legFix: Fix get() = star.legs[leg.coerceAtMost(star.legs.lastIndex)].fix
@@ -119,8 +135,11 @@ class PlaneFsm(val star: Star) {
         }
         fun State.directTo() = transition<DirectEvent> { targetState = st(Phase.DIRECT) }
             .onTriggered { fix = it.event.fix; rwy = null }
-        fun State.clearedIls() = transition<IlsEvent> { targetState = st(Phase.CLEARED) }
-            .onTriggered { rwy = it.event.rwy }
+        fun State.clearedIls() = transitionOn<IlsEvent> {
+            targetState = { if (event.legs.isEmpty()) st(Phase.CLEARED) else st(Phase.APPROACH_TRANSITION) }
+        }.onTriggered { e -> e.event.let { rwy = it.rwy; procLegs = it.legs; procLeg = 0; missedFix = it.missed; missedInbound = it.missedInbound } }
+        fun State.hold() = transition<HoldEvent> { targetState = st(Phase.HOLDING) }
+            .onTriggered { holdFix = it.event.fix; holdInbound = it.event.inbound; fix = null }
         fun State.vectors() = transition<HeadingEvent> { targetState = st(Phase.VECTORED) }
             .onTriggered { rwy = null; fix = null }
         fun State.atcGoAround() = transition<GoAroundEvent> { targetState = st(Phase.GO_AROUND) }
@@ -148,8 +167,11 @@ class PlaneFsm(val star: Star) {
             transition<DirectEvent> { guard = { event.starLeg != null } }.onTriggered { leg = it.event.starLeg!! }
             transition<DirectEvent> { guard = { event.starLeg == null }; targetState = st(Phase.DIRECT) }
                 .onTriggered { fix = it.event.fix; rwy = null }
-            // cleared for the approach via the STAR: intercepts after the last fix
-            transition<IlsEvent>().onTriggered { rwy = it.event.rwy }
+            // cleared for the approach via the STAR: intercepts after the last fix; "via" a transition flies the procedure
+            transition<IlsEvent> { guard = { event.legs.isEmpty() } }.onTriggered { e -> e.event.let { rwy = it.rwy; missedFix = it.missed; missedInbound = it.missedInbound } }
+            transition<IlsEvent> { guard = { event.legs.isNotEmpty() }; targetState = st(Phase.APPROACH_TRANSITION) }
+                .onTriggered { e -> e.event.let { rwy = it.rwy; procLegs = it.legs; procLeg = 0; missedFix = it.missed; missedInbound = it.missedInbound } }
+            hold()
             transition<Sensed> { guard = { event.facts.let { !it.collided && !it.outOfSector && it.raSense == 0 && it.fixReached } && !lastLeg } }
                 .onTriggered { leg++ }
             transitionOn<Sensed> {
@@ -158,6 +180,16 @@ class PlaneFsm(val star: Star) {
             }
         }
         fun State.deviation() = transition<DeviationEvent> { targetState = st(Phase.DEVIATING) }.onTriggered { fix = null }
+        with(st(Phase.APPROACH_TRANSITION)) {
+            vectors(); accepts(AltitudeEvent, SpeedEvent); directTo(); clearedIls(); hold()
+            transition<Sensed> { guard = { event.facts.let { !it.collided && !it.outOfSector && it.raSense == 0 && it.fixReached } && !lastProcLeg } }
+                .onTriggered { procLeg++ }
+            sensed(Phase.CLEARED, { it.fixReached && lastProcLeg })
+        }
+        with(st(Phase.HOLDING)) { vectors(); accepts(AltitudeEvent, SpeedEvent); directTo(); clearedIls(); resumeStar(); hold() }
+        with(st(Phase.VECTORED)) { hold() }
+        with(st(Phase.DIRECT)) { hold() }
+        with(st(Phase.CLEARED)) { hold() }
         with(st(Phase.DEVIATING)) {
             vectors(); accepts(AltitudeEvent, SpeedEvent); directTo(); clearedIls(); resumeStar()
             sensed(Phase.VECTORED, { it.weatherClear })
@@ -202,8 +234,12 @@ class PlaneFsm(val star: Star) {
             }.onTriggered { onGs = true }
         }
         with(st(Phase.GO_AROUND)) {
-            vectors(); accepts(AltitudeEvent, SpeedEvent); directTo(); clearedIls(); resumeStar()
-            sensed(Phase.VECTORED, { it.missedApproachAltReached })
+            vectors(); accepts(AltitudeEvent, SpeedEvent); directTo(); clearedIls(); resumeStar(); hold()
+            // missed approach altitude: on to the published hold, or vectors if there is none
+            transitionOn<Sensed> {
+                guard = { event.facts.let { !it.collided && !it.outOfSector && it.raSense == 0 && it.missedApproachAltReached } }
+                targetState = { if (missedFix != null) st(Phase.HOLDING) else st(Phase.VECTORED) }
+            }.onTriggered { holdFix = missedFix; holdInbound = missedInbound }
             onEntry { onGs = false }
         }
         with(st(Phase.TCAS_RA)) {

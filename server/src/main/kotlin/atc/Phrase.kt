@@ -83,7 +83,7 @@ fun normalisePhrase(text: String): String {
 private val KEYWORDS = listOf(
     "climb", "descend", "maintain", "heading", "speed", "direct", "proceed", "cleared", "approach", "runway",
     "contact", "tower", "resume", "reduce", "increase", "knots", "level", "flight", "around", "report", "confirm",
-    "height", "altitude", "position", "distance", "intentions", "established", "expect", "vectors", "deviation", "approved", "expedite",
+    "height", "altitude", "position", "distance", "intentions", "established", "expect", "vectors", "deviation", "approved", "expedite", "published", "holding",
 )
 
 private fun editDistance(a: String, b: String): Int {
@@ -151,6 +151,10 @@ private val PHRASE_RULES = listOf(
             .map { it.groupValues[1].replace(" ", "").uppercase() }.toList()
         Cmd.Direct(m.groupValues[1].replace(" ", "").uppercase(), then)
     },
+    PhraseRule(Regex("""cleared (?:for )?(?:the )?ils(?: approach)?(?: runway)? (\d{2})(?: ?(l|r|left|right))? via ([a-z]{2,5}(?: ?\d{1,3})?)""")) { m ->
+        Cmd.Ils(m.groupValues[1] + (m.groupValues[2].firstOrNull()?.uppercaseChar()?.toString() ?: ""), m.groupValues[3].replace(" ", "").uppercase())
+    },
+    PhraseRule(Regex("""hold (?:at|over) ([a-z]{2,5}(?: ?\d{1,3})?)(?: as published)?""")) { m -> Cmd.Hold(m.groupValues[1].replace(" ", "").uppercase()) },
     PhraseRule(Regex("""cleared (?:for )?(?:the )?ils(?: approach)?(?: runway)? (\d{2})(?: ?(l|r|left|right))?""")) { m ->
         Cmd.Ils(m.groupValues[1] + (m.groupValues[2].firstOrNull()?.uppercaseChar()?.toString() ?: ""))
     },

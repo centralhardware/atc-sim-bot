@@ -135,8 +135,11 @@ class Nlu(private val def: AirspaceDef) {
                         return NluResult.SayAgain("speed without a speed word")
                         else Normalize.speed(s.words)?.let { Cmd.Speed(it) } ?: return NluResult.SayAgain("speed")
                     // a fix after "resume" names the STAR; after "hold" there is no sim command yet
-                    "FIX" -> if ("direct" !in on) null
-                        else Normalize.fix(s.words, def)?.let { Cmd.Direct(it) } ?: return NluResult.SayAgain("fix")
+                    "FIX" -> when {
+                        "hold" in on -> Normalize.fix(s.words, def)?.let { Cmd.Hold(it) } ?: return NluResult.SayAgain("fix")
+                        "direct" !in on -> null
+                        else -> Normalize.fix(s.words, def)?.let { Cmd.Direct(it) } ?: return NluResult.SayAgain("fix")
+                    }
                     "RWY" -> Normalize.runway(s.words, def)?.let { Cmd.Ils(it) } ?: return NluResult.SayAgain("runway")
                     else -> null
                 }

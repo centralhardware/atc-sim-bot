@@ -20,10 +20,16 @@ import kotlin.math.*
 )
 @Serializable data class StarLegDef(val fix: String, val altFt: Int? = null, val speedKt: Int? = null)
 @Serializable data class StarDef(val name: String, val entry: String, val runway: String, val legs: List<StarLegDef>)
+@Serializable data class MissedDef(val altFt: Int, val fix: String, val holdInbound: Double)
+@Serializable data class ApproachDef(
+    val name: String, val runway: String, val transitions: Map<String, List<StarLegDef>>,
+    val final: List<StarLegDef>, val missed: MissedDef,
+)
 @Serializable data class CoastlineDef(val lines: List<List<List<Double>>>)
 @Serializable data class AirspaceDef(
     val arp: LatLon, val runways: List<RunwayDef>, val fixes: List<FixDef>,
     val types: List<TypeDef>, val airlines: List<AirlineDef>, val stars: List<StarDef> = emptyList(),
+    val approaches: List<ApproachDef> = emptyList(),
 )
 
 /** Flat-earth NM coordinates around the ARP: x east, y north. Good enough inside 60 NM. */
@@ -47,6 +53,16 @@ class Star(val name: String, val runway: String, val legs: List<StarLeg>) {
     val entry get() = legs.first().fix
 }
 
+/** An instrument approach: transitions from each IAF, the common final legs, and the missed approach with its hold. */
+class Approach(
+    val name: String, val runway: String, val transitions: Map<String, List<StarLeg>>, val final: List<StarLeg>,
+    val missedFix: Fix, val missedAltFt: Int, val holdInbound: Double,
+) {
+    /** Legs flown when cleared "via [fix]": its transition plus the final, or the final from that fix on. */
+    fun legsVia(fix: String): List<StarLeg>? =
+        transitions[fix]?.let { it + final } ?: final.indexOfFirst { it.fix.name == fix }.takeIf { it >= 0 }?.let { final.drop(it) }
+}
+
 class Airspace(val def: AirspaceDef) {
     private val cosLat = cos(Math.toRadians(def.arp.lat))
     fun toVec(lat: Double, lon: Double) = Vec((lon - def.arp.lon) * 60 * cosLat, (lat - def.arp.lat) * 60)
@@ -59,6 +75,12 @@ class Airspace(val def: AirspaceDef) {
     val types = def.types.associateBy { it.code }
     val stars = def.stars.map { sd -> Star(sd.name, sd.runway, sd.legs.map { StarLeg(fix(it.fix)!!, it.altFt, it.speedKt) }) }
 
+    val approaches = def.approaches.map { a ->
+        fun legs(l: List<StarLegDef>) = l.map { StarLeg(fix(it.fix)!!, it.altFt, it.speedKt) }
+        Approach(a.name, a.runway, a.transitions.mapValues { legs(it.value) }, legs(a.final), fix(a.missed.fix)!!, a.missed.altFt, a.missed.holdInbound)
+    }
+
+    fun approach(runway: String) = approaches.firstOrNull { it.runway == runway }
     fun runway(id: String) = runways.firstOrNull { it.id == id && it.active }
     fun fix(name: String) = fixes.firstOrNull { it.name == name }
 

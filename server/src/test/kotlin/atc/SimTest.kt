@@ -458,4 +458,48 @@ class SimTest {
         repeat(300) { sim.tick(1.0) }
         assertEquals(null, fast.expediteFpm)
     }
+
+    @Test fun approachProcedures() {
+        assertEquals(listOf(Cmd.Ils("32R", "KK801")), parseCommands("ILS 32R VIA KK801"))
+        assertEquals(listOf(Cmd.Ils("32R", "KK801")), parseCommands("ILS32R VIA KK801"))
+        assertEquals(listOf(Cmd.Hold("KK801")), parseCommands("HOLD KK801"))
+        assertEquals(listOf(Cmd.Ils("32R", "KK801")), parseLine("cleared ILS approach runway 32R via KK801", air))
+        assertEquals(listOf(Cmd.Hold("KK801")), parseLine("hold at KK801 as published", air))
+        assertEquals(listOf(Cmd.Ils("32R")), parseLine("cleared ILS approach runway 32R", air))
+
+        // via the offset IAF: flies KK803 → KK801 → KK811 on its own, descending, and lands
+        val sim = sim()
+        val iaf = air.fix("KK803")!!
+        val p = plane(sim, "THA350", Vec(iaf.pos.x + 8, iaf.pos.y - 6), 9000.0, 300.0, ias = 230.0)
+        val reply = sim.apply(p, parseCommands("ILS 32R VIA KK803")!!).first
+        assertTrue(reply.contains("via KK eight zero tree"), reply)
+        assertEquals(Phase.APPROACH_TRANSITION, p.phase)
+        val seen = mutableSetOf<String>()
+        var maxAlt = p.alt
+        repeat(900) {
+            sim.tick(1.0); p.fsm.procFix?.let { seen += it.name }
+            if (p.phase == Phase.APPROACH_TRANSITION) { assertTrue(p.alt <= maxAlt + 1, "climbed"); maxAlt = p.alt }
+            if (p.phase == Phase.ON_GLIDESLOPE && p.fsm.rwy != null) sim.apply(p, parseCommands("HO")!!)
+        }
+        assertEquals(setOf("KK803", "KK801", "KK811"), seen)
+        assertEquals(Phase.LANDED, p.phase, sim.renderScope(1))
+
+        // published missed approach: runway heading to 3000, then the hold at KK821
+        val g = Plane("MAS1", "Malaysian", air.types.getValue("A320"), r32r.thr + unit(r32r.course + 180).let { Vec(it.x * 12, it.y * 12) }, 3000.0, r32r.course, 180.0, star)
+        sim.planes += g
+        sim.apply(g, parseCommands("H${r32r.course.toInt()} ILS 32R")!!)
+        repeat(30) { sim.tick(1.0) }
+        sim.apply(g, parseCommands("GA")!!)
+        assertEquals(Phase.GO_AROUND, g.phase)
+        repeat(200) { sim.tick(1.0) }
+        assertEquals(Phase.HOLDING, g.phase, sim.renderScope(1))
+        assertEquals("KK821", g.fsm.holdFix?.name)
+        repeat(400) { sim.tick(1.0) }
+        assertTrue((g.pos - air.fix("KK821")!!.pos).len() < 8, "stays near the hold fix")
+
+        // ATC hold at the IF
+        val h = plane(sim, "THA352", Vec(20.0, -30.0), 6000.0, 300.0)
+        sim.apply(h, parseCommands("HOLD KK801")!!)
+        assertEquals(Phase.HOLDING, h.phase)
+    }
 }

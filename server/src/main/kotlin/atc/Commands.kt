@@ -10,7 +10,10 @@ sealed interface Cmd {
     data class Speed(val kt: Int) : Cmd
     /** Direct to [fix], then on through [then] in order. */
     data class Direct(val fix: String, val then: List<String> = emptyList()) : Cmd
-    data class Ils(val runway: String) : Cmd
+    /** ILS clearance; [via] names a transition (IAF) or procedure fix the plane then flies on its own. */
+    data class Ils(val runway: String, val via: String? = null) : Cmd
+    /** Hold over a fix as published. */
+    data class Hold(val fix: String) : Cmd
     data object GoAround : Cmd
     data object Handoff : Cmd
     data object ResumeStar : Cmd
@@ -33,7 +36,7 @@ private val FL = Regex("FL(\\d{2,3})")
 private val SPD = Regex("S(\\d{3})")
 private val ILS = Regex("ILS(\\w+)")
 private val FIX_TOKEN = Regex("[A-Z]{2,5}\\d{0,3}")
-private val KEYWORD_TOKENS = setOf("DCT", "ILS", "EXP", "GA", "HO", "RS", "FL")
+private val KEYWORD_TOKENS = setOf("DCT", "ILS", "EXP", "GA", "HO", "RS", "FL", "HOLD", "VIA", "DEV", "EXD", "EXC")
 
 /** Parses "H270 A50 S210", "DCT VKL", "ILS 32L", "GA", "HO". Returns null if any token is invalid. */
 fun parseCommands(line: String): List<Cmd>? {
@@ -61,8 +64,15 @@ fun parseCommands(line: String): List<Cmd>? {
                 while (j < t.size && FIX_TOKEN.matches(t[j]) && t[j] !in KEYWORD_TOKENS && FL.matchEntire(t[j]) == null) j++
                 out += Cmd.Direct(t[i + 1], t.subList(i + 2, j).toList()); i = j
             }
-            tok == "ILS" && i + 1 < t.size -> { out += Cmd.Ils(t[i + 1]); i += 2 }
-            ILS.matchEntire(tok) != null -> { out += Cmd.Ils(ILS.matchEntire(tok)!!.groupValues[1]); i++ }
+            tok == "ILS" && i + 1 < t.size -> {
+                val via = t.getOrNull(i + 3)?.takeIf { t.getOrNull(i + 2) == "VIA" }
+                out += Cmd.Ils(t[i + 1], via); i += if (via != null) 4 else 2
+            }
+            ILS.matchEntire(tok) != null -> {
+                val via = t.getOrNull(i + 2)?.takeIf { t.getOrNull(i + 1) == "VIA" }
+                out += Cmd.Ils(ILS.matchEntire(tok)!!.groupValues[1], via); i += if (via != null) 3 else 1
+            }
+            tok == "HOLD" && i + 1 < t.size -> { out += Cmd.Hold(t[i + 1]); i += 2 }
             tok == "GA" -> { out += Cmd.GoAround; i++ }
             tok == "HO" -> { out += Cmd.Handoff; i++ }
             tok == "RS" -> { out += Cmd.ResumeStar; i++ }
@@ -131,8 +141,23 @@ fun Sim.apply(p: Plane, cmds: List<Cmd>): Pair<String, Event?> {
             is Cmd.Ils -> air.runway(c.runway)?.let { r ->
                 // far above the glide path and already close in: a real crew can't make it
                 if (p.phase != Phase.ON_STAR && aboveGlidePath(p, r) > TOO_HIGH_FT && p.ilsGeometry(r).first < 15) { refusal = "too high for the approach"; null }
-                else IlsEvent(r)
+                else {
+                    val app = air.approach(r.id)
+                    val legs = c.via?.let { v -> app?.legsVia(v) ?: run { refusal = "no approach ${Phrase.runway(r.id)} via ${spokenFix(v)}"; return@let null } }
+                    if (c.via != null && legs == null) null
+                    else IlsEvent(r, legs ?: emptyList(), app?.missedFix, app?.holdInbound ?: r.course)
+                }
             }.also { if (it == null && refusal == null) refusal = "${Phrase.runway(c.runway)} not in use" }
+            is Cmd.Hold -> air.fix(c.fix)?.let { f ->
+                // published hold: an approach fix holds inbound on the final course, any other fix inbound from where the plane is
+                val app = air.approaches.firstOrNull { a -> a.missedFix === f || (a.transitions.values.flatten() + a.final).any { it.fix === f } }
+                val inbound = when {
+                    app == null -> (f.pos - p.pos).bearing()
+                    app.missedFix === f -> app.holdInbound
+                    else -> air.runways.first { it.id == app.runway }.course
+                }
+                HoldEvent(f, inbound)
+            }.also { if (it == null) refusal = "unknown fix ${c.fix}" }
             Cmd.GoAround -> GoAroundEvent
             Cmd.Handoff -> HandoffEvent
             Cmd.ResumeStar -> ResumeStarEvent(rejoinLeg(p))
@@ -170,13 +195,19 @@ fun Sim.apply(p: Plane, cmds: List<Cmd>): Pair<String, Event?> {
             is Cmd.Ils -> {
                 // leaving own navigation: keep the present heading until vectored
                 if (phaseBefore == Phase.DIRECT) { p.cmdHdg = p.hdg; p.turnDir = null }
-                val high = phaseBefore != Phase.ON_STAR && cmds.none { it is Cmd.Altitude } &&
+                val high = phaseBefore != Phase.ON_STAR && c.via == null && cmds.none { it is Cmd.Altitude } &&
                     air.runway(c.runway)?.let { aboveGlidePath(p, it) > HIGH_FT } == true
-                "cleared ILS approach ${Phrase.runway(c.runway)}" + (if (phaseBefore == Phase.ON_STAR) " via the STAR" else "") +
+                if (c.via != null) {
+                    // on the procedure: descend and slow down as published
+                    p.altAssigned = false; p.speedAssigned = false
+                    p.approachName = "ILS ${c.runway} via ${c.via}"
+                } else p.approachName = "ILS ${c.runway}"
+                "cleared ILS approach ${Phrase.runway(c.runway)}" + (if (c.via != null) " via ${spokenFix(c.via)}" else if (phaseBefore == Phase.ON_STAR) " via the STAR" else "") +
                     if (high) ", request descent" else ""
             }
             Cmd.GoAround -> "going around"
             Cmd.Handoff -> "contact Kuala Lumpur Tower one one eight decimal eight, good day"
+            is Cmd.Hold -> { p.route.clear(); "holding at ${spokenFix(c.fix)} as published" }
             is Cmd.Deviation -> {
                 p.devResumeFix = if (phaseBefore == Phase.ON_STAR) p.fsm.star.legs[p.fsm.leg].fix else p.fsm.fix ?: p.devResumeFix
                 p.devStart = simTime; p.devRequest = null; p.route.clear()

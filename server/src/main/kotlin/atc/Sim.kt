@@ -63,6 +63,12 @@ class Plane(
     var clearOfWeather = false
     /** Expedited climb/descent: minimum rate in fpm (0 = just 1.6x normal), until the level is reached. */
     var expediteFpm: Double? = null
+    /** The approach the plane is cleared for, as shown on the strip. */
+    var approachName: String? = null
+    /** Racetrack state: the hold being flown, whether the fix was reached, end of the current outbound leg. */
+    var holdFlown: Fix? = null
+    var holdArrived = false
+    var holdOutUntil = 0.0
     /** Runway from an "expect approach" instruction; until then the STAR's runway. */
     var expectRwy: String? = null
     val expectedRunway get() = expectRwy ?: fsm.star.runway
@@ -227,7 +233,7 @@ class Sim(val air: Airspace, val rnd: Random = Random.Default) {
             // reaching the fix, the missed-approach altitude or clear of conflict: hold the present heading
             if (p.phase == Phase.VECTORED && before != Phase.VECTORED) { p.cmdHdg = p.hdg; p.turnDir = null }
             // end of the STAR with an approach clearance: turn onto the localiser course
-            if (p.phase == Phase.CLEARED && before == Phase.ON_STAR) { p.cmdHdg = p.fsm.rwy!!.course; p.ownIntercept = true }
+            if (p.phase == Phase.CLEARED && (before == Phase.ON_STAR || before == Phase.APPROACH_TRANSITION)) { p.cmdHdg = p.fsm.rwy!!.course; p.ownIntercept = true }
             entered(p, before)?.let { ev += it }
             if (!p.phase.terminal) pilotCall(p)?.let { ev += Event.PilotCall(p, it) }
         }
@@ -409,7 +415,11 @@ class Sim(val air: Airspace, val rnd: Random = Random.Default) {
             raSense = if (ph == Phase.TCAS_RA) 0 else ra[p.callsign] ?: 0,
             raClear = ph == Phase.TCAS_RA && p.callsign !in ra,
         )
-        val fix = if (ph == Phase.ON_STAR) p.fsm.legFix else p.fsm.fix.takeIf { ph == Phase.DIRECT }
+        val fix = when (ph) {
+            Phase.ON_STAR -> p.fsm.legFix
+            Phase.APPROACH_TRANSITION -> p.fsm.procFix
+            else -> p.fsm.fix.takeIf { ph == Phase.DIRECT }
+        }
         val rwy = p.fsm.rwy.takeIf { ph in setOf(Phase.CLEARED, Phase.INTERCEPTING) || ph.onLocaliser }
         if (rwy == null) return base.copy(
             fixReached = fix != null && (fix.pos - p.pos).len() < 1.5,
@@ -461,6 +471,28 @@ class Sim(val air: Airspace, val rnd: Random = Random.Default) {
             }
             ph == Phase.DIRECT && fix != null -> { tgtHdg = (fix.pos - p.pos).bearing(); turnDir = null }
             ph == Phase.DEVIATING -> { tgtHdg = p.devHdg; turnDir = null }
+            ph == Phase.APPROACH_TRANSITION && p.fsm.procFix != null -> {
+                tgtHdg = (p.fsm.procFix!!.pos - p.pos).bearing(); turnDir = null
+                val legs = p.fsm.procLegs.drop(p.fsm.procLeg)
+                // descend on the procedure, never climbing for a constraint
+                if (!p.altAssigned) { tgtAlt = legs.firstNotNullOfOrNull { it.altFt }?.toDouble()?.coerceAtMost(p.alt) ?: p.alt; p.cmdAlt = tgtAlt }
+                if (!p.speedAssigned) legs.firstNotNullOfOrNull { it.speedKt }?.let { tgtIas = it.toDouble(); p.cmdIas = tgtIas }
+            }
+            ph == Phase.HOLDING && p.fsm.holdFix != null -> {
+                val hf = p.fsm.holdFix!!
+                if (p.holdFlown !== hf) { p.holdFlown = hf; p.holdArrived = false }
+                val toFix = hf.pos - p.pos
+                when {
+                    // over the fix: right turn outbound, one minute after the turn
+                    toFix.len() < 1.0 && (!p.holdArrived || simTime >= p.holdOutUntil) -> {
+                        p.holdArrived = true; p.holdOutUntil = simTime + 120
+                        tgtHdg = norm360(p.fsm.holdInbound + 180); turnDir = 'R'
+                    }
+                    p.holdArrived && simTime < p.holdOutUntil -> { tgtHdg = norm360(p.fsm.holdInbound + 180); turnDir = 'R' }
+                    else -> { tgtHdg = toFix.bearing(); turnDir = if (p.holdArrived && abs(angleDiff(p.hdg, tgtHdg)) > 90) 'R' else null }
+                }
+                if (!p.speedAssigned) { tgtIas = min(p.cmdIas, 210.0); p.cmdIas = tgtIas }
+            }
             (ph == Phase.CLEARED || ph == Phase.INTERCEPTING) && p.ownIntercept && r != null -> {
                 val (_, xt) = p.ilsGeometry(r)
                 tgtHdg = norm360(r.course - (xt * 45).coerceIn(-30.0, 30.0)); turnDir = null
@@ -537,6 +569,8 @@ class Sim(val air: Airspace, val rnd: Random = Random.Default) {
         Phase.VECTORED -> "H%03d".format(p.cmdHdg.roundToInt())
         Phase.DIRECT -> p.fsm.fix?.name ?: "DCT"
         Phase.DEVIATING -> "WX%s%02d".format(p.devDir, p.devDeg)
+        Phase.APPROACH_TRANSITION -> "A${p.fsm.rwy?.id}>${p.fsm.procFix?.name}"
+        Phase.HOLDING -> "HLD ${p.fsm.holdFix?.name}"
         Phase.CLEARED -> "C${p.fsm.rwy?.id}"
         Phase.INTERCEPTING -> "I${p.fsm.rwy?.id}"
         Phase.ESTABLISHED -> "L${p.fsm.rwy?.id}"
