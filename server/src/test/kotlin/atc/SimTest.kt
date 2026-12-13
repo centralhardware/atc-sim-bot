@@ -884,4 +884,21 @@ class SimTest {
         assertEquals(ProcessingResult.IGNORED, f.process(InitialCallEvent))
         assertEquals(Phase.ON_STAR, f.phase)
     }
+
+    @Test fun verticalAndSpeedModesAreExclusiveStates() {
+        val f = fsm()
+        assertEquals(VerticalMode.INIT, f.vertical)
+        assertEquals(ProcessingResult.IGNORED, f.process(ReleaseViaEvent), "nothing to release yet")
+        f.drive(VerticalInitEvent(viaStar = true)); assertEquals(VerticalMode.VIA_STAR, f.vertical)
+        assertEquals(ProcessingResult.IGNORED, f.process(VerticalInitEvent(false)), "initialised once")
+        // a level cancels the via; releasing it leaves the plane on its own level, never back on the via
+        f.drive(AssignAltEvent); assertEquals(VerticalMode.ASSIGNED, f.vertical)
+        assertEquals(ProcessingResult.IGNORED, f.process(ReleaseViaEvent))
+        f.drive(ReleaseAltEvent); assertEquals(VerticalMode.OWN, f.vertical)
+        f.drive(ViaStarEvent, ViaStarEvent); assertEquals(VerticalMode.VIA_STAR, f.vertical)
+        // speed is its own region
+        assertFalse(f.speedAssigned); f.drive(AssignSpeedEvent); assertTrue(f.speedAssigned)
+        assertEquals(VerticalMode.VIA_STAR, f.vertical); assertEquals(Phase.ON_STAR, f.phase)
+        f.drive(ReleaseSpeedEvent); assertFalse(f.speedAssigned)
+    }
 }

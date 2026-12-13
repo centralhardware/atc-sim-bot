@@ -98,6 +98,23 @@ class AssignEvent(val to: Owner) : OwnerEvent
 /** Handed to tower or the next sector, or gone: no longer ours or the AI's. */
 object TransferEvent : OwnerEvent
 
+/**
+ * Vertical mode. INIT until the first tick decides (a scenario may clear arrivals "descend via STAR" from the start);
+ * OWN keeps the present level (or flies a cleared procedure's published levels); ASSIGNED flies the controller's level;
+ * VIA_STAR descends via the STAR's published constraints.
+ */
+enum class VerticalMode { INIT, OWN, ASSIGNED, VIA_STAR }
+
+// Vertical / speed region events
+sealed interface ModeEvent : Event
+class VerticalInitEvent(val viaStar: Boolean) : ModeEvent
+object AssignAltEvent : ModeEvent
+object ReleaseAltEvent : ModeEvent
+object ViaStarEvent : ModeEvent
+object ReleaseViaEvent : ModeEvent
+object AssignSpeedEvent : ModeEvent
+object ReleaseSpeedEvent : ModeEvent
+
 /** One-off pilot calls a plane makes at most once (re-armed by an "expect … later"). */
 enum class RadioCall { DIRECT, DESCENT, DEVIATION, HIGH_SPEED, RIDE_REPORT, RUNWAY_IN_SIGHT }
 /** Calls the pilot owes the controller after something happened. */
@@ -161,6 +178,10 @@ class PlaneFsm(val star: Star) {
     private var currentPhase = Phase.ON_STAR
     private var currentGround = GroundStage.AIRBORNE
     val ground: GroundStage get() = currentGround
+    private var currentVertical = VerticalMode.INIT
+    val vertical: VerticalMode get() = currentVertical
+    var speedAssigned = false; private set
+
     // ---- radio region data (each value belongs to the sub-state that holds it) ----
     var requestState = "REQ_IDLE"; private set
     var requestText: String? = null; private set
@@ -189,6 +210,32 @@ class PlaneFsm(val star: Star) {
      * Parallel regions, each with its own events: "flight" (the flight phases) and "ground" (after landing).
      */
     val machine: StateMachine = createStdLibStateMachine("plane", childMode = ChildMode.PARALLEL) {
+        // ---- vertical mode region ----
+        with(addState(DefaultState("vertical"))) {
+            val v = VerticalMode.entries.associateWith { m ->
+                (if (m == VerticalMode.INIT) addInitialState(DefaultState("V_${m.name}")) else addState(DefaultState("V_${m.name}")))
+                    .also { st -> st.onEntry { currentVertical = m } }
+            }
+            v.getValue(VerticalMode.INIT).transitionOn<VerticalInitEvent> {
+                targetState = { v.getValue(if (event.viaStar) VerticalMode.VIA_STAR else VerticalMode.OWN) }
+            }
+            for ((m, st) in v) {
+                // a level from the controller, or "descend via", from any mode (again: a new level or a renewed via)
+                if (m == VerticalMode.ASSIGNED) st.transition<AssignAltEvent>() else st.transition<AssignAltEvent> { targetState = v.getValue(VerticalMode.ASSIGNED) }
+                if (m == VerticalMode.VIA_STAR) st.transition<ViaStarEvent>() else st.transition<ViaStarEvent> { targetState = v.getValue(VerticalMode.VIA_STAR) }
+            }
+            v.getValue(VerticalMode.ASSIGNED).transition<ReleaseAltEvent> { targetState = v.getValue(VerticalMode.OWN) }
+            v.getValue(VerticalMode.VIA_STAR).transition<ReleaseViaEvent> { targetState = v.getValue(VerticalMode.OWN) }
+        }
+        // ---- speed mode region ----
+        with(addState(DefaultState("speed"))) {
+            val own = addInitialState(DefaultState("SPEED_OWN")); val assigned = addState(DefaultState("SPEED_ASSIGNED"))
+            own.onEntry { speedAssigned = false }; assigned.onEntry { speedAssigned = true }
+            own.transition<AssignSpeedEvent> { targetState = assigned }
+            assigned.transition<AssignSpeedEvent>()
+            assigned.transition<ReleaseSpeedEvent> { targetState = own }
+        }
+
         // ---- radio region: parallel sub-regions, each driven by its own events ----
         with(addState(DefaultState("radio", childMode = ChildMode.PARALLEL))) {
             // the pilot's request: idle → requested → granted (idle) / refused (cooldown or expect-later) → idle

@@ -45,8 +45,13 @@ class Plane(
     var vel = Vec(0.0, 0.0) // ground velocity, NM/s
     var topicId: Long? = null
     // ATC-assigned level/speed override the STAR constraints
-    var altAssigned = false
-    var speedAssigned = false
+    // vertical and speed modes live in the machine; these change them only through its events
+    var altAssigned: Boolean
+        get() = fsm.vertical == VerticalMode.ASSIGNED
+        set(v) { fsm.process(if (v) AssignAltEvent else ReleaseAltEvent) }
+    var speedAssigned: Boolean
+        get() = fsm.speedAssigned
+        set(v) { fsm.process(if (v) AssignSpeedEvent else ReleaseSpeedEvent) }
     // pilot-initiated calls
     var lastAtcAt = 0.0
     var lastRequestAt = 0.0
@@ -98,11 +103,15 @@ class Plane(
     /** A departure: scored on leaving the sector high, not on landing. */
     var departure = false
     /** Cleared to descend via the STAR (published altitudes and speeds), with an optional floor and fixed speed. */
-    var viaStar = false
+    var viaStar: Boolean
+        get() = fsm.vertical == VerticalMode.VIA_STAR
+        set(v) { fsm.process(if (v) ViaStarEvent else ReleaseViaEvent) }
     /** After landing: rollout, taxi-in and parking. */
     var ground: GroundMove? = null
     /** The scenario's auto "descend via STAR" has been applied (on the plane's first tick). */
-    var viaStarInit = false
+    var viaStarInit: Boolean
+        get() = fsm.vertical != VerticalMode.INIT
+        set(v) { if (v) fsm.process(VerticalInitEvent(false)) }
     var viaFloor: Double? = null
     var viaSpeed: Double? = null
     /** When the last pilot report went out unacknowledged. */
@@ -567,7 +576,7 @@ class Sim(val air: Airspace, val rnd: Random = Random.Default, val scenario: Sce
         scenario.timeLimitMin?.let { if (simTime >= it * 60 && finished == null) finished = "Time is up" }
         scenario.totalArrivals?.let { if (spawned >= it && active().isEmpty() && finished == null) finished = "All arrivals handled" }
         scenario.failScore?.let { if (score < it && gameOver == null) gameOver = "Score below $it" }
-        for (p in active()) if (!p.viaStarInit) { p.viaStarInit = true; if (scenario.autoDescendViaStar && !p.departure) p.viaStar = true }
+        for (p in active()) if (!p.viaStarInit) p.fsm.process(VerticalInitEvent(scenario.autoDescendViaStar && !p.departure))
         for (p in active()) { p.fsm.process(RequestClockEvent(simTime)); if (p.ai) aiControl(p) }
         for (p in active()) fly(p, dt)
         for (p in planes) p.ground?.let { if (it.stage != GroundStage.GONE) groundTick(p, it, dt) }
