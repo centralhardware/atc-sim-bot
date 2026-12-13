@@ -88,6 +88,16 @@ object OrbitEvent : AtcEvent
 object DepartEvent : Event
 class Sensed(val facts: Facts) : Event
 
+/** Who works the aircraft: the player, the AI approach or departure controller, or no one here any more. */
+enum class Owner { UNASSIGNED, OURS, AI_APPROACH, AI_DEPARTURE, TRANSFERRED }
+
+// Ownership region events
+sealed interface OwnerEvent : Event
+/** Sent once at spawn. */
+class AssignEvent(val to: Owner) : OwnerEvent
+/** Handed to tower or the next sector, or gone: no longer ours or the AI's. */
+object TransferEvent : OwnerEvent
+
 /** Ground region states, after landing. AIRBORNE until touchdown; GONE once the aircraft has shut down at its stand. */
 enum class GroundStage { AIRBORNE, ROLLOUT, TAXI_IN, PARKED, GONE }
 
@@ -125,6 +135,11 @@ class PlaneFsm(val star: Star) {
     private var currentPhase = Phase.ON_STAR
     private var currentGround = GroundStage.AIRBORNE
     val ground: GroundStage get() = currentGround
+    private var currentOwner = Owner.UNASSIGNED
+    val owner: Owner get() = currentOwner
+    /** The owner before the transfer: the AI's traffic stays the AI's for scoring after the handoff. */
+    var transferredFrom = Owner.UNASSIGNED; private set
+    val ai get() = (if (currentOwner == Owner.TRANSFERRED) transferredFrom else currentOwner).let { it == Owner.AI_APPROACH || it == Owner.AI_DEPARTURE }
     val legFix: Fix get() = star.legs[leg.coerceAtMost(star.legs.lastIndex)].fix
     val lastLeg get() = leg >= star.legs.lastIndex
     fun onStarAhead(f: Fix) = star.legs.drop(leg).any { it.fix === f }
@@ -133,6 +148,25 @@ class PlaneFsm(val star: Star) {
      * Parallel regions, each with its own events: "flight" (the flight phases) and "ground" (after landing).
      */
     val machine: StateMachine = createStdLibStateMachine("plane", childMode = ChildMode.PARALLEL) {
+        // ---- ownership region: assigned once, transferred once ----
+        with(addState(DefaultState("ownership"))) {
+            val o = Owner.entries.associateWith { ow ->
+                val st = when (ow) {
+                    Owner.UNASSIGNED -> addInitialState(DefaultState(ow.name))
+                    Owner.TRANSFERRED -> addFinalState(DefaultFinalState(ow.name))
+                    else -> addState(DefaultState(ow.name))
+                }
+                st.onEntry { currentOwner = ow }
+                st as State
+            }
+            o.getValue(Owner.UNASSIGNED).transitionOn<AssignEvent> {
+                guard = { event.to != Owner.UNASSIGNED && event.to != Owner.TRANSFERRED }
+                targetState = { o.getValue(event.to) }
+            }
+            for (ow in listOf(Owner.OURS, Owner.AI_APPROACH, Owner.AI_DEPARTURE))
+                o.getValue(ow).transition<TransferEvent> { targetState = o.getValue(Owner.TRANSFERRED) }.onTriggered { transferredFrom = ow }
+        }
+
         // ---- ground region: touchdown only once the flight region has landed ----
         val groundRegion = addState(DefaultState("ground"))
         with(groundRegion) {

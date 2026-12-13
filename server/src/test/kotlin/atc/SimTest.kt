@@ -836,4 +836,21 @@ class SimTest {
         assertEquals(ProcessingResult.IGNORED, f.process(HeadingEvent))
         assertEquals(Phase.LANDED, f.phase); assertEquals(GroundStage.GONE, f.ground)
     }
+
+    @Test fun ownershipRegionAssignsOnceAndTransfersOnce() {
+        val f = fsm()
+        assertEquals(Owner.UNASSIGNED, f.owner)
+        assertEquals(ProcessingResult.IGNORED, f.process(TransferEvent), "nothing to transfer before assignment")
+        assertEquals(ProcessingResult.IGNORED, f.process(AssignEvent(Owner.TRANSFERRED)))
+        f.drive(AssignEvent(Owner.AI_APPROACH))
+        assertEquals(Owner.AI_APPROACH, f.owner); assertTrue(f.ai)
+        assertEquals(ProcessingResult.IGNORED, f.process(AssignEvent(Owner.OURS)), "assigned once")
+        // ownership events leave the flight phase alone, flight events leave ownership alone
+        f.drive(HeadingEvent)
+        assertEquals(Phase.VECTORED, f.phase); assertEquals(Owner.AI_APPROACH, f.owner)
+        f.drive(TransferEvent)
+        assertEquals(Owner.TRANSFERRED, f.owner); assertTrue(f.ai, "still the AI's traffic for scoring")
+        assertEquals(Phase.VECTORED, f.phase)
+        assertEquals(ProcessingResult.IGNORED, f.process(TransferEvent))
+    }
 }

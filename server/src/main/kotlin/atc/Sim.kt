@@ -110,7 +110,7 @@ class Plane(
     var sidLeg = 0
     var sidDone = false
     /** Worked by the other (AI) controller position: shown dimmed, no radio to the player, never scored. */
-    var ai = false
+    val ai get() = fsm.ai
     /** Runway from an "expect approach" instruction; until then the STAR's runway. */
     var expectRwy: String? = null
     val expectedRunway get() = expectRwy ?: fsm.star.runway
@@ -765,7 +765,10 @@ class Sim(val air: Airspace, val rnd: Random = Random.Default, val scenario: Sce
         air.approach(r.id)?.let { a -> (a.transitions.values.flatten() + a.final).mapNotNull { it.altFt }.minOrNull() }?.toDouble() ?: 3000.0
 
     /** Which side the player works; the other side is flown by an AI controller when [aiOthers] is on. */
-    fun markAi(p: Plane) { p.ai = aiOthers && p.departure != (position == Position.DEPARTURE) }
+    fun markAi(p: Plane) {
+        val other = aiOthers && p.departure != (position == Position.DEPARTURE)
+        p.fsm.process(AssignEvent(if (!other) Owner.OURS else if (p.departure) Owner.AI_DEPARTURE else Owner.AI_APPROACH))
+    }
 
     /**
      * The AI controller for the other position. Departures: climb via the SID to FL240, handed off at its end.
@@ -800,6 +803,8 @@ class Sim(val air: Airspace, val rnd: Random = Random.Default, val scenario: Sce
     fun entered(p: Plane, prev: Phase): Event? {
         val next = p.phase
         if (prev == next) return null
+        // handed to tower, landed or out of the sector: transferred (ignored if already)
+        if (next == Phase.HANDED_OFF || next.terminal) p.fsm.process(TransferEvent)
         if (prev == Phase.ON_STAR) {
             if (!p.altAssigned) p.cmdAlt = p.alt
             if (!p.speedAssigned) p.cmdIas = p.ias
