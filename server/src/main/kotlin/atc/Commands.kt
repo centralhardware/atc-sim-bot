@@ -2,6 +2,7 @@ package atc
 
 import kotlin.math.abs
 import kotlin.math.roundToInt
+import kotlin.math.max
 import ru.nsk.kstatemachine.statemachine.ProcessingResult
 
 sealed interface Cmd {
@@ -31,6 +32,8 @@ sealed interface Cmd {
     data class Ack(val kind: AckKind) : Cmd
     /** Descend via the STAR's published altitude and speed constraints; [floorFt] = "to/not below", [speedKt] = "except maintain". */
     data class DescendVia(val floorFt: Int? = null, val speedKt: Int? = null) : Cmd
+    /** "Unable" to the plane's pending request; "expect … in N miles/minutes" sets when it may ask again. */
+    data class Refuse(val inMin: Int? = null, val inNm: Int? = null) : Cmd
     /** Climb via the SID: its lateral path and minimum altitudes, to [levelFt] if given. */
     data class ClimbVia(val levelFt: Int? = null) : Cmd
 }
@@ -47,7 +50,7 @@ private val SPD = Regex("S(\\d{3})")
 private val ILS = Regex("ILS(\\w+)")
 private val ORB = Regex("([LR])(\\d|\\*)?")
 private val FIX_TOKEN = Regex("[A-Z]{2,5}\\d{0,3}")
-private val KEYWORD_TOKENS = setOf("DCT", "ILS", "EXP", "GA", "HO", "RS", "FL", "HOLD", "VIA", "DEV", "EXD", "EXC", "R", "ROG", "AFF", "NEG", "DVS", "CVS")
+private val KEYWORD_TOKENS = setOf("DCT", "ILS", "EXP", "GA", "HO", "RS", "FL", "HOLD", "VIA", "DEV", "EXD", "EXC", "R", "ROG", "AFF", "NEG", "DVS", "CVS", "UNABLE", "UNA")
 
 /** Parses "H270 A50 S210", "DCT VKL", "ILS 32L", "GA", "HO". Returns null if any token is invalid. */
 fun parseCommands(line: String): List<Cmd>? {
@@ -105,6 +108,7 @@ fun parseCommands(line: String): List<Cmd>? {
             tok == "R" || tok == "ROG" || tok == "ROGER" -> { out += Cmd.Ack(AckKind.ROGER); i++ }
             tok == "AFF" || tok == "AFFIRM" -> { out += Cmd.Ack(AckKind.AFFIRM); i++ }
             tok == "NEG" || tok == "NEGATIVE" -> { out += Cmd.Ack(AckKind.NEGATIVE); i++ }
+            tok == "UNABLE" || tok == "UNA" -> { out += Cmd.Refuse(); i++ }
             tok == "CORRECT" -> { out += Cmd.Ack(AckKind.CORRECT); i++ }
             tok == "HO" -> { out += Cmd.Handoff; i++ }
             tok == "RS" -> { out += Cmd.ResumeStar; i++ }
@@ -145,6 +149,22 @@ fun Sim.apply(p: Plane, cmds: List<Cmd>): Pair<String, Event?> {
     p.lastAtcAt = simTime
     p.pendingReportAt = null   // any transmission to the plane acknowledges its last report
     val negative = cmds.any { it == Cmd.Ack(AckKind.NEGATIVE) }
+    // refusing the plane's request: "unable", or "negative" with no wrong readback to correct
+    if (cmds.all { it is Cmd.Ack || it is Cmd.Refuse } && (cmds.any { it is Cmd.Refuse } || negative && p.misheard == null)) {
+        val r = cmds.filterIsInstance<Cmd.Refuse>()
+        val laterS = r.firstNotNullOfOrNull { it.inMin?.times(60.0) } ?: r.firstNotNullOfOrNull { it.inNm?.let { nm -> nm * 3600.0 / max(p.ias, 150.0) } }
+        val req = p.pendingRequest
+        p.pendingRequest = null
+        // a plain refusal: no repeat for a few minutes; "expect … in N": ask again then
+        p.requestBlockedUntil = simTime + (laterS ?: REFUSED_REQUEST_S)
+        if (laterS != null && req != null) {
+            if ("direct" in req) p.askedDirect = false
+            if ("high speed" in req) p.askedHighSpeed = false
+            if ("climb" in req || "higher" in req) p.askedHigherAt = null
+        }
+        val cont = when { p.phase == Phase.ON_STAR -> ", continuing on the STAR"; p.departure && p.sid != null && p.phase == Phase.DEPARTING -> ", continuing on the SID"; else -> "" }
+        return "Roger$cont, ${Phrase.callsign(p)}" to null
+    }
     if (cmds.all { it is Cmd.Ack }) {
         val wrong = p.misheard
         if (cmds.any { it == Cmd.Ack(AckKind.CORRECT) || it == Cmd.Ack(AckKind.ROGER) || it == Cmd.Ack(AckKind.AFFIRM) }) p.misheard = null
@@ -154,7 +174,7 @@ fun Sim.apply(p: Plane, cmds: List<Cmd>): Pair<String, Event?> {
     }
     if (negative) p.misheard = null
     for (c in cmds) {
-        if (c is Cmd.Ack) continue
+        if (c is Cmd.Ack || c is Cmd.Refuse) continue
         if (c is Cmd.DescendVia) {
             if (p.phase != Phase.ON_STAR) { refusal = "descend via STAR, not on the STAR"; break }
             p.viaStar = true; p.altAssigned = false; p.levelReported = false
@@ -250,7 +270,7 @@ fun Sim.apply(p: Plane, cmds: List<Cmd>): Pair<String, Event?> {
                 else { p.devHdg = norm360(p.hdg + if (dir == 'L') -deg.toDouble() else deg.toDouble()); p.devDeg = deg; p.devDir = dir; DeviationEvent }
             }
             is Cmd.Orbit -> { p.orbitDir = c.dir; p.orbitCount = c.count; p.orbitTurned = 0.0; OrbitEvent }
-            is Cmd.Report, is Cmd.Expect, is Cmd.Ack, is Cmd.DescendVia, is Cmd.ClimbVia -> null
+            is Cmd.Report, is Cmd.Expect, is Cmd.Ack, is Cmd.DescendVia, is Cmd.ClimbVia, is Cmd.Refuse -> null
         } ?: break
         val phaseBefore = p.phase
         if (p.fsm.process(ev) != ProcessingResult.PROCESSED) { refusal = refusal(p.phase, c); break }
@@ -313,7 +333,7 @@ fun Sim.apply(p: Plane, cmds: List<Cmd>): Pair<String, Event?> {
                 p.devStart = simTime; p.devRequest = null; p.route.clear()
                 "deviating ${Phrase.digits(p.devDeg.toString())} degrees ${if (p.devDir == 'L') "left" else "right"}, will report clear of weather"
             }
-            is Cmd.Report, is Cmd.Expect, is Cmd.Ack, is Cmd.DescendVia, is Cmd.ClimbVia -> ""
+            is Cmd.Report, is Cmd.Expect, is Cmd.Ack, is Cmd.DescendVia, is Cmd.ClimbVia, is Cmd.Refuse -> ""
             Cmd.ResumeStar -> "resuming ${p.fsm.star.name.let { n -> n.substringBefore(' ') + " " + Phrase.digits(n.substringAfter(' ')) + " " + n.last().let(::phonetic) }} arrival, next ${p.fsm.legFix.name}"
         }
     }

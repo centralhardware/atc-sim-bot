@@ -143,6 +143,11 @@ private val PHRASE_RULES = listOf(
     PhraseRule(Regex("""climb via (?:the )?(?:sid|standard departure|[a-z]{5}(?: \d)?(?: [a-z]+)?)(?: departure)?(?:,? to (?:flight level |fl )?(\d{2,5})(?: feet| ft)?)?""")) { m ->
         Cmd.ClimbVia(m.groupValues[1].toIntOrNull()?.let { if (it < 1000) it * 100 else it })
     },
+    PhraseRule(Regex("""expect (?:direct|higher|lower|further climb|further descent|high speed|climb|descent|the visual|visual)[a-z ]*? in (\d{1,3}) (miles|mile|nm|minutes|minute|min|mins)\b""")) { m ->
+        val n = m.groupValues[1].toInt()
+        if (m.groupValues[2].startsWith("min")) Cmd.Refuse(inMin = n) else Cmd.Refuse(inNm = n)
+    },
+    PhraseRule(Regex("""\bunable\b(?! deviation)""")) { Cmd.Refuse() },
     PhraseRule(Regex("""\b(?:roger|copied|copy)\b""")) { Cmd.Ack(AckKind.ROGER) },
     PhraseRule(Regex("""\baffirm(?:ative)?\b""")) { Cmd.Ack(AckKind.AFFIRM) },
     PhraseRule(Regex("""\bnegative\b(?! deviation)""")) { Cmd.Ack(AckKind.NEGATIVE) },

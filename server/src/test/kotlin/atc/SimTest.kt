@@ -778,4 +778,40 @@ class SimTest {
             }
         }
     }
+
+    @Test fun refusingARequest() {
+        assertEquals(listOf(Cmd.Refuse()), parseLine("unable", air))
+        assertEquals(listOf(Cmd.Refuse()), parseLine("unable, due traffic", air))
+        assertEquals(listOf(Cmd.Refuse()), parseLine("unable higher due traffic", air))
+        assertEquals(listOf(Cmd.Ack(AckKind.NEGATIVE), Cmd.Refuse(inNm = 10)), parseLine("negative, expect direct in 10 miles", air))
+        assertEquals(listOf(Cmd.Refuse(), Cmd.Refuse(inMin = 5)), parseLine("unable, expect higher in 5 minutes", air))
+        assertEquals(listOf(Cmd.Refuse()), parseCommands("UNABLE"))
+        assertEquals(listOf(Cmd.Deviation(false)), parseLine("unable deviation", air))
+
+        val sim = sim().apply { pilotCalls = true }
+        val p = sim.spawnDeparture("AXM9", "A320", air.sids.first().runway, 0.0)!!
+        sim.apply(p, parseCommands("H360 A60")!!)
+        fun asks(n: Int) = (1..n).flatMap { sim.tick(1.0).filterIsInstance<Event.PilotCall>().filter { it.plane === p && "request" in it.text } }
+        assertEquals(1, asks(400).size)
+        assertNotNull(p.pendingRequest)
+        // plain negative: brief roger, and no repeat for a few minutes
+        assertEquals("Roger, ${Phrase.callsign(p)}", sim.apply(p, listOf(Cmd.Ack(AckKind.NEGATIVE))).first)
+        assertNull(p.pendingRequest)
+        sim.apply(p, parseCommands("A70")!!)
+        assertEquals(0, asks((REFUSED_REQUEST_S - 10).toInt()).size, "refused: quiet for a while")
+        // "expect higher in 3 minutes": asks again, but only after that
+        val q = sim.spawnDeparture("AXM8", "A320", air.sids.first().runway, 90.0)!!
+        sim.apply(q, parseCommands("H090 A50")!!)
+        var t0 = 0.0
+        repeat(400) { if (sim.tick(1.0).any { it is Event.PilotCall && it.plane === q && "request" in it.text }) t0 = sim.simTime }
+        assertTrue(t0 > 0)
+        val refusedAt = sim.simTime
+        sim.apply(q, parseLine("unable, expect higher in 3 minutes", air)!!)
+        var again = 0.0
+        repeat(400) { if (again == 0.0 && sim.tick(1.0).any { it is Event.PilotCall && it.plane === q && "request" in it.text }) again = sim.simTime }
+        assertTrue(again >= refusedAt + 180, "re-asked at $again, refused at $refusedAt")
+        // on the STAR: "roger, continuing on the STAR"
+        val a = Plane("MAS3", "Malaysian", air.types.getValue("A320"), star.entry.pos, 15000.0, 180.0, 280.0, star).also { sim.planes += it }
+        assertTrue(sim.apply(a, parseLine("unable", air)!!).first.startsWith("Roger, continuing on the STAR"))
+    }
 }

@@ -25,6 +25,8 @@ const val LEVEL_BEFORE_REQUEST_S = 90.0
 /** Per-second chances: a ride report from a plane in the mid levels, a request for high speed on the STAR. */
 const val RIDE_REPORT_P = 0.0002
 const val HIGH_SPEED_P = 0.0008
+/** A refused request is not repeated for this long. */
+const val REFUSED_REQUEST_S = 240.0
 
 class Plane(
     val callsign: String, val telephony: String, val type: TypeDef,
@@ -51,6 +53,9 @@ class Plane(
     var levelReported = true
     var runwayInSight = false
     var askedHighSpeed = false
+    /** The plane's last unanswered request, and until when it won't ask again after being refused. */
+    var pendingRequest: String? = null
+    var requestBlockedUntil = 0.0
     var rideReported = false
     /** Since when the plane has sat level at its cleared level, and the level it last asked to leave. */
     var levelSince = 0.0
@@ -450,12 +455,12 @@ class Sim(val air: Airspace, val rnd: Random = Random.Default, val scenario: Sce
         }
         if (p.wantsRouting) { p.wantsRouting = false; p.lastRequestAt = simTime; return "$cs, request further routing" }
         val idle = simTime - maxOf(p.lastAtcAt, p.lastRequestAt)
-        if (ph == Phase.ON_STAR && simTime - lastOptionalCall >= OPTIONAL_GAP_S && !p.askedDirect && !p.fsm.lastLeg && idle > 45 && rnd.nextDouble() < 0.01 * scenario.pilotInitiative) {
+        if (ph == Phase.ON_STAR && simTime - lastOptionalCall >= OPTIONAL_GAP_S && simTime >= p.requestBlockedUntil && !p.askedDirect && !p.fsm.lastLeg && idle > 45 && rnd.nextDouble() < 0.01 * scenario.pilotInitiative) {
             p.askedDirect = true; p.lastRequestAt = simTime; lastOptionalCall = simTime
             return "$cs, request direct ${p.fsm.star.legs.last().fix.name}"
         }
         // the optional calls below share one slot every OPTIONAL_GAP_S across the frequency, so a busy hour stays workable
-        val slotFree = simTime - lastOptionalCall >= OPTIONAL_GAP_S
+        val slotFree = simTime - lastOptionalCall >= OPTIONAL_GAP_S && simTime >= p.requestBlockedUntil
         fun optional(text: String): String { lastOptionalCall = simTime; p.lastRequestAt = simTime; return text }
         if (slotFree && !p.rideReported && p.alt in 8000.0..26000.0 && rnd.nextDouble() < RIDE_REPORT_P) {
             p.rideReported = true
@@ -506,7 +511,7 @@ class Sim(val air: Airspace, val rnd: Random = Random.Default, val scenario: Sce
         }
         // no requests during a go-around: the next call is "missed approach completed, request vectors"
         if (scenario.pilotInitiative > 0 && ph in setOf(Phase.VECTORED, Phase.DIRECT) && idle > IDLE_CALL_S / scenario.pilotInitiative &&
-            simTime - lastOptionalCall >= OPTIONAL_GAP_S) {
+            simTime - lastOptionalCall >= OPTIONAL_GAP_S && simTime >= p.requestBlockedUntil) {
             lastOptionalCall = simTime
             p.lastRequestAt = simTime
             val rw = Phrase.runway(p.expectedRunway)
@@ -583,7 +588,10 @@ class Sim(val air: Airspace, val rnd: Random = Random.Default, val scenario: Sce
             // clearance limit reached without an approach clearance: hold as published, and say so
             if (before == Phase.ON_STAR && p.phase == Phase.HOLDING && pilotCalls && !p.ai)
                 ev += Event.PilotCall(p, "${Phrase.callsign(p)}, holding at ${p.fsm.holdFix!!.name}, ${Phrase.level(p.alt)}")
-            if (!p.phase.terminal && !p.ai) pilotCall(p)?.let { ev += Event.PilotCall(p, it); p.pendingReportAt = simTime }
+            if (!p.phase.terminal && !p.ai) pilotCall(p)?.let {
+                ev += Event.PilotCall(p, it); p.pendingReportAt = simTime
+                if ("request" in it) p.pendingRequest = it
+            }
             p.pendingReportAt?.let { at ->
                 if (simTime - at > 60 && !p.phase.terminal) {
                     p.pendingReportAt = null
