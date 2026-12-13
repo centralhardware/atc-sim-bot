@@ -77,6 +77,8 @@ class Plane(
     var departure = false
     /** Cleared to descend via the STAR (published altitudes and speeds), with an optional floor and fixed speed. */
     var viaStar = false
+    /** The scenario's auto "descend via STAR" has been applied (on the plane's first tick). */
+    var viaStarInit = false
     var viaFloor: Double? = null
     var viaSpeed: Double? = null
     /** When the last pilot report went out unacknowledged. */
@@ -356,6 +358,7 @@ class Sim(val air: Airspace, val rnd: Random = Random.Default, val scenario: Sce
         scenario.timeLimitMin?.let { if (simTime >= it * 60 && finished == null) finished = "Time is up" }
         scenario.totalArrivals?.let { if (spawned >= it && active().isEmpty() && finished == null) finished = "All arrivals handled" }
         scenario.failScore?.let { if (score < it && gameOver == null) gameOver = "Score below $it" }
+        for (p in active()) if (!p.viaStarInit) { p.viaStarInit = true; if (scenario.autoDescendViaStar && !p.departure) p.viaStar = true }
         for (p in active()) fly(p, dt)
         val collided = detectCollisions(ev)
         val ra = tcasAdvisories()
