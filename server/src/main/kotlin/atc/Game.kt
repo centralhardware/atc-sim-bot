@@ -19,6 +19,8 @@ class Game(
     private val tickMs: Long = 1000,
     private val speech: Speech? = null,
     private val rnd: () -> Random = { Random.Default },
+    /** For tests: the live traffic source (default: the shared adsb.lol poller). */
+    private val liveSource: LiveSource? = null,
     private val configure: Sim.() -> Unit = {},
 ) {
     private val lock = Mutex()
@@ -48,6 +50,7 @@ class Game(
         fixes = air.fixes.map { FixDto(it.name, it.pos.x, it.pos.y, it.entry) },
         stars = air.stars.map { s -> StarDto(s.name, s.runway, s.legs.map { it.fix.name }) },
         coastline = coastline,
+        credits = listOf("ADS-B data: adsb.lol (ODbL)", "Weather: aviationweather.gov", "Coastline: Natural Earth", "Navdata: CAAM eAIP"),
         scenarios = Scenario.all.map { ScenarioDto(it.id, it.name, it.description, it.timeLimitMin, it.timetable.isNotEmpty()) },
         approaches = air.approaches.map { a ->
             val legs = (a.transitions.values.flatten() + a.final).distinctBy { it.fix.name }
@@ -64,6 +67,7 @@ class Game(
         val s = sim ?: return StateMsg(running = false, speed = speed, paused = paused)
         return StateMsg(
             running = job?.isActive == true, speed = speed, paused = paused,
+            live = if (s.isLive) "LIVE %s · %s".format(java.time.LocalTime.now(java.time.ZoneOffset.UTC).withNano(0).toString().take(5) + "Z", s.liveStatus ?: "connecting") else null,
             scenario = s.scenario.id, timeLeftS = s.scenario.timeLimitMin?.let { (it * 60 - s.simTime).coerceAtLeast(0.0) },
             time = s.simTime, score = s.score, landed = s.landed, info = info,
             windFrom = s.windFrom.roundToInt(), windKt = s.windKt.roundToInt(), qnh = s.qnh,
@@ -129,7 +133,8 @@ class Game(
         if (job?.isActive == true) return@withLock
         val sc = if (scenarioId == null) Scenario.CLASSIC else Scenario.byId(scenarioId)
         val r = rnd()
-        val s = Sim(air, r, sc, departures, seed ?: (r.nextLong(1, 1_000_000_000L))).apply(configure)
+        val s = Sim(air, r, sc, departures, seed ?: (r.nextLong(1, 1_000_000_000L)),
+            live = if (sc.source == "live") liveSource ?: LiveFeed.shared(air) else null).apply(configure)
         sim = s
         radio.clear()
         info = listOf("Alpha", "Bravo", "Charlie", "Delta").random(s.rnd)
@@ -177,6 +182,7 @@ class Game(
                 if (paused) return@withLock
                 for (e in s.tick(speed.toDouble())) onEvent(s, e)
                 pushState()
+                s.metarNote?.let { emit(null, "system", it); s.metarNote = null }
                 s.gameOver?.let { end(it) }
                 s.finished?.let { end(it, failed = false) }
             }

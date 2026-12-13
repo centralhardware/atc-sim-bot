@@ -23,6 +23,7 @@ data class StaticMsg(
     val coastline: List<List<List<Double>>> = emptyList(),
     val approaches: List<ApproachDto> = emptyList(),
     val scenarios: List<ScenarioDto> = emptyList(),
+    val credits: List<String> = emptyList(),
 ) : ServerMsg
 
 @Serializable
@@ -59,6 +60,8 @@ data class ApproachDto(
 data class StateMsg(
     val running: Boolean, val speed: Int, val paused: Boolean = false,
     val scenario: String = "", val timeLeftS: Double? = null,
+    /** Live mode banner: "LIVE 06:40Z · ok" or the feed problem. */
+    val live: String? = null,
     val time: Double = 0.0, val score: Int = 0, val landed: Int = 0, val info: String = "",
     val windFrom: Int = 0, val windKt: Int = 0, val qnh: Int = 1013,
     val gameOver: String? = null,

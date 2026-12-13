@@ -116,6 +116,7 @@ private fun SidePanel(store: Store, modifier: Modifier) {
             for (v in listOf(1, 2, 4)) SmallButton("${v}x", if (s.speed == v) SEL else DIM) { store.speed(v) }
 
         }
+        s.live?.takeIf { s.running }?.let { Text(it, color = if (it.endsWith("ok")) GREEN else ALERT, fontWeight = FontWeight.Medium) }
         s.timeLeftS?.takeIf { s.running }?.let { Text("TIME LEFT %d:%02d".fmt((it / 60).toInt(), (it % 60).toInt()), color = if (it < 120) EMERG else MID) }
         // scenario picker: replaces the plain Start
         if (!s.running) Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -146,6 +147,7 @@ private fun SidePanel(store: Store, modifier: Modifier) {
         s.runwayBusy.forEach { (id, t) -> Text("RWY $id occupied ${t.roundToInt()} s", color = EMERG) }
         s.planes.filter { it.emergency != null }.forEach { Text("${it.emergency} ${it.cs}", color = EMERG) }
         store.error?.let { Text("! $it", color = ALERT) }
+        store.static?.credits?.takeIf { it.isNotEmpty() }?.let { Text(it.joinToString(" · "), color = DIM, fontSize = 9.sp) }
 
         // flight strips
         Text("STRIPS", color = DIM, fontSize = 11.sp)

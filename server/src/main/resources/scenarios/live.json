@@ -1,0 +1,16 @@
+{
+ "id": "live",
+ "name": "LIVE KUL",
+ "description": "Real arrivals inbound to Kuala Lumpur right now (adsb.lol ADS-B): each spawns at its real position, level and speed as it crosses the sector edge, then it is yours. Real METAR wind and QNH. Falls back to generated traffic if the feed is down.",
+ "spawnIntervalStartS": 180,
+ "spawnJitter": 0.33,
+ "maxTraffic": 16,
+ "heavyShare": 0.2,
+ "windKtMin": 4,
+ "windKtMax": 12,
+ "weatherCells": 0,
+ "readbackErrorRate": 0.05,
+ "emergencyRate": 0.0,
+ "scoreMultiplier": 1.5,
+ "source": "live"
+}

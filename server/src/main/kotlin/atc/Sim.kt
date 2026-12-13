@@ -121,7 +121,17 @@ sealed interface Event {
 
 class Sim(val air: Airspace, val rnd: Random = Random.Default, val scenario: Scenario = Scenario.CLASSIC, val departures: Boolean = false,
           /** Varies a recorded timetable per session; 0 = the exact recording. */
-          val seed: Long = 0) {
+          val seed: Long = 0,
+          /** Real traffic for a live scenario (source "live"); null or down = the generated flow. */
+          val live: LiveSource? = null) {
+    val isLive get() = scenario.source == "live"
+    /** Feed state for the UI: "ok" or why the generated flow is running instead. */
+    var liveStatus: String? = null
+    private val liveSeen = mutableMapOf<String, Double>()   // hex → last distance
+    private val liveSpawned = mutableSetOf<String>()
+    private var liveFirst = true
+    private var metarApplied = false
+    val liveTraffic by lazy { LiveTraffic(air) }
     val timetable = scenario.sessionTimetable(seed, air)
     val planes = mutableListOf<Plane>()
     var score = 0
@@ -135,7 +145,8 @@ class Sim(val air: Airspace, val rnd: Random = Random.Default, val scenario: Sce
     /** Session wind: direction it blows from (true) and speed. Favours the 32s. */
     var windFrom = 290.0 + rnd.nextInt(0, 61)
     var windKt = scenario.windKtMin + rnd.nextDouble() * (scenario.windKtMax - scenario.windKtMin)
-    val qnh = 1007 + rnd.nextInt(0, 8)
+    private val randomQnh = 1007 + rnd.nextInt(0, 8)
+    val qnh get() = qnhOverride ?: randomQnh
     val log = ArrayDeque<String>()
 
     fun active() = planes.filter { !it.phase.terminal }
@@ -217,6 +228,67 @@ class Sim(val air: Airspace, val rnd: Random = Random.Default, val scenario: Sce
         planes += p; spawned++
         return p
     }
+    /**
+     * Spawns real arrivals as they cross the sector edge (and, on the first snapshot, those already well inside it),
+     * at their real position, level, speed and track; real departures when departures are on. Returns false when
+     * the feed is down, so the generated flow takes over.
+     */
+    private fun liveTick(ev: MutableList<Event>): Boolean {
+        val snap = live?.snapshot()
+        if (snap == null) { liveStatus = "feed down: generated traffic"; return false }
+        liveStatus = "ok"
+        if (!metarApplied) live.metar()?.let { m ->
+            metarApplied = true
+            m.windFrom?.let { windFrom = it }; windKt = m.windKt; windDrifts = false; qnhOverride = m.qnh
+            // the sim only flies the 32s: say so when the real wind favours 14
+            if (m.windFrom != null && m.windKt >= 5 && abs(((m.windFrom - 320 + 540) % 360) - 180) > 90) metarNote = "Real wind ${m.raw.substringAfter(' ').substringAfter(' ').substringBefore(' ')} favours runway 14; only the 32s are simulated"
+        }
+        for (a in snap.aircraft) {
+            if (a.hex in liveSpawned) continue
+            val d = liveTraffic.distNm(a)
+            val prev = liveSeen.put(a.hex, d)
+            if (departures && liveTraffic.isDeparture(a)) {
+                liveSpawned += a.hex
+                spawnDeparture(a.callsign.ifEmpty { null }, a.type, exit = a.track)?.let { ev += Event.Spawned(it, "") }
+                continue
+            }
+            if (!liveTraffic.isArrival(a) || active().size >= scenario.maxTraffic) continue
+            val crossing = prev != null && prev > SECTOR_NM && d <= SECTOR_NM
+            val initial = liveFirst && d <= SECTOR_NM && d > 40
+            if (!crossing && !initial) continue
+            liveSpawned += a.hex
+            spawnLive(a)?.let { ev += Event.Spawned(it, it.fsm.star.entry.name) }
+        }
+        liveFirst = false
+        return true
+    }
+
+    var qnhOverride: Int? = null
+    var metarNote: String? = null
+
+    /** A real arrival at its real state; it flies direct to the nearest STAR entry, then the STAR. */
+    fun spawnLive(a: LiveAc): Plane? {
+        val pos = liveTraffic.pos(a)
+        val star = air.stars.minBy { (it.entry.pos - pos).len() }
+        val cs = a.callsign.ifEmpty { a.reg?.replace("-", "") ?: a.hex.uppercase() }
+        val code = a.type ?: "A320"
+        val icao = cs.takeWhile { it.isLetter() }
+        val airline = air.def.airlines.firstOrNull { it.icao == icao && cs.length > icao.length }
+        val heavy = Regex("A33|A34|A35|A38|B74|B77|B78|B76|IL96|A30").containsMatchIn(code)
+        val perf = air.types[code] ?: air.types.values.first { it.heavy == heavy }
+        val type = if (perf.code == code) perf else perf.copy(code = code)
+        if (planes.any { it.callsign == cs && !it.phase.terminal }) return null
+        val alt = a.altFt ?: return null
+        // IAS from ground speed: TAS grows ~2% per 1000 ft
+        val ias = (a.gsKt / (1 + alt / 1000 * 0.02)).coerceIn(type.vmin.toDouble(), 320.0)
+        val p = Plane(cs, airline?.telephony ?: if (airline == null && a.callsign.isEmpty()) cs.map { phonetic(it) }.joinToString(" ") else icao.map { phonetic(it) }.joinToString(" "),
+            type, pos, alt, a.track, ias, star)
+        p.cmdIas = ias; p.cmdAlt = alt
+        p.lastAtcAt = simTime; p.lastRequestAt = simTime
+        planes += p; spawned++
+        return p
+    }
+
     var pilotCalls = true
     private val emergencyAt = mutableMapOf<String, Double>()
 
@@ -349,6 +421,8 @@ class Sim(val air: Airspace, val rnd: Random = Random.Default, val scenario: Sce
             nextSpawn = Double.MAX_VALUE
             if (timetableNext >= timetable.size && active().isEmpty() && finished == null && spawned > 0) finished = "All arrivals handled"
         }
+        val feedUp = isLive && liveTick(ev)
+        if (feedUp) nextSpawn = simTime + 60
         if (simTime >= nextWave) { waveLeft += scenario.waveSize; nextWave += scenario.wavePeriodS }
         if (simTime >= nextSpawn) {
             spawn()?.let { ev += Event.Spawned(it, air.fixes.minBy { f -> (f.pos - it.pos).len() }.name) }
