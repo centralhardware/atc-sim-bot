@@ -137,7 +137,7 @@ class ScenarioTest {
         val n = sc.timetable.size
         for (seed in 1L..30L) {
             val t = sc.sessionTimetable(seed, air)
-            assertTrue(t.size in (n * 0.8).toInt()..(n * 1.2 + 1).toInt(), "seed $seed: ${t.size} vs $n")
+            assertTrue(t.size in (n * 0.9).toInt()..(n * 1.1 + 0.999).toInt(), "seed $seed: ${t.size} vs $n")
             assertEquals(t.size, t.map { it.callsign }.toSet().size)
             assertTrue(t.all { e -> air.stars.any { it.entry.name == e.entryFix } })
         }

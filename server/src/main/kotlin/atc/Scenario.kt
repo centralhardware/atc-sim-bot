@@ -1,5 +1,6 @@
 package atc
 
+import kotlin.math.roundToInt
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 
@@ -121,8 +122,10 @@ fun Scenario.sessionTimetable(seed: Long, air: Airspace): List<TimetableEntry> {
     if (seed == 0L || timetable.isEmpty()) return timetable
     val r = kotlin.random.Random(seed); val v = replay
     val span = timetable.maxOf { it.atS }
-    var flights = timetable.filter { r.nextDouble() >= v.dropShare }.toMutableList()
-    repeat(timetable.size) { if (r.nextDouble() < v.duplicateShare) flights += timetable.random(r).copy(atS = r.nextDouble() * span) }
+    // drop and duplicate a fixed share (±half of it), so the hourly count stays within about ±10%
+    fun count(share: Double) = (timetable.size * share * r.nextDouble(0.5, 1.5)).roundToInt()
+    val flights = timetable.shuffled(r).drop(count(v.dropShare)).toMutableList()
+    repeat(count(v.duplicateShare)) { flights += timetable.random(r).copy(atS = r.nextDouble() * span) }
     val slots = flights.map { it.atS }.sorted()
     if (v.shuffle) flights.shuffle(r)
     val entries = air.stars.map { it.entry }.distinctBy { it.name }.sortedBy { it.pos.bearing() }
