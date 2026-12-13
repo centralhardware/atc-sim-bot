@@ -190,7 +190,7 @@ fun Sim.apply(p: Plane, cmds: List<Cmd>): Pair<String, Event?> {
                 ?: air.fix(c.fix)!!.let { f -> DirectEvent(f, starLegOf(p, f).takeIf { c.then.isEmpty() }) }
             is Cmd.Ils -> air.runway(c.runway)?.let { r ->
                 // far above the glide path and already close in: a real crew can't make it
-                if (p.phase != Phase.ON_STAR && aboveGlidePath(p, r) > TOO_HIGH_FT && p.ilsGeometry(r).first < 15) { refusal = "too high for the approach"; null }
+                if (p.phase != Phase.ON_STAR && aboveGlidePath(p, r) > TOO_HIGH_FT && (p.pos - r.thr).len() < 15) { refusal = "too high for the approach"; null }
                 else {
                     val app = air.approach(r.id)
                     val legs = c.via?.let { v -> app?.legsVia(v) ?: run { refusal = "no approach ${Phrase.runway(r.id)} via ${spokenFix(v)}"; return@let null } }
