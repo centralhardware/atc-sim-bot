@@ -77,6 +77,8 @@ class Plane(
     var departure = false
     /** Cleared to descend via the STAR (published altitudes and speeds), with an optional floor and fixed speed. */
     var viaStar = false
+    /** After landing: rollout, taxi-in and parking. */
+    var ground: GroundMove? = null
     /** The scenario's auto "descend via STAR" has been applied (on the plane's first tick). */
     var viaStarInit = false
     var viaFloor: Double? = null
@@ -149,7 +151,7 @@ class Sim(val air: Airspace, val rnd: Random = Random.Default, val scenario: Sce
     val qnh get() = qnhOverride ?: randomQnh
     val log = ArrayDeque<String>()
 
-    fun active() = planes.filter { !it.phase.terminal }
+    fun active() = planes.filter { !it.phase.terminal && it.ground == null }
     fun find(cs: String) = active().firstOrNull { it.callsign.equals(cs, ignoreCase = true) }
     fun note(s: String) { log.addFirst(s); while (log.size > 4) log.removeLast() }
 
@@ -287,6 +289,65 @@ class Sim(val air: Airspace, val rnd: Random = Random.Default, val scenario: Sce
         p.lastAtcAt = simTime; p.lastRequestAt = simTime
         planes += p; spawned++
         return p
+    }
+
+    val groundMap: Ground? get() = Ground.shared(air)
+    private val standsInUse = mutableSetOf<String>()
+
+    /** Plans the rollout, exit, taxi route and stand; false if there is no ground data (fixed occupancy then). */
+    fun startGround(p: Plane, r: Runway): Boolean {
+        val g = groundMap ?: return false
+        val (exit, along) = g.exitFor(r, if (p.type.heavy) 1.25 else 0.9) ?: return false
+        val term = g.terminalFor(p.callsign)
+        val free = g.stands.filter { it.ref !in standsInUse }
+        val stand = (free.filter { it.terminal == term }.ifEmpty { free }).randomOrNull(rnd) ?: return false
+        val nodes = g.path(exit, stand.node) ?: return false
+        standsInUse += stand.ref
+        p.ground = GroundMove(r, along, ArrayDeque(nodes.map { g.pos.getValue(it) } + stand.pos), stand)
+        p.pos = r.thr + unit(r.course).let { Vec(it.x * 0.2, it.y * 0.2) }; p.hdg = r.course; p.alt = r.elevationFt.toDouble()
+        return true
+    }
+
+    /** Rollout at ~2 kt/s down to taxi speed, then the taxi route at 18 kt (8 in turns), holding behind traffic. */
+    private fun groundTick(p: Plane, m: GroundMove, dt: Double) {
+        when (m.stage) {
+            GroundStage.ROLLOUT -> {
+                val u = unit(m.rwy.course)
+                val along = (p.pos - m.rwy.thr).let { it.x * u.x + it.y * u.y }
+                val toGo = m.exitAlong - along
+                // brake to arrive at the exit at about 25 kt
+                // v² = 25² + 2·a·s with a = 2.2 kt/s = 7920 kt/h
+                p.ias = maxOf(25.0, minOf(p.ias - 2.2 * dt, sqrt(625 + 15840 * maxOf(0.0, toGo))))
+                val step = p.ias / 3600 * dt
+                if (toGo <= step) { p.pos = m.rwy.thr + Vec(u.x * m.exitAlong, u.y * m.exitAlong); m.stage = GroundStage.TAXI_IN; m.path.removeFirstOrNull() }
+                else p.pos = p.pos + Vec(u.x * step, u.y * step)
+            }
+            GroundStage.TAXI_IN -> {
+                val target = m.path.firstOrNull()
+                if (target == null) { m.stage = GroundStage.PARKED; m.parkedAt = simTime; p.ias = 0.0; return }
+                val d = target - p.pos
+                val brg = d.bearing()
+                val next = m.path.getOrNull(1)
+                val turn = next?.let { abs(((it - target).bearing() - brg + 540) % 360 - 180) } ?: 0.0
+                var spd = if (turn > 40 && d.len() < 0.05) 8.0 else 18.0
+                // hold behind another taxiing aircraft within ~150 m ahead
+                val blocked = planes.any { o ->
+                    o !== p && o.ground?.stage.let { it == GroundStage.TAXI_IN || it == GroundStage.PARKED } &&
+                        (o.pos - p.pos).let { v -> v.len() < 0.081 && v.len() > 1e-6 && abs(((v.bearing() - brg + 540) % 360) - 180) < 45 }
+                }
+                if (blocked) spd = 0.0
+                p.ias = spd; if (d.len() > 1e-4) p.hdg = brg
+                val step = spd / 3600 * dt
+                if (d.len() <= step) { p.pos = target; m.path.removeFirst() } else p.pos = p.pos + Vec(d.x / d.len() * step, d.y / d.len() * step)
+                // clear of the runway: the occupancy ends
+                if (!m.vacated) {
+                    val u = unit(m.rwy.course); val v = p.pos - m.rwy.thr
+                    if (abs(v.x * u.y - v.y * u.x) > 0.05) { m.vacated = true; runwayBusyUntil[m.rwy.id] = simTime }
+                }
+            }
+            GroundStage.PARKED -> if (simTime - m.parkedAt > 120) { m.stage = GroundStage.GONE; standsInUse -= m.stand.ref }
+            GroundStage.GONE -> {}
+        }
     }
 
     var pilotCalls = true
@@ -434,6 +495,7 @@ class Sim(val air: Airspace, val rnd: Random = Random.Default, val scenario: Sce
         scenario.failScore?.let { if (score < it && gameOver == null) gameOver = "Score below $it" }
         for (p in active()) if (!p.viaStarInit) { p.viaStarInit = true; if (scenario.autoDescendViaStar && !p.departure) p.viaStar = true }
         for (p in active()) fly(p, dt)
+        for (p in planes) p.ground?.let { if (it.stage != GroundStage.GONE) groundTick(p, it, dt) }
         val collided = detectCollisions(ev)
         val ra = tcasAdvisories()
         val wakeGa = checkWake(ev)
@@ -644,7 +706,7 @@ class Sim(val air: Airspace, val rnd: Random = Random.Default, val scenario: Sce
                 if (rwy != null) active().filter { it !== p && it.fsm.rwy === rwy && it.phase.onLocaliser }
                     .minByOrNull { it.ilsGeometry(rwy).first }?.let { f -> spacing += f.ilsGeometry(rwy).first to wakeSpacing(p.type, f.type) }
                 score += pts; landed++; note("${p.callsign} landed ${p.fsm.rwy?.id} +$pts")
-                p.fsm.rwy?.let { runwayBusyUntil[it.id] = simTime + RUNWAY_OCCUPANCY_S }
+                p.fsm.rwy?.let { r -> runwayBusyUntil[r.id] = if (startGround(p, r)) Double.MAX_VALUE else simTime + RUNWAY_OCCUPANCY_S }
             }
             Phase.LEFT_SECTOR -> if (p.departure && p.alt >= 10000) {
                 val pts = points(5); score += pts; departed++; note("${p.callsign} departed +$pts")

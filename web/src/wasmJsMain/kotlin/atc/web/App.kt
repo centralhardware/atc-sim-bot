@@ -69,7 +69,7 @@ fun App() {
         ProvideTextStyle(TextStyle(fontFamily = mono, color = GREEN, fontSize = 13.sp)) {
             Row(Modifier.fillMaxSize().background(BG)) {
                 Box(Modifier.weight(1f).fillMaxHeight()) {
-                    Scope(store, mono, Modifier.fillMaxSize())
+                    if (store.groundView) GroundView(store, mono, Modifier.fillMaxSize()) else Scope(store, mono, Modifier.fillMaxSize())
                     store.summary?.let { SummaryCard(it, store.previousBest, Modifier.align(Alignment.Center), onReplay = { seed -> store.start(it.scenario, seed) }) { store.summary = null } }
                 }
                 SidePanel(store, Modifier.width(420.dp).fillMaxHeight().background(PANEL))
@@ -114,6 +114,7 @@ private fun SidePanel(store: Store, modifier: Modifier) {
             var voiceOn by remember { mutableStateOf(Voice.enabled) }
             SmallButton(if (voiceOn) "VOICE ON" else "VOICE OFF", if (voiceOn) MID else DIM) { store.setVoice(!Voice.enabled); voiceOn = Voice.enabled }
             for (v in listOf(1, 2, 4)) SmallButton("${v}x", if (s.speed == v) SEL else DIM) { store.speed(v) }
+            SmallButton("GND", if (store.groundView) SEL else DIM) { store.groundView = !store.groundView }
 
         }
         s.live?.takeIf { s.running }?.let { Text(it, color = if (it.endsWith("ok")) GREEN else ALERT, fontWeight = FontWeight.Medium) }
@@ -153,6 +154,10 @@ private fun SidePanel(store: Store, modifier: Modifier) {
         Text("STRIPS", color = DIM, fontSize = 11.sp)
         LazyColumn(Modifier.heightIn(max = 220.dp).fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(3.dp)) {
             items(s.planes.sortedBy { hypot(it.x, it.y) }, key = { it.cs }) { p -> Strip(p, p.cs == store.selected) { store.selected = if (store.selected == p.cs) null else p.cs } }
+            items(s.ground, key = { "g-" + it.cs }) { g ->
+                Text("%-8s %-5s %s".fmt(g.cs, g.type, when (g.stage) { "PARKED" -> "PARKED ${g.stand}"; "TAXI_IN" -> "TAXI → ${g.stand}"; else -> "ROLLOUT → ${g.stand}" }),
+                    color = DIM, fontSize = 11.sp)
+            }
         }
 
         // radio log

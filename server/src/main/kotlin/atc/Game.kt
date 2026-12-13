@@ -50,7 +50,17 @@ class Game(
         fixes = air.fixes.map { FixDto(it.name, it.pos.x, it.pos.y, it.entry) },
         stars = air.stars.map { s -> StarDto(s.name, s.runway, s.legs.map { it.fix.name }) },
         coastline = coastline,
-        credits = listOf("ADS-B data: adsb.lol (ODbL)", "Weather: aviationweather.gov", "Coastline: Natural Earth", "Navdata: CAAM eAIP"),
+        ground = Ground.shared(air)?.let { g ->
+            fun r(v: Double) = Math.round(v * 10000) / 10000.0
+            GroundMapDto(
+                taxiways = g.def.edges.map { e -> val a = g.pos.getValue(e[0]); val b = g.pos.getValue(e[1]); listOf(r(a.x), r(a.y), r(b.x), r(b.y)) },
+                runways = g.def.runways.map { rw -> rw.line.map { air.toVec(it[0], it[1]).let { v -> listOf(r(v.x), r(v.y)) } } },
+                stands = g.stands.map { StandDto(it.ref, r(it.pos.x), r(it.pos.y)) },
+                aprons = g.def.aprons.map { a -> a.map { air.toVec(it[0], it[1]).let { v -> listOf(r(v.x), r(v.y)) } } },
+                terminals = g.def.terminals.map { t -> t.outline.map { air.toVec(it[0], it[1]).let { v -> listOf(r(v.x), r(v.y)) } } },
+            )
+        },
+        credits = listOf("Ground layout: OpenStreetMap contributors (ODbL)", "ADS-B data: adsb.lol (ODbL)", "Weather: aviationweather.gov", "Coastline: Natural Earth", "Navdata: CAAM eAIP"),
         scenarios = Scenario.all.map { ScenarioDto(it.id, it.name, it.description, it.timeLimitMin, it.timetable.isNotEmpty()) },
         approaches = air.approaches.map { a ->
             val legs = (a.transitions.values.flatten() + a.final).distinctBy { it.fix.name }
@@ -67,6 +77,8 @@ class Game(
         val s = sim ?: return StateMsg(running = false, speed = speed, paused = paused)
         return StateMsg(
             running = job?.isActive == true, speed = speed, paused = paused,
+            ground = s.planes.mapNotNull { p -> p.ground?.takeIf { it.stage != GroundStage.GONE }?.let { m ->
+                GroundAcDto(p.callsign, p.type.code, p.pos.x, p.pos.y, p.hdg, m.stage.name, m.stand.ref) } },
             live = if (s.isLive) "LIVE %s · %s".format(java.time.LocalTime.now(java.time.ZoneOffset.UTC).withNano(0).toString().take(5) + "Z", s.liveStatus ?: "connecting") else null,
             scenario = s.scenario.id, timeLeftS = s.scenario.timeLimitMin?.let { (it * 60 - s.simTime).coerceAtLeast(0.0) },
             time = s.simTime, score = s.score, landed = s.landed, info = info,

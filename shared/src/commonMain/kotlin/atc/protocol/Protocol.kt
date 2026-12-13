@@ -24,7 +24,22 @@ data class StaticMsg(
     val approaches: List<ApproachDto> = emptyList(),
     val scenarios: List<ScenarioDto> = emptyList(),
     val credits: List<String> = emptyList(),
+    val ground: GroundMapDto? = null,
 ) : ServerMsg
+
+/** The airport for the ground view, in NM: taxiway segments [x1, y1, x2, y2], stands, outlines. */
+@Serializable
+data class GroundMapDto(
+    val taxiways: List<List<Double>>, val runways: List<List<List<Double>>>, val stands: List<StandDto>,
+    val aprons: List<List<List<Double>>>, val terminals: List<List<List<Double>>>,
+)
+
+@Serializable
+data class StandDto(val ref: String, val x: Double, val y: Double)
+
+/** A landed aircraft on the ground: [stage] ROLLOUT, TAXI_IN, PARKED. */
+@Serializable
+data class GroundAcDto(val cs: String, val type: String, val x: Double, val y: Double, val hdg: Double, val stage: String, val stand: String)
 
 @Serializable
 data class ScenarioDto(val id: String, val name: String, val description: String, val timeLimitMin: Double? = null, val real: Boolean = false)
@@ -60,6 +75,7 @@ data class ApproachDto(
 data class StateMsg(
     val running: Boolean, val speed: Int, val paused: Boolean = false,
     val scenario: String = "", val timeLeftS: Double? = null,
+    val ground: List<GroundAcDto> = emptyList(),
     /** Live mode banner: "LIVE 06:40Z · ok" or the feed problem. */
     val live: String? = null,
     val time: Double = 0.0, val score: Int = 0, val landed: Int = 0, val info: String = "",

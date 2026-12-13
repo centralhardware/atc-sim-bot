@@ -254,8 +254,11 @@ class SimTest {
         sim.tick(1.0)
         assertEquals(Phase.GO_AROUND, second.phase)
         assertEquals("runway occupied", second.fsm.goAroundReason)
-        sim.simTime += RUNWAY_OCCUPANCY_S
+        // occupied until the rollout turns off onto a taxiway: about a minute
+        var t = 0
+        while (sim.runwayBusy(r32r) && t < 300) { sim.tick(1.0); t++ }
         assertFalse(sim.runwayBusy(r32r))
+        assertTrue(t in 25..150, "vacated after $t s")
     }
 
     @Test fun windDriftsTheTrack() {

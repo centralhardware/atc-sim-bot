@@ -1,0 +1,86 @@
+package atc
+
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.Json
+import java.util.PriorityQueue
+import kotlin.math.abs
+
+@Serializable data class GroundRunwayDef(val ref: String? = null, val line: List<List<Double>>)
+@Serializable data class StandDef(val ref: String, val lat: Double, val lon: Double, val terminal: String, val node: String, val refInferred: Boolean = false)
+@Serializable data class OutlineDef(val name: String, val group: String, val outline: List<List<Double>>)
+@Serializable data class GroundDef(
+    val attribution: String,
+    val nodes: Map<String, List<Double>>,
+    val edges: List<List<String>>,
+    val runways: List<GroundRunwayDef>,
+    val exits: List<String>,
+    val stands: List<StandDef>,
+    val terminals: List<OutlineDef>,
+    val aprons: List<List<List<Double>>>,
+    /** Airline ICAO → terminal group; "_default" for the rest. */
+    val airlineTerminals: Map<String, String>,
+)
+
+class Stand(val ref: String, val pos: Vec, val terminal: String, val node: String)
+
+/** The airport's taxiway graph (from OSM, resources/wmkk_ground.json) and the stands. */
+class Ground(val def: GroundDef, val air: Airspace) {
+    val pos: Map<String, Vec> = def.nodes.mapValues { (_, v) -> air.toVec(v[0], v[1]) }
+    private val adj: Map<String, List<String>> = buildMap<String, MutableList<String>> {
+        for (e in def.edges) { getOrPut(e[0]) { mutableListOf() } += e[1]; getOrPut(e[1]) { mutableListOf() } += e[0] }
+    }
+    val stands = def.stands.map { Stand(it.ref, air.toVec(it.lat, it.lon), it.terminal, it.node) }
+
+    fun terminalFor(callsign: String) = def.airlineTerminals[callsign.takeWhile { it.isLetter() }] ?: def.airlineTerminals["_default"] ?: "T1"
+
+    /** Runway length in NM, from the navdata threshold and end. */
+    fun lengthNm(r: Runway): Double = air.def.runways.first { it.id == r.id }.let { (air.toVec(it.endLat, it.endLon) - r.thr).len() }
+
+    /** Exit nodes on [r]'s centreline with their distance from the threshold. */
+    fun exits(r: Runway): List<Pair<String, Double>> {
+        val u = unit(r.course); val len = lengthNm(r)
+        return def.exits.mapNotNull { id ->
+            val d = pos.getValue(id) - r.thr
+            val along = d.x * u.x + d.y * u.y; val cross = abs(d.x * u.y - d.y * u.x)
+            if (cross < 0.03 && along in 0.0..len) id to along else null
+        }.sortedBy { it.second }
+    }
+
+    /** The first exit at least [minRollNm] down the runway (else the last one). */
+    fun exitFor(r: Runway, minRollNm: Double): Pair<String, Double>? = exits(r).let { l -> l.firstOrNull { it.second >= minRollNm } ?: l.lastOrNull() }
+
+    /** Shortest path along taxiways (A*), as node ids. */
+    fun path(from: String, to: String): List<String>? {
+        val goal = pos[to] ?: return null
+        val g = mutableMapOf(from to 0.0); val came = mutableMapOf<String, String>()
+        val open = PriorityQueue<Pair<String, Double>>(compareBy { it.second })
+        open += from to (pos.getValue(from) - goal).len()
+        val closed = mutableSetOf<String>()
+        while (open.isNotEmpty()) {
+            val (n, _) = open.poll()
+            if (n == to) return generateSequence(n) { came[it] }.toList().reversed()
+            if (!closed.add(n)) continue
+            for (m in adj[n].orEmpty()) {
+                val c = g.getValue(n) + (pos.getValue(m) - pos.getValue(n)).len()
+                if (c < (g[m] ?: Double.MAX_VALUE)) { g[m] = c; came[m] = n; open += m to c + (pos.getValue(m) - goal).len() }
+            }
+        }
+        return null
+    }
+
+    companion object {
+        private val json = Json { ignoreUnknownKeys = true }
+        private val cache = java.util.IdentityHashMap<Airspace, Ground?>()
+        @Synchronized fun shared(air: Airspace): Ground? = cache.getOrPut(air) { load(air) }
+        fun load(air: Airspace): Ground? = Ground::class.java.getResource("/wmkk_ground.json")?.readText()?.let { Ground(json.decodeFromString(it), air) }
+    }
+}
+
+enum class GroundStage { ROLLOUT, TAXI_IN, PARKED, GONE }
+
+/** A landed aircraft rolling out, taxiing to its stand and parked. */
+class GroundMove(val rwy: Runway, val exitAlong: Double, val path: ArrayDeque<Vec>, val stand: Stand) {
+    var stage = GroundStage.ROLLOUT
+    var parkedAt = 0.0
+    var vacated = false
+}
