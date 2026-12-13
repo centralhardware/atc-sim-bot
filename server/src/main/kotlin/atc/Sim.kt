@@ -774,8 +774,10 @@ class Sim(val air: Airspace, val rnd: Random = Random.Default, val scenario: Sce
         val end = p.fsm.star.legs.last().fix
         when {
             p.phase == Phase.ESTABLISHED || p.phase == Phase.ON_GLIDESLOPE -> apply(p, listOf(Cmd.Handoff))
-            p.fsm.rwy != null -> {}
+            // after a missed approach (hold at the missed fix, or vectors): back to the STAR's end for another go
             p.phase == Phase.HOLDING && p.fsm.holdFix !== end || p.phase == Phase.VECTORED -> apply(p, listOf(Cmd.Direct(end.name)))
+            // already cleared and flying it
+            p.fsm.rwy != null && p.phase != Phase.HOLDING && p.phase != Phase.DIRECT -> {}
             (p.phase == Phase.ON_STAR && (end.pos - p.pos).len() < 25 || p.phase == Phase.HOLDING || p.phase == Phase.DIRECT && p.fsm.fix === end) &&
                 approachClear(rwy, p) -> apply(p, listOf(Cmd.Ils(rwy.id)))
         }

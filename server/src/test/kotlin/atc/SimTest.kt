@@ -720,7 +720,8 @@ class SimTest {
         }
         assertNull(sim.gameOver)
         // every arrival sequenced and landed by the AI, none lost
-        for (p in landed) assertEquals(Phase.LANDED, p.phase, "${p.callsign} ${p.fsm.star.name}")
+        for (p in landed) assertEquals(Phase.LANDED, p.phase,
+            "${p.callsign} ${p.fsm.star.name} hold ${p.fsm.holdFix?.name} rwy ${p.fsm.rwy?.id}; " + landed.joinToString { "${it.callsign}:${it.phase}" })
         assertEquals(0, sim.landed, "AI landings are not the player's")
     }
 
