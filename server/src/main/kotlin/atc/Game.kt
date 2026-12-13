@@ -42,7 +42,7 @@ class Game(
     private fun encode(m: ServerMsg) = ProtocolJson.encodeToString(ServerMsg.serializer(), m)
 
     fun staticMsg() = StaticMsg(
-        sectorNm = SECTOR_NM,
+        sectorNm = SECTOR_NM, build = BUILD_ID,
         runways = air.runways.map { RunwayDto(it.id, it.thr.x, it.thr.y, it.course, it.active) },
         fixes = air.fixes.map { FixDto(it.name, it.pos.x, it.pos.y, it.entry) },
         stars = air.stars.map { s -> StarDto(s.name, s.runway, s.legs.map { it.fix.name }) },

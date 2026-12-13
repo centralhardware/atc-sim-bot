@@ -25,6 +25,8 @@ data class StaticMsg(
     val scenarios: List<ScenarioDto> = emptyList(),
     val credits: List<String> = emptyList(),
     val ground: GroundMapDto? = null,
+    /** The server's [BUILD_ID]; a client built from another commit reloads. */
+    val build: String = "",
 ) : ServerMsg
 
 /** The airport for the ground view, in NM: taxiway segments [x1, y1, x2, y2], stands, outlines. */

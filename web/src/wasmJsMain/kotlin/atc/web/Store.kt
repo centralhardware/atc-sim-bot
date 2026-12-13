@@ -35,6 +35,9 @@ class Store(private val scope: CoroutineScope) {
     var selected by mutableStateOf<String?>(null)
     var connected by mutableStateOf(false)
     var error by mutableStateOf<String?>(null)
+    /** The server runs another build than this page: reload when it won't interrupt (paused, or no session). */
+    var newVersion by mutableStateOf(false)
+    private fun reloadIfQuiet(st: StateMsg?) { if (newVersion && (st == null || !st.running || st.paused)) reloadPage() }
     /** Last positions per callsign, oldest first, for history trails. */
     val trails = mutableStateMapOf<String, List<Pair<Double, Double>>>()
 
@@ -68,13 +71,17 @@ class Store(private val scope: CoroutineScope) {
 
     private fun receive(text: String) {
         when (val m = runCatching { ProtocolJson.decodeFromString(ServerMsg.serializer(), text) }.getOrNull()) {
-            is StaticMsg -> static = m
+            is StaticMsg -> {
+                static = m
+                if (m.build.isNotEmpty() && m.build != BUILD_ID && BUILD_ID != "dev") newVersion = true
+            }
             is SummaryMsg -> {
                 previousBest = bestScore(m.scenario)
                 if (previousBest == null || m.score > previousBest!!) saveBest(m.scenario, m.score)
                 summary = m
             }
             is StateMsg -> {
+                reloadIfQuiet(m)
                 if (m.time < lastTrailTime) trails.clear()
                 if (m.time - lastTrailTime >= 4 * m.speed || m.time < lastTrailTime) {
                     lastTrailTime = m.time
@@ -124,3 +131,5 @@ private fun bestRaw(scenario: String): String = js("localStorage.getItem('atc-be
 private fun saveBest(scenario: String, score: Int): Unit = js("localStorage.setItem('atc-best-' + scenario, String(score))")
 private fun storedDepartures(): Boolean = js("localStorage.getItem('atc-position') === 'departure'")
 private fun storeDepartures(on: Boolean): Unit = js("localStorage.setItem('atc-position', on ? 'departure' : 'approach')")
+
+private fun reloadPage(): Unit = js("window.location.reload()")
