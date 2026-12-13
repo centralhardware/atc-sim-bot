@@ -11,7 +11,7 @@ import kotlin.js.ExperimentalWasmJsInterop
  */
 object Voice {
     var enabled: Boolean = storedEnabled()
-        set(v) { field = v; storeEnabled(v); if (!v) flush() }
+        set(v) { field = v; storeEnabled(v); if (!v) flush() else unlock() }
 
     init { installAudio() }
 
@@ -24,6 +24,7 @@ object Voice {
 
 private fun storedEnabled(): Boolean = js("localStorage.getItem('atc-voice') !== 'off'")
 private fun storeEnabled(on: Boolean): Unit = js("localStorage.setItem('atc-voice', on ? 'on' : 'off')")
+private fun unlock(): Unit = js("window.__atcUnlock && window.__atcUnlock()")
 private fun flush(): Unit = js("{ window.__atcQ = Promise.resolve(); }")
 
 /** Browsers need a gesture before audio plays: create/resume the AudioContext on the first one. */
@@ -31,9 +32,10 @@ private fun installAudio(): Unit = js("""{
     var unlock = function () {
         try {
             window.__atcAc = window.__atcAc || new (window.AudioContext || window.webkitAudioContext)();
-            window.__atcAc.resume();
-        } catch (e) {}
+            if (window.__atcAc.state !== 'running') window.__atcAc.resume().then(function () { console.log('[voice] audio context', window.__atcAc.state); });
+        } catch (e) { console.log('[voice] no audio context', e); }
     };
+    window.__atcUnlock = unlock;
     document.addEventListener('pointerdown', unlock, true);
     document.addEventListener('keydown', unlock, true);
     window.__atcQ = Promise.resolve();
@@ -41,7 +43,9 @@ private fun installAudio(): Unit = js("""{
 
 private fun enqueue(url: String): Unit = js("""{
     var ac = window.__atcAc;
-    if (!ac) return;
+    if (!ac) { console.log('[voice] no audio context yet (click or press a key first), skipping', url); return; }
+    // Safari suspends ("interrupted") contexts on its own: try again on every transmission
+    if (ac.state !== 'running') { console.log('[voice] audio context', ac.state, '- resuming'); ac.resume(); }
     // one second of noise, made once and looped: no per-transmission sample loops on the main thread
     if (!window.__atcNoise) {
         var n = ac.sampleRate, b = ac.createBuffer(1, n, ac.sampleRate), d = b.getChannelData(0);
@@ -59,7 +63,13 @@ private fun enqueue(url: String): Unit = js("""{
         g.gain.setValueAtTime(level, at); g.gain.exponentialRampToValueAtTime(0.001, at + len);
         band(s).connect(g); g.connect(ac.destination); s.start(at); s.stop(at + len);
     };
-    var decoded = fetch(url).then(function (r) { return r.arrayBuffer(); }).then(function (a) { return ac.decodeAudioData(a); });
+    var decoded = fetch(url).then(function (r) {
+        if (!r.ok) throw new Error('fetch ' + url + ' ' + r.status);
+        return r.arrayBuffer();
+    }).then(function (a) {
+        // the callback form too: older Safari has no promise-returning decodeAudioData
+        return new Promise(function (ok, fail) { var p = ac.decodeAudioData(a, ok, fail); if (p && p.then) p.then(ok, fail); });
+    });
     window.__atcQ = (window.__atcQ || Promise.resolve()).then(function () {
         return decoded.then(function (buf) {
             return new Promise(function (done) {
@@ -81,6 +91,6 @@ private fun enqueue(url: String): Unit = js("""{
                 squelch(end, 0.16, 0.3);                      // squelch tail
                 setTimeout(done, (end - ac.currentTime + 0.35) * 1000);
             });
-        }).catch(function () {});
+        }).catch(function (e) { console.log('[voice] transmission dropped:', e && e.message || e); });
     });
 }""")
