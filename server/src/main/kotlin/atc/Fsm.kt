@@ -98,6 +98,32 @@ class AssignEvent(val to: Owner) : OwnerEvent
 /** Handed to tower or the next sector, or gone: no longer ours or the AI's. */
 object TransferEvent : OwnerEvent
 
+/** One-off pilot calls a plane makes at most once (re-armed by an "expect … later"). */
+enum class RadioCall { DIRECT, DESCENT, DEVIATION, HIGH_SPEED, RIDE_REPORT, RUNWAY_IN_SIGHT }
+/** Calls the pilot owes the controller after something happened. */
+enum class DueCall { FURTHER_ROUTING, CLEAR_OF_WEATHER, ORBIT_COMPLETE }
+
+// Radio region events, one family per sub-region
+sealed interface RadioEvent : Event
+class RequestMadeEvent(val text: String) : RadioEvent
+/** Refused until [until]; [later]: "expect … in N", so the refused call is re-armed. */
+class RequestRefusedEvent(val until: Double, val later: Boolean) : RadioEvent
+object RequestGrantedEvent : RadioEvent
+class RequestClockEvent(val now: Double) : RadioEvent
+class ReportSentEvent(val at: Double) : RadioEvent
+object ReportAckEvent : RadioEvent
+object ReportLapsedEvent : RadioEvent
+class MisheardEvent(val cmd: Cmd) : RadioEvent
+object ReadbackCorrectEvent : RadioEvent
+object InitialCallEvent : RadioEvent
+class CallMadeEvent(val call: RadioCall) : RadioEvent
+class ReArmEvent(val call: RadioCall) : RadioEvent
+class HigherAskedEvent(val level: Double?) : RadioEvent
+class CallDueEvent(val call: DueCall) : RadioEvent
+class DueCallMadeEvent(val call: DueCall) : RadioEvent
+object LevelReportDueEvent : RadioEvent
+object LevelReportedEvent : RadioEvent
+
 /** Ground region states, after landing. AIRBORNE until touchdown; GONE once the aircraft has shut down at its stand. */
 enum class GroundStage { AIRBORNE, ROLLOUT, TAXI_IN, PARKED, GONE }
 
@@ -135,6 +161,21 @@ class PlaneFsm(val star: Star) {
     private var currentPhase = Phase.ON_STAR
     private var currentGround = GroundStage.AIRBORNE
     val ground: GroundStage get() = currentGround
+    // ---- radio region data (each value belongs to the sub-state that holds it) ----
+    var requestState = "REQ_IDLE"; private set
+    var requestText: String? = null; private set
+    private var cooldownUntil = 0.0
+    val requestBlockedUntil get() = if (requestState == "REQ_COOLDOWN" || requestState == "REQ_EXPECT_LATER") cooldownUntil else 0.0
+    var reportSentAt: Double? = null; private set
+    var misheard: Cmd? = null; private set
+    var contacted = false; private set
+    private val made = mutableSetOf<RadioCall>()
+    fun made(c: RadioCall) = c in made
+    var askedHigherAt: Double? = null; private set
+    private val due = mutableListOf<DueCall>()
+    fun due(c: DueCall) = c in due
+    var levelReportDue = false; private set
+
     private var currentOwner = Owner.UNASSIGNED
     val owner: Owner get() = currentOwner
     /** The owner before the transfer: the AI's traffic stays the AI's for scoring after the handoff. */
@@ -148,6 +189,79 @@ class PlaneFsm(val star: Star) {
      * Parallel regions, each with its own events: "flight" (the flight phases) and "ground" (after landing).
      */
     val machine: StateMachine = createStdLibStateMachine("plane", childMode = ChildMode.PARALLEL) {
+        // ---- radio region: parallel sub-regions, each driven by its own events ----
+        with(addState(DefaultState("radio", childMode = ChildMode.PARALLEL))) {
+            // the pilot's request: idle → requested → granted (idle) / refused (cooldown or expect-later) → idle
+            with(addState(DefaultState("request"))) {
+                fun sub(n: String, initial: Boolean = false) = (if (initial) addInitialState(DefaultState(n)) else addState(DefaultState(n))).also { st -> st.onEntry { requestState = n } }
+                val idle = sub("REQ_IDLE", true); val requested = sub("REQ_REQUESTED"); val cooldown = sub("REQ_COOLDOWN"); val later = sub("REQ_EXPECT_LATER")
+                requested.onExit { requestText = null }
+                idle.transition<RequestMadeEvent> { targetState = requested }.onTriggered { requestText = it.event.text }
+                requested.transition<RequestMadeEvent>().onTriggered { requestText = it.event.text }
+                requested.transition<RequestGrantedEvent> { targetState = idle }
+                for (from in listOf(idle, requested, cooldown, later)) from.transitionOn<RequestRefusedEvent> {
+                    targetState = { if (event.later) later else cooldown }
+                }.onTriggered { e ->
+                    // "expect … later": the refused call may be made again once the time is up
+                    if (e.event.later) requestText?.let { t ->
+                        if ("direct" in t) made -= RadioCall.DIRECT
+                        if ("high speed" in t) made -= RadioCall.HIGH_SPEED
+                        if ("climb" in t || "higher" in t) askedHigherAt = null
+                    }
+                    cooldownUntil = e.event.until
+                }
+                for (from in listOf(cooldown, later)) from.transition<RequestClockEvent> { guard = { event.now >= cooldownUntil }; targetState = idle }
+            }
+            // a pilot report awaiting the controller's acknowledgement
+            with(addState(DefaultState("report"))) {
+                val quiet = addInitialState(DefaultState("REPORT_QUIET")); val awaiting = addState(DefaultState("REPORT_AWAITING"))
+                quiet.onEntry { reportSentAt = null }
+                quiet.transition<ReportSentEvent> { targetState = awaiting }.onTriggered { reportSentAt = it.event.at }
+                awaiting.transition<ReportSentEvent>().onTriggered { reportSentAt = it.event.at }
+                awaiting.transition<ReportAckEvent> { targetState = quiet }
+                awaiting.transition<ReportLapsedEvent> { targetState = quiet }
+            }
+            // a misheard readback, flown wrongly until corrected
+            with(addState(DefaultState("readback"))) {
+                val good = addInitialState(DefaultState("READBACK_GOOD")); val wrong = addState(DefaultState("READBACK_MISHEARD"))
+                good.onEntry { misheard = null }
+                good.transition<MisheardEvent> { targetState = wrong }.onTriggered { misheard = it.event.cmd }
+                wrong.transition<MisheardEvent>().onTriggered { misheard = it.event.cmd }
+                wrong.transition<ReadbackCorrectEvent> { targetState = good }
+            }
+            // first contact
+            with(addState(DefaultState("contact"))) {
+                val not = addInitialState(DefaultState("NOT_CONTACTED")); val on = addState(DefaultState("ON_FREQUENCY"))
+                on.onEntry { contacted = true }
+                not.transition<InitialCallEvent> { targetState = on }
+            }
+            // one-off calls made (a memory, re-armed only by "expect … later")
+            with(addState(DefaultState("calls"))) {
+                val calls = addInitialState(DefaultState("CALLS"))
+                calls.transition<CallMadeEvent>().onTriggered { made += it.event.call }
+                calls.transition<ReArmEvent>().onTriggered { made -= it.event.call }
+                calls.transition<HigherAskedEvent>().onTriggered { askedHigherAt = it.event.level }
+            }
+            // calls owed after an event (end of a direct, clear of weather, orbit done)
+            with(addState(DefaultState("due"))) {
+                val none = addInitialState(DefaultState("NOTHING_DUE")); val some = addState(DefaultState("CALL_DUE"))
+                none.transition<CallDueEvent> { targetState = some }.onTriggered { due += it.event.call }
+                some.transition<CallDueEvent>().onTriggered { if (it.event.call !in due) due += it.event.call }
+                some.transitionOn<DueCallMadeEvent> {
+                    guard = { event.call in due }
+                    targetState = { if (due.size == 1) none else some }
+                }.onTriggered { due -= it.event.call }
+            }
+            // a level report owed once the cleared level is reached
+            with(addState(DefaultState("level"))) {
+                val no = addInitialState(DefaultState("LEVEL_NOT_DUE")); val yes = addState(DefaultState("LEVEL_DUE"))
+                no.onEntry { levelReportDue = false }; yes.onEntry { levelReportDue = true }
+                no.transition<LevelReportDueEvent> { targetState = yes }
+                yes.transition<LevelReportDueEvent>()
+                yes.transition<LevelReportedEvent> { targetState = no }
+            }
+        }
+
         // ---- ownership region: assigned once, transferred once ----
         with(addState(DefaultState("ownership"))) {
             val o = Owner.entries.associateWith { ow ->

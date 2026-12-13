@@ -50,26 +50,31 @@ class Plane(
     // pilot-initiated calls
     var lastAtcAt = 0.0
     var lastRequestAt = 0.0
-    var levelReported = true
-    var runwayInSight = false
-    var askedHighSpeed = false
+    // The radio state lives in the machine's radio region; these read it and change it only through its events.
+    var levelReported: Boolean
+        get() = !fsm.levelReportDue
+        set(v) { fsm.process(if (v) LevelReportedEvent else LevelReportDueEvent) }
+    private fun call(c: RadioCall, v: Boolean) { fsm.process(if (v) CallMadeEvent(c) else ReArmEvent(c)) }
+    var runwayInSight: Boolean get() = fsm.made(RadioCall.RUNWAY_IN_SIGHT); set(v) = call(RadioCall.RUNWAY_IN_SIGHT, v)
+    var askedHighSpeed: Boolean get() = fsm.made(RadioCall.HIGH_SPEED); set(v) = call(RadioCall.HIGH_SPEED, v)
+    var rideReported: Boolean get() = fsm.made(RadioCall.RIDE_REPORT); set(v) = call(RadioCall.RIDE_REPORT, v)
+    var askedDirect: Boolean get() = fsm.made(RadioCall.DIRECT); set(v) = call(RadioCall.DIRECT, v)
+    var askedDeviation: Boolean get() = fsm.made(RadioCall.DEVIATION); set(v) = call(RadioCall.DEVIATION, v)
+    var askedDescent: Boolean get() = fsm.made(RadioCall.DESCENT); set(v) = call(RadioCall.DESCENT, v)
+    var askedHigherAt: Double? get() = fsm.askedHigherAt; set(v) { fsm.process(HigherAskedEvent(v)) }
     /** The plane's last unanswered request, and until when it won't ask again after being refused. */
-    var pendingRequest: String? = null
-    var requestBlockedUntil = 0.0
-    var rideReported = false
-    /** Since when the plane has sat level at its cleared level, and the level it last asked to leave. */
+    val pendingRequest: String? get() = fsm.requestText
+    val requestBlockedUntil: Double get() = fsm.requestBlockedUntil
+    /** Since when the plane has sat level at its cleared level (physics timing). */
     var levelSince = 0.0
-    var askedHigherAt: Double? = null
-    var askedDirect = false
-    var askedDeviation = false
-    var askedDescent = false
     var emergency: Emergency? = null
     /** Cleared via the STAR and not vectored since: the crew turns onto the localiser on its own. */
     var ownIntercept = false
     /** Fixes still to fly after the current direct ("DCT PUGER KK801"). */
     val route = ArrayDeque<Fix>()
+    private fun due(c: DueCall, v: Boolean) { fsm.process(if (v) CallDueEvent(c) else DueCallMadeEvent(c)) }
     /** Reached the end of a direct with no further clearance. */
-    var wantsRouting = false
+    var wantsRouting: Boolean get() = fsm.due(DueCall.FURTHER_ROUTING); set(v) = due(DueCall.FURTHER_ROUTING, v)
     /** Pending weather deviation request: degrees and side. */
     var devRequest: Pair<Int, Char>? = null
     var devHdg = 0.0
@@ -77,7 +82,7 @@ class Plane(
     var devDir = 'L'
     var devStart = 0.0
     var devResumeFix: Fix? = null
-    var clearOfWeather = false
+    var clearOfWeather: Boolean get() = fsm.due(DueCall.CLEAR_OF_WEATHER); set(v) = due(DueCall.CLEAR_OF_WEATHER, v)
     /** Expedited climb/descent: minimum rate in fpm (0 = just 1.6x normal), until the level is reached. */
     var expediteFpm: Double? = null
     /** The approach the plane is cleared for, as shown on the strip. */
@@ -89,7 +94,7 @@ class Plane(
     var orbitDir = 'L'
     var orbitCount: Int? = 1
     var orbitTurned = 0.0
-    var orbitComplete = false
+    var orbitComplete: Boolean get() = fsm.due(DueCall.ORBIT_COMPLETE); set(v) = due(DueCall.ORBIT_COMPLETE, v)
     /** A departure: scored on leaving the sector high, not on landing. */
     var departure = false
     /** Cleared to descend via the STAR (published altitudes and speeds), with an optional floor and fixed speed. */
@@ -101,9 +106,13 @@ class Plane(
     var viaFloor: Double? = null
     var viaSpeed: Double? = null
     /** When the last pilot report went out unacknowledged. */
-    var pendingReportAt: Double? = null
+    var pendingReportAt: Double?
+        get() = fsm.reportSentAt
+        set(v) { fsm.process(if (v != null) ReportSentEvent(v) else ReportAckEvent) }
     /** The instruction the pilot misheard (and is flying wrongly) until corrected. */
-    var misheard: Cmd? = null
+    var misheard: Cmd?
+        get() = fsm.misheard
+        set(v) { fsm.process(if (v != null) MisheardEvent(v) else ReadbackCorrectEvent) }
     var exitBearing = 0.0
     /** The SID being flown (null once vectored off it), the next leg, and whether it reached the end on climb. */
     var sid: Star? = null
@@ -423,6 +432,7 @@ class Sim(val air: Airspace, val rnd: Random = Random.Default, val scenario: Sce
     private var lastOptionalCall = -1e9
 
     fun initialCall(p: Plane, info: String): String {
+        p.fsm.process(InitialCallEvent)
         if (p.departure) return "Kuala Lumpur Departure, ${Phrase.callsign(p)}, passing ${Phrase.level(p.alt)}, climbing ${Phrase.level(p.cmdAlt)}" +
             (p.sid?.let { ", ${Phrase.procedure(it.name)} departure" } ?: "")
         val star = p.fsm.star.name
@@ -558,7 +568,7 @@ class Sim(val air: Airspace, val rnd: Random = Random.Default, val scenario: Sce
         scenario.totalArrivals?.let { if (spawned >= it && active().isEmpty() && finished == null) finished = "All arrivals handled" }
         scenario.failScore?.let { if (score < it && gameOver == null) gameOver = "Score below $it" }
         for (p in active()) if (!p.viaStarInit) { p.viaStarInit = true; if (scenario.autoDescendViaStar && !p.departure) p.viaStar = true }
-        for (p in active()) if (p.ai) aiControl(p)
+        for (p in active()) { p.fsm.process(RequestClockEvent(simTime)); if (p.ai) aiControl(p) }
         for (p in active()) fly(p, dt)
         for (p in planes) p.ground?.let { if (it.stage != GroundStage.GONE) groundTick(p, it, dt) }
         val collided = detectCollisions(ev)
@@ -591,11 +601,11 @@ class Sim(val air: Airspace, val rnd: Random = Random.Default, val scenario: Sce
                 ev += Event.PilotCall(p, "${Phrase.callsign(p)}, holding at ${p.fsm.holdFix!!.name}, ${Phrase.level(p.alt)}")
             if (!p.phase.terminal && !p.ai) pilotCall(p)?.let {
                 ev += Event.PilotCall(p, it); p.pendingReportAt = simTime
-                if ("request" in it) p.pendingRequest = it
+                if ("request" in it) p.fsm.process(RequestMadeEvent(it))
             }
             p.pendingReportAt?.let { at ->
                 if (simTime - at > 60 && !p.phase.terminal) {
-                    p.pendingReportAt = null
+                    p.fsm.process(ReportLapsedEvent)
                     if (scenario.unackedReportPenalty > 0) { score -= scenario.unackedReportPenalty; note("${p.callsign} call not answered −${scenario.unackedReportPenalty}") }
                 }
             }

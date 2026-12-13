@@ -853,4 +853,35 @@ class SimTest {
         assertEquals(Phase.VECTORED, f.phase)
         assertEquals(ProcessingResult.IGNORED, f.process(TransferEvent))
     }
+
+    @Test fun radioRegionTracksRequestsReportsAndReadbacks() {
+        val f = fsm()
+        // request: refused → cooldown until the clock passes it; granted → idle
+        assertEquals(ProcessingResult.IGNORED, f.process(RequestGrantedEvent), "nothing to grant")
+        f.drive(RequestMadeEvent("request direct KARBO"))
+        assertEquals("REQ_REQUESTED", f.requestState); assertEquals("request direct KARBO", f.requestText)
+        f.drive(RequestRefusedEvent(100.0, later = false))
+        assertEquals("REQ_COOLDOWN", f.requestState); assertNull(f.requestText); assertEquals(100.0, f.requestBlockedUntil)
+        assertEquals(ProcessingResult.IGNORED, f.process(RequestClockEvent(50.0)))
+        f.drive(RequestClockEvent(100.0)); assertEquals("REQ_IDLE", f.requestState); assertEquals(0.0, f.requestBlockedUntil)
+        // expect-later re-arms the refused call
+        f.drive(CallMadeEvent(RadioCall.DIRECT), RequestMadeEvent("request direct KARBO"), RequestRefusedEvent(300.0, later = true))
+        assertEquals("REQ_EXPECT_LATER", f.requestState); assertFalse(f.made(RadioCall.DIRECT))
+        f.drive(RequestMadeEvent("x"), RequestClockEvent(300.0)); assertEquals("REQ_IDLE", f.requestState)
+        f.drive(RequestMadeEvent("request higher"), RequestGrantedEvent); assertEquals("REQ_IDLE", f.requestState)
+        // report and readback sub-regions, independent of each other and of the flight phase
+        f.drive(ReportSentEvent(5.0), MisheardEvent(Cmd.Heading(270, null)))
+        assertEquals(5.0, f.reportSentAt); assertEquals(Cmd.Heading(270, null), f.misheard)
+        f.drive(ReportAckEvent); assertNull(f.reportSentAt); assertNotNull(f.misheard)
+        f.drive(ReadbackCorrectEvent); assertNull(f.misheard)
+        assertEquals(ProcessingResult.IGNORED, f.process(ReportLapsedEvent))
+        // due calls queue and clear one by one
+        f.drive(CallDueEvent(DueCall.ORBIT_COMPLETE), CallDueEvent(DueCall.FURTHER_ROUTING))
+        assertTrue(f.due(DueCall.ORBIT_COMPLETE) && f.due(DueCall.FURTHER_ROUTING))
+        f.drive(DueCallMadeEvent(DueCall.ORBIT_COMPLETE)); assertFalse(f.due(DueCall.ORBIT_COMPLETE)); assertTrue(f.due(DueCall.FURTHER_ROUTING))
+        assertEquals(ProcessingResult.IGNORED, f.process(DueCallMadeEvent(DueCall.ORBIT_COMPLETE)))
+        assertFalse(f.contacted); f.drive(InitialCallEvent); assertTrue(f.contacted)
+        assertEquals(ProcessingResult.IGNORED, f.process(InitialCallEvent))
+        assertEquals(Phase.ON_STAR, f.phase)
+    }
 }

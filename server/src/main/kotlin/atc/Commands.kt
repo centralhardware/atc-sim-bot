@@ -153,15 +153,8 @@ fun Sim.apply(p: Plane, cmds: List<Cmd>): Pair<String, Event?> {
     if (cmds.all { it is Cmd.Ack || it is Cmd.Refuse } && (cmds.any { it is Cmd.Refuse } || negative && p.misheard == null)) {
         val r = cmds.filterIsInstance<Cmd.Refuse>()
         val laterS = r.firstNotNullOfOrNull { it.inMin?.times(60.0) } ?: r.firstNotNullOfOrNull { it.inNm?.let { nm -> nm * 3600.0 / max(p.ias, 150.0) } }
-        val req = p.pendingRequest
-        p.pendingRequest = null
-        // a plain refusal: no repeat for a few minutes; "expect … in N": ask again then
-        p.requestBlockedUntil = simTime + (laterS ?: REFUSED_REQUEST_S)
-        if (laterS != null && req != null) {
-            if ("direct" in req) p.askedDirect = false
-            if ("high speed" in req) p.askedHighSpeed = false
-            if ("climb" in req || "higher" in req) p.askedHigherAt = null
-        }
+        // a plain refusal: no repeat for a few minutes; "expect … in N": the call is re-armed for then
+        p.fsm.process(RequestRefusedEvent(simTime + (laterS ?: REFUSED_REQUEST_S), later = laterS != null))
         val cont = when { p.phase == Phase.ON_STAR -> ", continuing on the STAR"; p.departure && p.sid != null && p.phase == Phase.DEPARTING -> ", continuing on the SID"; else -> "" }
         return "Roger$cont, ${Phrase.callsign(p)}" to null
     }
@@ -337,6 +330,8 @@ fun Sim.apply(p: Plane, cmds: List<Cmd>): Pair<String, Event?> {
             Cmd.ResumeStar -> "resuming ${p.fsm.star.name.let { n -> n.substringBefore(' ') + " " + Phrase.digits(n.substringAfter(' ')) + " " + n.last().let(::phonetic) }} arrival, next ${p.fsm.legFix.name}"
         }
     }
+    // an instruction answers the plane's pending request
+    if (refusal == null && cmds.any { it !is Cmd.Ack && it !is Cmd.Report && it !is Cmd.Refuse }) p.fsm.process(RequestGrantedEvent)
     val event = entered(p, before)
     if (p.phase == Phase.GO_AROUND && before != Phase.GO_AROUND) parts += "${Phrase.heading(p.cmdHdg)}, climb ${Phrase.level(p.cmdAlt)}"
     refusal?.let { parts += "unable $it" }
