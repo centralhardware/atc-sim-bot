@@ -751,9 +751,16 @@ class SimTest {
     @Test fun optionalCallsAreRateLimited() {
         val sim = sim().apply { pilotCalls = true }
         // ten idle departures sitting level: at most one optional request every OPTIONAL_GAP_S
-        val ps = (1..10).map { i -> sim.spawnDeparture("AXM1$i", "A320", air.sids.first().runway, i * 36.0)!!.also { sim.apply(it, parseCommands("H${(i * 36).toString().padStart(3, '0')} A60")!!) } }
+        // one departure a minute, each on its own heading and level so they never meet
+        val ps = mutableListOf<Plane>()
         val asks = mutableListOf<Double>()
-        repeat(900) { sim.tick(1.0).filterIsInstance<Event.PilotCall>().filter { "request" in it.text }.forEach { _ -> asks += sim.simTime } }
+        repeat(1500) { t ->
+            if (t % 60 == 0 && ps.size < 10) { val i = ps.size + 1
+                ps += sim.spawnDeparture("AXM1$i", "A320", air.sids.first().runway, i * 36.0)!!
+                    .also { sim.apply(it, parseCommands("H${(i * 36).toString().padStart(3, '0')} A${40 + i * 10}")!!) } }
+            sim.tick(1.0).filterIsInstance<Event.PilotCall>().filter { "request" in it.text }.forEach { _ -> asks += sim.simTime }
+        }
+        assertNull(sim.gameOver)
         assertTrue(asks.size >= 2, asks.toString())
         assertTrue(asks.zipWithNext().all { (a, b) -> b - a >= OPTIONAL_GAP_S }, asks.toString())
         assertTrue(ps.isNotEmpty())
