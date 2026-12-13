@@ -277,11 +277,14 @@ fun Sim.apply(p: Plane, cmds: List<Cmd>): Pair<String, Event?> {
             is Cmd.Ils -> {
                 // leaving own navigation: keep the present heading until vectored
                 if (phaseBefore == Phase.DIRECT) { p.cmdHdg = p.hdg; p.turnDir = null }
-                val high = phaseBefore != Phase.ON_STAR && c.via == null && cmds.none { it is Cmd.Altitude } &&
+                val high = phaseBefore != Phase.ON_STAR && p.phase != Phase.APPROACH_TRANSITION && c.via == null && cmds.none { it is Cmd.Altitude } &&
                     air.runway(c.runway)?.let { aboveGlidePath(p, it) > HIGH_FT } == true
-                if (c.via != null) {
-                    // on the procedure: descend and slow down as published
+                // flying a published procedure (an explicit or implied transition): descend and slow down as published
+                val onProcedure = p.phase == Phase.APPROACH_TRANSITION || p.phase == Phase.ON_STAR
+                if (c.via != null || onProcedure && cmds.none { it is Cmd.Altitude }) {
                     p.altAssigned = false; p.speedAssigned = false
+                }
+                if (c.via != null) {
                     p.approachName = "ILS ${c.runway} via ${c.via}"
                 } else p.approachName = "ILS ${c.runway}"
                 "cleared ILS approach ${Phrase.runway(c.runway)}" + (if (c.via != null) " via ${spokenFix(c.via)}" else if (phaseBefore == Phase.ON_STAR) " via the STAR" else "") +
