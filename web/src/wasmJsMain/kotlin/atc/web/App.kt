@@ -60,7 +60,7 @@ fun App() {
     val scope = rememberCoroutineScope()
     val store = remember { Store(scope) }
     LaunchedEffect(Unit) { store.connect() }
-    // Space (outside a text field) or Esc toggles pause; hiding the tab pauses
+    // Esc toggles pause; hiding the tab pauses
     LaunchedEffect(Unit) { onHotkey { key -> if (key == "hidden") store.pause() else if (store.state.running) store.togglePause() } }
     val mono = FontFamily(Font(Res.font.plex_mono_regular, FontWeight.Normal), Font(Res.font.plex_mono_medium, FontWeight.Medium))
     MaterialTheme(colorScheme = darkColorScheme(primary = MID, surface = PANEL, background = BG)) {
@@ -152,9 +152,8 @@ private fun SidePanel(store: Store, modifier: Modifier) {
 
 private fun onHotkey(cb: (String) -> Unit): Unit = js("""{
     document.addEventListener('keydown', function (e) {
-        var t = document.activeElement;
-        var typing = t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.isContentEditable);
-        if (e.key === 'Escape' || (e.key === ' ' && !typing)) { e.preventDefault(); cb(e.key); }
+        // Esc only: Compose text fields aren't DOM inputs, so a Space hotkey can't tell when the user is typing
+        if (e.key === 'Escape' && !e.isComposing && !e.repeat) cb(e.key);
     });
     document.addEventListener('visibilitychange', function () { if (document.hidden) cb('hidden'); });
 }""")
