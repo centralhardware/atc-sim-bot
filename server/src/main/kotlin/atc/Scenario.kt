@@ -7,6 +7,11 @@ import kotlinx.serialization.json.Json
  * A scenario is pure data (resources/scenarios/<id>.json): the sim reads these numbers and has no
  * per-scenario code paths.
  */
+/** A real arrival to replay: spawned at [atS] seconds into the session at its STAR entry [entryFix]. */
+@Serializable
+data class TimetableEntry(val atS: Double, val callsign: String, val type: String, val origin: String = "", val entryFix: String,
+                          val typeInferred: Boolean = false)
+
 @Serializable
 data class Scenario(
     val id: String,
@@ -43,6 +48,11 @@ data class Scenario(
     /** Score below which the session fails (endless mode). */
     val failScore: Int? = null,
     val tips: Boolean = false,
+    /** Replay real traffic: when set, only these arrivals spawn, at their times (the rate fields are ignored). */
+    val timetable: List<TimetableEntry> = emptyList(),
+    /** Where real data came from and when it was recorded. */
+    val source: String? = null,
+    val date: String? = null,
 ) {
     init {
         require(id.matches(Regex("[a-z0-9_-]+"))) { "bad id $id" }

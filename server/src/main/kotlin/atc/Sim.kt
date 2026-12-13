@@ -139,6 +139,26 @@ class Sim(val air: Airspace, val rnd: Random = Random.Default, val scenario: Sce
     private var waveLeft = 0
     private var nextWave = scenario.wavePeriodS.takeIf { it > 0 } ?: Double.MAX_VALUE
     private var guaranteedEmergencyDone = false
+    private var timetableNext = 0
+
+    /** Spawns a real arrival; unknown aircraft types fly with the performance of a known one of the same wake class. */
+    fun spawnReal(e: TimetableEntry): Plane? {
+        val star = air.stars.firstOrNull { it.entry.name == e.entryFix } ?: air.stars.first()
+        val icao = e.callsign.takeWhile { it.isLetter() }
+        val airline = air.def.airlines.firstOrNull { it.icao == icao }
+        val heavy = Regex("A33|A34|A35|A38|B74|B77|B78|B76|IL96|A30").containsMatchIn(e.type)
+        val perf = air.types[e.type] ?: air.types.values.first { it.heavy == heavy }
+        val type = if (perf.code == e.type) perf else perf.copy(code = e.type)
+        // telephony: the airline's if we know it, else the ICAO letters spelled out
+        val telephony = airline?.telephony ?: icao.map { phonetic(it) }.joinToString(" ")
+        if (planes.any { it.callsign == e.callsign && !it.phase.terminal }) return null
+        val next = star.legs.getOrNull(1)?.fix ?: star.entry
+        val p = Plane(e.callsign, telephony, type, star.entry.pos, (rnd.nextInt(12, 18) * 1000).toDouble(),
+            (next.pos - star.entry.pos).bearing(), 280.0, star, e.origin)
+        p.lastAtcAt = simTime; p.lastRequestAt = simTime
+        planes += p; spawned++
+        return p
+    }
     var pilotCalls = true
     private val emergencyAt = mutableMapOf<String, Double>()
 
@@ -235,6 +255,14 @@ class Sim(val air: Airspace, val rnd: Random = Random.Default, val scenario: Sce
         simTime += dt
         driftWind(dt)
         driftWeather(dt)
+        // a real timetable replaces the generated flow
+        if (scenario.timetable.isNotEmpty()) {
+            while (timetableNext < scenario.timetable.size && simTime >= scenario.timetable[timetableNext].atS) {
+                spawnReal(scenario.timetable[timetableNext++])?.let { ev += Event.Spawned(it, it.fsm.star.entry.name) }
+            }
+            nextSpawn = Double.MAX_VALUE
+            if (timetableNext >= scenario.timetable.size && active().isEmpty() && finished == null && spawned > 0) finished = "All arrivals handled"
+        }
         if (simTime >= nextWave) { waveLeft += scenario.waveSize; nextWave += scenario.wavePeriodS }
         if (simTime >= nextSpawn) {
             spawn()?.let { ev += Event.Spawned(it, air.fixes.minBy { f -> (f.pos - it.pos).len() }.name) }

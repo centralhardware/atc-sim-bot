@@ -54,4 +54,15 @@ class ScenarioTest {
         val (sim, _) = run(Scenario.byId("emergency").copy(spawnIntervalStartS = 60.0), 8)
         assertTrue(sim.planes.any { it.emergency != null })
     }
+
+    @Test fun timetableReplaysRealArrivals() {
+        val entry = air.stars.first().entry.name
+        val sc = Scenario("real", "real", "", spawnIntervalStartS = 60.0, weatherCells = 0, timetable = listOf(
+            TimetableEntry(0.0, "MAS1", "A333", "WSSS", entry), TimetableEntry(90.0, "XYZ12", "B38M", "", entry),
+        ))
+        val (sim, _) = run(sc, 3)
+        assertEquals(listOf("MAS1", "XYZ12"), sim.planes.map { it.callsign })
+        assertTrue(sim.planes[0].type.heavy); assertEquals("A333", sim.planes[0].type.code)
+        assertEquals("X-ray Yankee Zulu", sim.planes[1].telephony)
+    }
 }
