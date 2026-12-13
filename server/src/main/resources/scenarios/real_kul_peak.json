@@ -1,0 +1,295 @@
+{
+ "id": "real_kul_peak",
+ "name": "Real KUL peak (partial)",
+ "description": "Real WMKK traffic replayed: 20 arrivals landed between 13:11 and 14:11 local (24 departures in the same hour). PARTIAL: logging continues until 15:40 local. Aircraft that broadcast no callsign use their registration; unknown types fly as A320 (flagged typeInferred). Switch DEPARTURES ON to replay the real departures too.",
+ "spawnIntervalStartS": 9999,
+ "maxTraffic": 30,
+ "heavyShare": 0.0,
+ "windKtMin": 6,
+ "windKtMax": 14,
+ "weatherCells": 0,
+ "readbackErrorRate": 0.05,
+ "emergencyRate": 0.0,
+ "scoreMultiplier": 2.0,
+ "timeLimitMin": 75,
+ "timetable": [
+  {
+   "atS": 0.0,
+   "callsign": "CSZ327",
+   "type": "A320",
+   "origin": "ZGSZ",
+   "entryFix": "PULIP",
+   "typeInferred": false
+  },
+  {
+   "atS": 100.0,
+   "callsign": "B1382",
+   "type": "B38M",
+   "origin": "",
+   "entryFix": "PUGER",
+   "typeInferred": false
+  },
+  {
+   "atS": 261.0,
+   "callsign": "9MMVR",
+   "type": "B38M",
+   "origin": "",
+   "entryFix": "SAROX",
+   "typeInferred": false
+  },
+  {
+   "atS": 422.0,
+   "callsign": "MXD357",
+   "type": "B738",
+   "origin": "WIDD",
+   "entryFix": "GUPTA",
+   "typeInferred": false
+  },
+  {
+   "atS": 563.0,
+   "callsign": "MAS7361",
+   "type": "A320",
+   "origin": "WMKL",
+   "entryFix": "KAKAK",
+   "typeInferred": true
+  },
+  {
+   "atS": 724.0,
+   "callsign": "MAS870",
+   "type": "B38M",
+   "origin": "WARR",
+   "entryFix": "GUPTA",
+   "typeInferred": false
+  },
+  {
+   "atS": 824.0,
+   "callsign": "9MAHS",
+   "type": "A320",
+   "origin": "",
+   "entryFix": "SAROX",
+   "typeInferred": false
+  },
+  {
+   "atS": 865.0,
+   "callsign": "B18915",
+   "type": "A359",
+   "origin": "",
+   "entryFix": "SALAX",
+   "typeInferred": false
+  },
+  {
+   "atS": 1026.0,
+   "callsign": "9MAHT",
+   "type": "A320",
+   "origin": "",
+   "entryFix": "KAKAK",
+   "typeInferred": false
+  },
+  {
+   "atS": 1186.0,
+   "callsign": "9MMXO",
+   "type": "B738",
+   "origin": "",
+   "entryFix": "PUGER",
+   "typeInferred": false
+  },
+  {
+   "atS": 1367.0,
+   "callsign": "9MMXE",
+   "type": "B738",
+   "origin": "",
+   "entryFix": "PUGER",
+   "typeInferred": false
+  },
+  {
+   "atS": 1488.0,
+   "callsign": "VC825",
+   "type": "A321",
+   "origin": "",
+   "entryFix": "PULIP",
+   "typeInferred": false
+  },
+  {
+   "atS": 1911.0,
+   "callsign": "MAS2661",
+   "type": "B738",
+   "origin": "WBKW",
+   "entryFix": "SAROX",
+   "typeInferred": false
+  },
+  {
+   "atS": 2011.0,
+   "callsign": "N76B459",
+   "type": "A320",
+   "origin": "",
+   "entryFix": "SAROX",
+   "typeInferred": true
+  },
+  {
+   "atS": 2212.0,
+   "callsign": "TNU601",
+   "type": "A320",
+   "origin": "",
+   "entryFix": "GUPTA",
+   "typeInferred": true
+  },
+  {
+   "atS": 2333.0,
+   "callsign": "MAS628",
+   "type": "B38M",
+   "origin": "WSSS",
+   "entryFix": "GUPTA",
+   "typeInferred": false
+  },
+  {
+   "atS": 2474.0,
+   "callsign": "ALK314",
+   "type": "A21N",
+   "origin": "VCBI",
+   "entryFix": "PUGER",
+   "typeInferred": false
+  },
+  {
+   "atS": 2514.0,
+   "callsign": "N7505C2",
+   "type": "A320",
+   "origin": "",
+   "entryFix": "PUGER",
+   "typeInferred": true
+  },
+  {
+   "atS": 2856.0,
+   "callsign": "CSC3995",
+   "type": "A21N",
+   "origin": "ZUTF",
+   "entryFix": "PULIP",
+   "typeInferred": false
+  },
+  {
+   "atS": 2936.0,
+   "callsign": "TNU673",
+   "type": "A321",
+   "origin": "WIII",
+   "entryFix": "GUPTA",
+   "typeInferred": false
+  }
+ ],
+ "departures": [
+  {
+   "atS": 1165.0,
+   "callsign": "XAX600",
+   "type": "A333",
+   "exitBearing": 285.0
+  },
+  {
+   "atS": 1306.0,
+   "callsign": "MAU647",
+   "type": "A339",
+   "exitBearing": 309.0
+  },
+  {
+   "atS": 1466.0,
+   "callsign": "RMY1934",
+   "type": "A321",
+   "exitBearing": 349.0
+  },
+  {
+   "atS": 1627.0,
+   "callsign": "MAS704",
+   "type": "B38M",
+   "exitBearing": 315.0
+  },
+  {
+   "atS": 1627.0,
+   "callsign": "AXM101",
+   "type": "A20N",
+   "exitBearing": 269.0
+  },
+  {
+   "atS": 1808.0,
+   "callsign": "MAS623",
+   "type": "B38M",
+   "exitBearing": 298.0
+  },
+  {
+   "atS": 1909.0,
+   "callsign": "AXM6324",
+   "type": "A21N",
+   "exitBearing": 285.0
+  },
+  {
+   "atS": 2050.0,
+   "callsign": "MMA504",
+   "type": "A319",
+   "exitBearing": 309.0
+  },
+  {
+   "atS": 2050.0,
+   "callsign": "9MAHX",
+   "type": "A320",
+   "exitBearing": 303.0
+  },
+  {
+   "atS": 2170.0,
+   "callsign": "MAS873",
+   "type": "B738",
+   "exitBearing": 303.0
+  },
+  {
+   "atS": 2452.0,
+   "callsign": "GIA821",
+   "type": "B738",
+   "exitBearing": 309.0
+  },
+  {
+   "atS": 2553.0,
+   "callsign": "EVA218",
+   "type": "B77W",
+   "exitBearing": 312.0
+  },
+  {
+   "atS": 2734.0,
+   "callsign": "WCM6604",
+   "type": "B733",
+   "exitBearing": 312.0
+  },
+  {
+   "atS": 2935.0,
+   "callsign": "MAS1208",
+   "type": "B738",
+   "exitBearing": 312.0
+  },
+  {
+   "atS": 2995.0,
+   "callsign": "AXM640",
+   "type": "A320",
+   "exitBearing": 9.0
+  },
+  {
+   "atS": 3075.0,
+   "callsign": "MAS1426",
+   "type": "B738",
+   "exitBearing": 360.0
+  },
+  {
+   "atS": 3438.0,
+   "callsign": "MXD502",
+   "type": "B38M",
+   "exitBearing": 356.0
+  },
+  {
+   "atS": 3478.0,
+   "callsign": "AXM278",
+   "type": "A320",
+   "exitBearing": 51.0
+  },
+  {
+   "atS": 3580.0,
+   "callsign": "AXM866",
+   "type": "A320",
+   "exitBearing": 297.0
+  }
+ ],
+ "source": "adsb.lol public ADS-B feed (landings within 6 NM below 1200 ft; departures climbing out); origins from the adsbdb route database",
+ "date": "2026-12-13 05:11Z to 2026-12-13 06:11Z"
+}

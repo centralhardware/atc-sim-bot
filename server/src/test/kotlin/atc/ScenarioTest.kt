@@ -11,7 +11,7 @@ class ScenarioTest {
 
     @Test fun allScenarioFilesLoadAndValidate() {
         val ids = Scenario.all.map { it.id }
-        assertTrue(ids.containsAll(listOf("training", "quiet", "peak", "storm", "emergency", "endless")), ids.toString())
+        assertTrue(ids.containsAll(listOf("training", "quiet", "peak", "storm", "emergency", "endless", "real_kul_peak")), ids.toString())
         assertEquals(ids.size, ids.toSet().size)
         assertFailsWith<IllegalArgumentException> { Scenario.parse("""{"id":"x","name":"x","description":"","spawnIntervalStartS":1}""") }
         // unknown keys are an error, so a typo in a scenario file can't silently do nothing
