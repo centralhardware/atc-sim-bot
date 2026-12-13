@@ -143,6 +143,21 @@ class Sim(val air: Airspace, val rnd: Random = Random.Default, val scenario: Sce
     private var nextWave = scenario.wavePeriodS.takeIf { it > 0 } ?: Double.MAX_VALUE
     private var guaranteedEmergencyDone = false
     private var timetableNext = 0
+
+    /** A callsign from the airline's flight-number pattern in airspace.json, unique in this session. */
+    fun newCallsign(a: AirlineDef): String {
+        val fn = a.flightNumbers ?: FlightNumbersDef(listOf(listOf(1, 999, 1)))
+        repeat(50) {
+            val pick = rnd.nextInt(fn.ranges.sumOf { it[2] })
+            var acc = 0
+            val r = fn.ranges.first { acc += it[2]; pick < acc }
+            val suffix = if (rnd.nextDouble() < fn.suffixShare) ('A' + rnd.nextInt(26)).toString() else ""
+            val n = rnd.nextInt(r[0], r[1] + 1).toString().let { if (suffix.isNotEmpty()) it.take(3) else it }
+            val cs = a.icao + n + suffix
+            if (planes.none { it.callsign == cs }) return cs
+        }
+        return a.icao + rnd.nextInt(1000, 9999)
+    }
     private var depNext = 0
     private var nextDeparture = 30.0
     var departed = 0
@@ -153,8 +168,7 @@ class Sim(val air: Airspace, val rnd: Random = Random.Default, val scenario: Sce
         val airline = air.def.airlines.flatMap { a -> List(a.weight) { a } }.random(rnd)
         val icao = callsign?.takeWhile { it.isLetter() } ?: airline.icao
         val known = air.def.airlines.firstOrNull { it.icao == icao }
-        var cs = callsign ?: (airline.icao + rnd.nextInt(1, 2999))
-        while (callsign == null && planes.any { it.callsign == cs }) cs = airline.icao + rnd.nextInt(1, 2999)
+        var cs = callsign ?: newCallsign(airline)
         if (planes.any { it.callsign == cs && !it.phase.terminal }) return null
         val code = typeCode ?: (known ?: airline).types.random(rnd)
         val heavy = Regex("A33|A34|A35|A38|B74|B77|B78|B76").containsMatchIn(code)
@@ -202,7 +216,7 @@ class Sim(val air: Airspace, val rnd: Random = Random.Default, val scenario: Sce
         val type = airline.types.map { air.types.getValue(it) }.filter { it.heavy == wantHeavy }.randomOrNull(rnd)
             ?: air.types.values.filter { it.heavy == wantHeavy }.randomOrNull(rnd) ?: air.types.getValue(airline.types.random(rnd))
         var cs: String
-        do { cs = airline.icao + rnd.nextInt(1, 2999) } while (planes.any { it.callsign == cs })
+        cs = newCallsign(airline)
         val alt = (rnd.nextInt(12, 18) * 1000).toDouble()
         val next = star.legs.getOrNull(1)?.fix ?: star.entry
         val p = Plane(cs, airline.telephony, type, star.entry.pos, alt, (next.pos - star.entry.pos).bearing(), 280.0, star,

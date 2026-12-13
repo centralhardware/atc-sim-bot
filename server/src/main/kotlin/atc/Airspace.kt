@@ -14,9 +14,12 @@ import kotlin.math.*
     val code: String, val vmin: Int, val vmax: Int, val vapp: Int,
     val climbFpm: Int, val descentFpm: Int, val heavy: Boolean,
 )
+/** Flight-number pattern: weighted [min, max, weight] ranges and the share with a letter suffix (AXM68K). */
+@Serializable data class FlightNumbersDef(val ranges: List<List<Int>>, val suffixShare: Double = 0.0)
 @Serializable data class AirlineDef(
     val icao: String, val telephony: String, val types: List<String>, val weight: Int,
     val origins: List<String> = emptyList(),
+    val flightNumbers: FlightNumbersDef? = null,
 )
 @Serializable data class StarLegDef(val fix: String, val altFt: Int? = null, val speedKt: Int? = null)
 @Serializable data class StarDef(val name: String, val entry: String, val runway: String, val legs: List<StarLegDef>)

@@ -83,4 +83,17 @@ class ScenarioTest {
         repeat(200) { none.tick(1.0) }
         assertTrue(none.planes.none { it.departure })
     }
+
+    @Test fun flightNumbersFollowTheAirlinePattern() {
+        val sim = Sim(air, Random(5))
+        val mas = air.def.airlines.first { it.icao == "MAS" }
+        val nums = List(400) { sim.newCallsign(mas).removePrefix("MAS") }
+        val lengths = nums.map { it.takeWhile(Char::isDigit).length }
+        assertTrue(lengths.count { it == 3 } > lengths.count { it == 4 } * 3, lengths.groupingBy { it }.eachCount().toString())
+        assertTrue(lengths.any { it <= 2 })
+        val axm = air.def.airlines.first { it.icao == "AXM" }
+        assertTrue(List(400) { sim.newCallsign(axm) }.any { it.last().isLetter() })
+        assertEquals("tree seven zero", Phrase.flightNumber("370"))
+        assertEquals("six eight kilo", Phrase.flightNumber("68K"))
+    }
 }

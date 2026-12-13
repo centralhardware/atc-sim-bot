@@ -10,7 +10,10 @@ object Phrase {
     fun digits(n: Int) = digits(n.toString())
 
     /** "Malaysian one two tree" — telephony designator plus the flight number digit by digit. */
-    fun callsign(p: Plane) = "${p.telephony} ${digits(p.callsign.dropWhile { it.isLetter() })}"
+    fun callsign(p: Plane) = "${p.telephony} ${flightNumber(p.callsign.dropWhile { it.isLetter() })}"
+
+    /** "370" → "tree seven zero", "68K" → "six eight kilo". */
+    fun flightNumber(n: String) = n.map { if (it.isDigit()) DIGITS[it - '0'] else phonetic(it).lowercase() }.joinToString(" ")
 
     fun heading(h: Double) = "heading ${digits("%03d".format(h.roundToInt().let { if (it == 0) 360 else it }))}"
 
@@ -184,7 +187,12 @@ fun splitCallsign(text: String, air: Airspace): Pair<String, String>? {
     val norm = normalisePhrase(text)
     for (a in air.def.airlines) {
         val m = Regex("""^${Regex.escape(a.telephony.lowercase())} (\d{1,4})\b\s*(.*)$""").find(norm) ?: continue
-        return (a.icao + m.groupValues[1]) to m.groupValues[2]
+        // an alphanumeric flight number: "red cap 68 kilo" = AXM68K
+        val rest = m.groupValues[2]
+        val word = rest.substringBefore(' ')
+        if (word.length > 2 && phonetic(word[0]).equals(word, ignoreCase = true))
+            return (a.icao + m.groupValues[1] + word[0].uppercaseChar()) to rest.substringAfter(' ', "")
+        return (a.icao + m.groupValues[1]) to rest
     }
     return null
 }
