@@ -16,6 +16,18 @@ data class TimetableEntry(val atS: Double, val callsign: String, val type: Strin
 @Serializable
 data class DepartureEntry(val atS: Double, val callsign: String, val type: String, val runway: String = "", val exitBearing: Double = 0.0)
 
+/** How a recorded timetable is varied per session (seed 0 = the exact recording). */
+@Serializable
+data class ReplayVariation(
+    val timeJitterS: Double = 180.0,
+    val dropShare: Double = 0.1,
+    val duplicateShare: Double = 0.1,
+    val shuffle: Boolean = true,
+    val resampleFlightNumbers: Boolean = true,
+    /** Chance of using a neighbouring STAR (by entry bearing) instead of the recorded one. */
+    val neighbourStarShare: Double = 0.3,
+)
+
 @Serializable
 data class Scenario(
     val id: String,
@@ -61,6 +73,7 @@ data class Scenario(
     /** Replay real traffic: when set, only these arrivals spawn, at their times (the rate fields are ignored). */
     val timetable: List<TimetableEntry> = emptyList(),
     /** Where real data came from and when it was recorded. */
+    val replay: ReplayVariation = ReplayVariation(),
     val source: String? = null,
     val date: String? = null,
 ) {
@@ -97,4 +110,42 @@ data class Scenario(
         /** The classic sim settings, for tests and as a fallback. */
         val CLASSIC = Scenario("classic", "Classic", "", spawnIntervalStartS = 180.0, spawnJitter = 0.33)
     }
+}
+
+/**
+ * A session's timetable: the recording itself for seed 0, else a variation of it. Spawn times are jittered,
+ * ~[ReplayVariation.dropShare] dropped and ~[ReplayVariation.duplicateShare] duplicated (same airline and type),
+ * flights shuffled across the recorded slots, flight numbers resampled and STAR entries moved to a neighbour.
+ */
+fun Scenario.sessionTimetable(seed: Long, air: Airspace): List<TimetableEntry> {
+    if (seed == 0L || timetable.isEmpty()) return timetable
+    val r = kotlin.random.Random(seed); val v = replay
+    val span = timetable.maxOf { it.atS }
+    var flights = timetable.filter { r.nextDouble() >= v.dropShare }.toMutableList()
+    repeat(timetable.size) { if (r.nextDouble() < v.duplicateShare) flights += timetable.random(r).copy(atS = r.nextDouble() * span) }
+    val slots = flights.map { it.atS }.sorted()
+    if (v.shuffle) flights.shuffle(r)
+    val entries = air.stars.map { it.entry }.distinctBy { it.name }.sortedBy { it.pos.bearing() }
+    val used = mutableSetOf<String>()
+    return flights.mapIndexed { i, f ->
+        val icao = f.callsign.takeWhile { it.isLetter() }
+        val airline = air.def.airlines.firstOrNull { it.icao == icao && f.callsign.length > icao.length }
+        var cs = f.callsign
+        if (v.resampleFlightNumbers && airline != null) {
+            val fn = airline.flightNumbers ?: FlightNumbersDef(listOf(listOf(1, 999, 1)))
+            do {
+                var acc = 0; val pick = r.nextInt(fn.ranges.sumOf { it[2] })
+                val rg = fn.ranges.first { acc += it[2]; pick < acc }
+                val suf = if (r.nextDouble() < fn.suffixShare) ('A' + r.nextInt(26)).toString() else ""
+                cs = icao + r.nextInt(rg[0], rg[1] + 1).toString().let { if (suf.isNotEmpty()) it.take(3) else it } + suf
+            } while (cs in used)
+        }
+        while (cs in used) cs += "A"
+        used += cs
+        var entry = f.entryFix
+        val k = entries.indexOfFirst { it.name == entry }
+        if (k >= 0 && r.nextDouble() < v.neighbourStarShare) entry = entries[(k + if (r.nextBoolean()) 1 else entries.size - 1) % entries.size].name
+        val t = (slots[i] + (r.nextDouble() * 2 - 1) * v.timeJitterS).coerceIn(0.0, span + v.timeJitterS)
+        f.copy(atS = t, callsign = cs, entryFix = entry)
+    }.sortedBy { it.atS }
 }

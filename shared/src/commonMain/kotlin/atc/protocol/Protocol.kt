@@ -26,7 +26,7 @@ data class StaticMsg(
 ) : ServerMsg
 
 @Serializable
-data class ScenarioDto(val id: String, val name: String, val description: String, val timeLimitMin: Double? = null)
+data class ScenarioDto(val id: String, val name: String, val description: String, val timeLimitMin: Double? = null, val real: Boolean = false)
 
 /** End of a session: what happened and how well. [grade] is S/A/B/C/D. */
 @Serializable @SerialName("summary")
@@ -34,6 +34,8 @@ data class SummaryMsg(
     val scenario: String, val scenarioName: String, val reason: String, val durationS: Double,
     val landed: Int, val avgSpacingNm: Double?, val targetSpacingNm: Double?,
     val sepLosses: Int, val goArounds: Int, val missingHandoffs: Int, val score: Int, val grade: String,
+    /** The traffic seed (real-traffic scenarios): start with it again for the same session; 0 = exact recording. */
+    val seed: Long? = null,
 ) : ServerMsg
 
 /** An instrument approach for the scope: fix-name paths from each IAF to the FAF, altitudes, missed approach hold. */
@@ -82,7 +84,7 @@ data class ErrorMsg(val text: String) : ServerMsg
 
 /** action: start | stop | speed (value 1, 2 or 4). */
 @Serializable @SerialName("control")
-data class ControlMsg(val action: String, val value: Int? = null, val scenario: String? = null) : ClientMsg
+data class ControlMsg(val action: String, val value: Int? = null, val scenario: String? = null, val seed: Long? = null) : ClientMsg
 
 /** A controller transmission. Without callsign the text must begin with one ("MAS123 H270", "Malaysian one two tree, …"). */
 /** Freeze the sim (no movement, spawns, timers or weather); commands are still applied. */

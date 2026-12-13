@@ -130,4 +130,21 @@ class ScenarioTest {
         assertEquals(8000.0, p.cmdAlt); assertEquals(null, p.misheard)
         assertTrue(r.contains("eight thousand"), r)
     }
+
+    @Test fun realTrafficVariesPerSeed() {
+        val sc = Scenario.byId("real_kul_peak")
+        assertEquals(sc.timetable, sc.sessionTimetable(0, air))
+        val n = sc.timetable.size
+        for (seed in 1L..30L) {
+            val t = sc.sessionTimetable(seed, air)
+            assertTrue(t.size in (n * 0.8).toInt()..(n * 1.2 + 1).toInt(), "seed $seed: ${t.size} vs $n")
+            assertEquals(t.size, t.map { it.callsign }.toSet().size)
+            assertTrue(t.all { e -> air.stars.any { it.entry.name == e.entryFix } })
+        }
+        assertEquals(sc.sessionTimetable(42, air), sc.sessionTimetable(42, air))
+        assertTrue(sc.sessionTimetable(42, air) != sc.sessionTimetable(43, air))
+        // the same seed spawns the same traffic in the sim
+        fun spawned(seed: Long) = Sim(air, Random(1), sc, seed = seed).apply { pilotCalls = false }.also { s -> repeat(900) { s.tick(1.0) } }.planes.map { it.callsign }
+        assertEquals(spawned(7), spawned(7))
+    }
 }

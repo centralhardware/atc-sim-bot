@@ -100,7 +100,7 @@ class Store(private val scope: CoroutineScope) {
     /** Real departures as an optional extra difficulty, remembered in localStorage. */
     var departures by mutableStateOf(storedDepartures())
     fun toggleDepartures() { departures = !departures; storeDepartures(departures) }
-    fun start(scenario: String) { summary = null; send(ControlMsg("start", value = if (departures) 1 else 0, scenario = scenario)) }
+    fun start(scenario: String, seed: Long? = null) { summary = null; send(ControlMsg("start", value = if (departures) 1 else 0, scenario = scenario, seed = seed)) }
     fun stop() = send(ControlMsg("stop"))
     fun togglePause() = send(if (state.paused) ResumeMsg else PauseMsg)
     fun setVoice(on: Boolean) { Voice.enabled = on; send(ControlMsg("voice", if (on) 1 else 0)) }

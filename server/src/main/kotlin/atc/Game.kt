@@ -48,7 +48,7 @@ class Game(
         fixes = air.fixes.map { FixDto(it.name, it.pos.x, it.pos.y, it.entry) },
         stars = air.stars.map { s -> StarDto(s.name, s.runway, s.legs.map { it.fix.name }) },
         coastline = coastline,
-        scenarios = Scenario.all.map { ScenarioDto(it.id, it.name, it.description, it.timeLimitMin) },
+        scenarios = Scenario.all.map { ScenarioDto(it.id, it.name, it.description, it.timeLimitMin, it.timetable.isNotEmpty()) },
         approaches = air.approaches.map { a ->
             val legs = (a.transitions.values.flatten() + a.final).distinctBy { it.fix.name }
             ApproachDto(
@@ -109,7 +109,7 @@ class Game(
             ?: return error("bad message")
         when (msg) {
             is ControlMsg -> when (msg.action) {
-                "start" -> start(msg.scenario, departures = msg.value == 1)
+                "start" -> start(msg.scenario, departures = msg.value == 1, seed = msg.seed)
                 "stop" -> stop()
                 "speed" -> setSpeed(msg.value ?: 1)
                 "voice" -> voiceOn = (msg.value ?: 0) != 0
@@ -125,10 +125,11 @@ class Game(
 
     private fun error(text: String) { _out.tryEmit(encode(ErrorMsg(text))) }
 
-    suspend fun start(scenarioId: String? = null, departures: Boolean = false) = lock.withLock {
+    suspend fun start(scenarioId: String? = null, departures: Boolean = false, seed: Long? = null) = lock.withLock {
         if (job?.isActive == true) return@withLock
         val sc = if (scenarioId == null) Scenario.CLASSIC else Scenario.byId(scenarioId)
-        val s = Sim(air, rnd(), sc, departures).apply(configure)
+        val r = rnd()
+        val s = Sim(air, r, sc, departures, seed ?: (r.nextLong(1, 1_000_000_000L))).apply(configure)
         sim = s
         radio.clear()
         info = listOf("Alpha", "Bravo", "Charlie", "Delta").random(s.rnd)
@@ -245,6 +246,7 @@ fun summary(s: Sim, reason: String): SummaryMsg {
     return SummaryMsg(
         s.scenario.id, s.scenario.name, reason, s.simTime, s.landed, avg, target,
         s.sepLosses, s.goArounds, s.missingHandoffs, s.score, grade(s),
+        seed = s.seed.takeIf { s.scenario.timetable.isNotEmpty() },
     )
 }
 

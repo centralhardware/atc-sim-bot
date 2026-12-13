@@ -291,5 +291,13 @@
   }
  ],
  "source": "adsb.lol public ADS-B feed (landings within 6 NM below 1200 ft; departures climbing out); origins from the adsbdb route database",
- "date": "2026-12-13 05:11Z to 2026-12-13 06:11Z"
+ "date": "2026-12-13 05:11Z to 2026-12-13 06:11Z",
+ "replay": {
+  "timeJitterS": 180,
+  "dropShare": 0.1,
+  "duplicateShare": 0.1,
+  "shuffle": true,
+  "resampleFlightNumbers": true,
+  "neighbourStarShare": 0.3
+ }
 }

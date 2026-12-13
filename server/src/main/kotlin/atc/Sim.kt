@@ -113,7 +113,10 @@ sealed interface Event {
     data class Wake(override val plane: Plane, val leader: Plane, val gapNm: Double, val requiredNm: Double) : Event
 }
 
-class Sim(val air: Airspace, val rnd: Random = Random.Default, val scenario: Scenario = Scenario.CLASSIC, val departures: Boolean = false) {
+class Sim(val air: Airspace, val rnd: Random = Random.Default, val scenario: Scenario = Scenario.CLASSIC, val departures: Boolean = false,
+          /** Varies a recorded timetable per session; 0 = the exact recording. */
+          val seed: Long = 0) {
+    val timetable = scenario.sessionTimetable(seed, air)
     val planes = mutableListOf<Plane>()
     var score = 0
     var landed = 0
@@ -321,12 +324,12 @@ class Sim(val air: Airspace, val rnd: Random = Random.Default, val scenario: Sce
             }
         }
         // a real timetable replaces the generated flow
-        if (scenario.timetable.isNotEmpty()) {
-            while (timetableNext < scenario.timetable.size && simTime >= scenario.timetable[timetableNext].atS) {
-                spawnReal(scenario.timetable[timetableNext++])?.let { ev += Event.Spawned(it, it.fsm.star.entry.name) }
+        if (timetable.isNotEmpty()) {
+            while (timetableNext < timetable.size && simTime >= timetable[timetableNext].atS) {
+                spawnReal(timetable[timetableNext++])?.let { ev += Event.Spawned(it, it.fsm.star.entry.name) }
             }
             nextSpawn = Double.MAX_VALUE
-            if (timetableNext >= scenario.timetable.size && active().isEmpty() && finished == null && spawned > 0) finished = "All arrivals handled"
+            if (timetableNext >= timetable.size && active().isEmpty() && finished == null && spawned > 0) finished = "All arrivals handled"
         }
         if (simTime >= nextWave) { waveLeft += scenario.waveSize; nextWave += scenario.wavePeriodS }
         if (simTime >= nextSpawn) {

@@ -70,7 +70,7 @@ fun App() {
             Row(Modifier.fillMaxSize().background(BG)) {
                 Box(Modifier.weight(1f).fillMaxHeight()) {
                     Scope(store, mono, Modifier.fillMaxSize())
-                    store.summary?.let { SummaryCard(it, store.previousBest, Modifier.align(Alignment.Center)) { store.summary = null } }
+                    store.summary?.let { SummaryCard(it, store.previousBest, Modifier.align(Alignment.Center), onReplay = { seed -> store.start(it.scenario, seed) }) { store.summary = null } }
                 }
                 SidePanel(store, Modifier.width(420.dp).fillMaxHeight().background(PANEL))
             }
@@ -127,6 +127,10 @@ private fun SidePanel(store: Store, modifier: Modifier) {
             for (sc in store.static?.scenarios.orEmpty()) Column(
                 Modifier.fillMaxWidth().border(1.dp, MID).clickable { store.start(sc.id) }.padding(6.dp),
             ) {
+                if (sc.real) Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    SmallButton("RANDOMIZED", MID) { store.start(sc.id) }
+                    SmallButton("EXACT REPLAY", DIM) { store.start(sc.id, 0L) }
+                }
                 Row {
                     Text(sc.name, fontWeight = FontWeight.Medium)
                     Spacer(Modifier.weight(1f))
@@ -228,7 +232,7 @@ private fun RadioLine(m: RadioMsg, highlight: Boolean, onClick: () -> Unit) {
 }
 
 @Composable
-private fun SummaryCard(m: SummaryMsg, previousBest: Int?, modifier: Modifier, onClose: () -> Unit) {
+private fun SummaryCard(m: SummaryMsg, previousBest: Int?, modifier: Modifier, onReplay: (Long) -> Unit = {}, onClose: () -> Unit) {
     Column(
         modifier.width(380.dp).background(PANEL).border(1.dp, MID).padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(4.dp),
@@ -246,12 +250,16 @@ private fun SummaryCard(m: SummaryMsg, previousBest: Int?, modifier: Modifier, o
         Text("Go-arounds    ${m.goArounds}", color = if (m.goArounds > 0) EMERG else GREEN)
         Text("No handoff    ${m.missingHandoffs}", color = if (m.missingHandoffs > 0) EMERG else GREEN)
         Text("Score         ${m.score}", fontWeight = FontWeight.Medium)
+        m.seed?.let { Text("Traffic seed  " + (if (it == 0L) "exact replay" else it.toString()), color = DIM) }
         Text(when {
             previousBest == null -> "First result for this scenario"
             m.score > previousBest -> "New personal best (was $previousBest)"
             else -> "Personal best $previousBest"
         }, color = if (previousBest == null || m.score > previousBest) GREEN else DIM)
         Spacer(Modifier.height(6.dp))
-        SmallButton("CLOSE", MID, onClose)
+        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            SmallButton("CLOSE", MID, onClose)
+            m.seed?.let { seed -> SmallButton("SAME TRAFFIC AGAIN", MID) { onReplay(seed) } }
+        }
     }
 }
