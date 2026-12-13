@@ -551,9 +551,9 @@ class Sim(val air: Airspace, val rnd: Random = Random.Default, val scenario: Sce
                     val d = scenario.departures[depNext++]
                     spawnDeparture(d.callsign, d.type, d.runway, d.exitBearing)?.let { ev += Event.Spawned(it, "") }
                 }
-            } else if (simTime >= nextDeparture && active().size < scenario.maxTraffic + 4) {
+            } else if (simTime >= nextDeparture && active().count { it.departure } < scenario.maxDepartures) {
                 spawnDeparture()?.let { ev += Event.Spawned(it, "") }
-                nextDeparture = simTime + scenario.departureIntervalS * (1 + 0.3 * (rnd.nextDouble() * 2 - 1))
+                nextDeparture = simTime + scenario.departureIntervalAt(simTime) * (1 + 0.3 * (rnd.nextDouble() * 2 - 1))
             }
         }
         // a real timetable replaces the generated flow

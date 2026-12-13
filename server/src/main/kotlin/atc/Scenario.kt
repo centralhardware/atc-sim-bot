@@ -75,6 +75,10 @@ data class Scenario(
     val unackedReportPenalty: Int = 1,
     /** Seconds between generated departures when departures are switched on. */
     val departureIntervalS: Double = 150.0,
+    /** Departure interval at the end of [rampMinutes] (defaults to [departureIntervalS]: no ramp). */
+    val departureIntervalEndS: Double? = null,
+    /** Most generated departures in the sector at once (a replayed departure list is not capped). */
+    val maxDepartures: Int = 4,
     /** Real departures to replay when departures are on (replaces the generated ones). */
     val departures: List<DepartureEntry> = emptyList(),
     /** Replay real traffic: when set, only these arrivals spawn, at their times (the rate fields are ignored). */
@@ -88,6 +92,8 @@ data class Scenario(
         require(id.matches(Regex("[a-z0-9_-]+"))) { "bad id $id" }
         require(spawnIntervalStartS >= 10 && spawnIntervalEndS >= 10) { "$id: spawn interval too short" }
         require(maxTraffic in 1..30) { "$id: maxTraffic" }
+        require(maxDepartures in 1..30) { "$id: maxDepartures" }
+        require(departureIntervalS >= 10 && (departureIntervalEndS ?: 10.0) >= 10) { "$id: departure interval too short" }
         require(heavyShare in 0.0..1.0 && readbackErrorRate in 0.0..1.0 && emergencyRate in 0.0..1.0) { "$id: share out of range" }
         require(windKtMin in 0.0..windKtMax) { "$id: wind" }
         require(weatherCells in 0..8) { "$id: weatherCells" }
@@ -99,6 +105,14 @@ data class Scenario(
         if (rampMinutes <= 0) return spawnIntervalEndS
         val k = (t / 60 / rampMinutes).coerceIn(0.0, 1.0)
         return spawnIntervalStartS + (spawnIntervalEndS - spawnIntervalStartS) * k
+    }
+
+    /** Seconds to the next generated departure at sim time [t]: ramps with the arrivals over [rampMinutes]. */
+    fun departureIntervalAt(t: Double): Double {
+        val end = departureIntervalEndS ?: return departureIntervalS
+        if (rampMinutes <= 0) return end
+        val k = (t / 60 / rampMinutes).coerceIn(0.0, 1.0)
+        return departureIntervalS + (end - departureIntervalS) * k
     }
 
     companion object {

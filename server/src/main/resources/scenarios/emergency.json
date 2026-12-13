@@ -1,4 +1,5 @@
 {"id": "emergency", "name": "Emergency", "description": "Normal flow, and somebody will declare PAN or MAYDAY after about five minutes.",
  "spawnIntervalStartS": 170, "spawnJitter": 0.3, "maxTraffic": 7, "heavyShare": 0.25,
  "windKtMin": 4, "windKtMax": 14, "weatherCells": 1, "readbackErrorRate": 0.05, "emergencyRate": 0.03,
- "guaranteedEmergencyAtS": 300, "pilotInitiative": 1.0, "scoreMultiplier": 1.3}
+ "guaranteedEmergencyAtS": 300, "pilotInitiative": 1.0, "scoreMultiplier": 1.3, "departureIntervalS": 180, "maxDepartures": 3
+}

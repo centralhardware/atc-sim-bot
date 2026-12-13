@@ -12,5 +12,5 @@
  "readbackErrorRate": 0.05,
  "emergencyRate": 0.0,
  "scoreMultiplier": 1.5,
- "source": "live"
+ "source": "live", "departureIntervalS": 150, "maxDepartures": 30
 }

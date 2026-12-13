@@ -16,5 +16,5 @@
  "scoreMultiplier": 0.5,
  "tips": true,
  "unackedReportPenalty": 0,
- "autoDescendViaStar": true
+ "autoDescendViaStar": true, "departureIntervalS": 360, "maxDepartures": 1
 }

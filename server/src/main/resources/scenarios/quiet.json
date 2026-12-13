@@ -1,4 +1,5 @@
 {"id": "quiet", "name": "Quiet morning", "description": "Light flow, one shower around, the odd pilot request.",
  "spawnIntervalStartS": 200, "spawnJitter": 0.3, "maxTraffic": 5, "heavyShare": 0.2,
  "windKtMin": 3, "windKtMax": 12, "weatherCells": 1, "readbackErrorRate": 0.03, "emergencyRate": 0.02,
- "pilotInitiative": 0.8, "scoreMultiplier": 1.0}
+ "pilotInitiative": 0.8, "scoreMultiplier": 1.0, "departureIntervalS": 300, "maxDepartures": 2
+}

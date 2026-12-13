@@ -933,4 +933,19 @@ class SimTest {
         // a collision still wins over a leg change
         f.drive(Sensed(Facts(collided = true, holdOutboundDone = true))); assertEquals(Phase.COLLIDED, f.phase)
     }
+
+    @Test fun generatedDeparturesFollowTheScenarioRateAndCap() {
+        val training = Scenario.byId("training"); val peak = Scenario.byId("peak")
+        assertTrue(training.departureIntervalAt(0.0) >= 300, "training departs rarely")
+        assertTrue(peak.departureIntervalAt(peak.rampMinutes * 60.0) < peak.departureIntervalAt(0.0), "peak ramps up")
+        for (sc in Scenario.all.filter { it.departures.isEmpty() && it.id != "live" }) {
+            assertTrue(sc.departureIntervalAt(0.0) >= sc.intervalAt(0.0) * 0.9, "${sc.id}: departures no faster than arrivals")
+        }
+        val sim = Sim(air, Random(5), Scenario.CLASSIC.copy(departureIntervalS = 10.0, maxDepartures = 2), departures = true).apply {
+            nextSpawn = 1e9; pilotCalls = false; weatherEnabled = false
+        }
+        var most = 0
+        repeat(1200) { sim.tick(1.0); most = maxOf(most, sim.active().count { it.departure }) }
+        assertEquals(2, most, "capped at maxDepartures")
+    }
 }

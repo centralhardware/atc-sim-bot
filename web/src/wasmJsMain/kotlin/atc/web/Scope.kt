@@ -235,8 +235,13 @@ fun Scope(store: Store, mono: FontFamily, modifier: Modifier) {
                 drawPath(path, WEATHER.copy(alpha = 0.6f), style = Stroke(1.2f))
             }
             val conflicted = store.state.conflicts.flatten().toSet()
-            for (p in planes) drawTarget(p, measurer, mono, ::toScreen, vectorMin, store.trails[p.cs],
-                blockPos[p.cs] ?: 1, colour(p, store.selected, conflicted, blink), if (p.ai) mutableListOf() else hits)
+            val mine = planes.filter { !it.ai }
+            for (p in planes) {
+                // AI traffic well clear of all of ours (15 NM or 5000 ft) fades further back, so the scope stays readable
+                val clear = p.ai && mine.none { hypot(it.x - p.x, it.y - p.y) < 15 && abs(it.alt - p.alt) < 5000 }
+                val c = colour(p, store.selected, conflicted, blink).let { if (clear && p.cs !in conflicted) it.copy(alpha = 0.28f) else it }
+                drawTarget(p, measurer, mono, ::toScreen, vectorMin, store.trails[p.cs], blockPos[p.cs] ?: 1, c, if (p.ai) mutableListOf() else hits)
+            }
             tool?.let { (a, b) ->
                 val sa = toScreen(a.x.toDouble(), a.y.toDouble()); val sb = toScreen(b.x.toDouble(), b.y.toDouble())
                 drawLine(TOOL, sa, sb, 1.2f)

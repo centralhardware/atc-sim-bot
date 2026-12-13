@@ -1,4 +1,5 @@
 {"id": "endless", "name": "Endless", "description": "Traffic builds up over 40 minutes until something gives. Fails below −60 points or on a collision.",
  "spawnIntervalStartS": 220, "spawnIntervalEndS": 45, "rampMinutes": 40, "spawnJitter": 0.25,
  "maxTraffic": 16, "heavyShare": 0.3, "windKtMin": 4, "windKtMax": 18, "windShiftDegPerMin": 0.5, "weatherCells": 2,
- "readbackErrorRate": 0.05, "emergencyRate": 0.04, "pilotInitiative": 1.1, "scoreMultiplier": 1.2, "failScore": -60}
+ "readbackErrorRate": 0.05, "emergencyRate": 0.04, "pilotInitiative": 1.1, "scoreMultiplier": 1.2, "failScore": -60, "departureIntervalS": 300, "departureIntervalEndS": 60, "maxDepartures": 8
+}
