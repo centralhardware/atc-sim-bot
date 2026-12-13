@@ -32,8 +32,8 @@ data class Metar(val windFrom: Double?, val windKt: Double, val qnh: Int, val ra
 interface LiveSource {
     fun snapshot(): LiveSnapshot?
     fun metar(): Metar? = null
-    /** The flight's destination ICAO from the route database, if known (null = unknown or not looked up yet). */
-    fun destination(callsign: String): String? = null
+    /** The route's two endpoints (ICAO) from the route database, if known (null = unknown or not looked up yet). */
+    fun routeEndpoints(callsign: String): Set<String>? = null
 }
 
 const val LIVE_RADIUS_NM = 150
@@ -58,10 +58,10 @@ object LiveParse {
         return LiveSnapshot(now, ac)
     }
 
-    /** Destination ICAO from an adsbdb /v0/callsign response, or null. */
-    fun destination(body: String): String? = runCatching {
-        json.parseToJsonElement(body).jsonObject["response"]?.jsonObject?.get("flightroute")?.jsonObject
-            ?.get("destination")?.jsonObject?.get("icao_code")?.jsonPrimitive?.contentOrNull
+    /** Origin and destination ICAO from an adsbdb /v0/callsign response, or null. */
+    fun routeEndpoints(body: String): Set<String>? = runCatching {
+        val r = json.parseToJsonElement(body).jsonObject["response"]?.jsonObject?.get("flightroute")?.jsonObject ?: return null
+        listOf("origin", "destination").mapNotNull { r[it]?.jsonObject?.get("icao_code")?.jsonPrimitive?.contentOrNull }.toSet().ifEmpty { null }
     }.getOrNull()
 
     /** Parses an aviationweather.gov METAR JSON response. */
@@ -79,12 +79,17 @@ class LiveTraffic(val air: Airspace) {
     fun distNm(a: LiveAc) = pos(a).len()
 
     /**
-     * A known route decides (destination WMKK yes, any other no); otherwise airborne, inside the radius, tracking
-     * towards the airport and descending or below FL250, not climbing away.
+     * Airborne, inside the radius, tracking towards the airport and descending or below FL250, not climbing away.
+     * A known route only vetoes: if neither endpoint is WMKK (the database sometimes stores routes reversed, so
+     * either end counts), it is accepted only when the heuristic is overwhelming: low (below 10000 ft) and close.
      */
-    fun isArrival(a: LiveAc, destination: String? = null): Boolean {
-        if (a.altFt == null) return false
-        if (destination != null) return destination == "WMKK" && distNm(a) in 3.0..LIVE_RADIUS_NM.toDouble()
+    fun isArrival(a: LiveAc, routeEndpoints: Set<String>? = null): Boolean {
+        val inbound = heuristic(a)
+        if (routeEndpoints == null || "WMKK" in routeEndpoints) return inbound
+        return inbound && (a.altFt ?: 99999.0) < 10000 && distNm(a) < 40
+    }
+
+    private fun heuristic(a: LiveAc): Boolean {
         val alt = a.altFt ?: return false
         val p = pos(a); val d = p.len()
         if (d > LIVE_RADIUS_NM || d < 3 || a.gsKt < 120) return false
@@ -122,11 +127,11 @@ class LiveFeed(private val air: Airspace, private val periodS: Long = 12) : Live
 
     override fun metar(): Metar? = lastMetar
 
-    /** callsign → destination ICAO ("" = the database has no route); filled by the poller, a few lookups per cycle. */
-    private val routes = java.util.concurrent.ConcurrentHashMap<String, String>()
+    /** callsign → route endpoints (empty = the database has no route); filled by the poller, a few lookups per cycle. */
+    private val routes = java.util.concurrent.ConcurrentHashMap<String, Set<String>>()
     private val wanted = java.util.concurrent.ConcurrentLinkedQueue<String>()
 
-    override fun destination(callsign: String): String? {
+    override fun routeEndpoints(callsign: String): Set<String>? {
         if (callsign.isEmpty()) return null
         val r = routes[callsign]
         if (r == null && callsign !in wanted) wanted += callsign
@@ -138,7 +143,7 @@ class LiveFeed(private val air: Airspace, private val periodS: Long = 12) : Live
             val cs = wanted.poll() ?: return
             if (routes.containsKey(cs)) return@repeat
             val body = get("https://api.adsbdb.com/v0/callsign/$cs")
-            routes[cs] = body?.let { LiveParse.destination(it) }.orEmpty()
+            routes[cs] = body?.let { LiveParse.routeEndpoints(it) }.orEmpty()
             Thread.sleep(1100)
         }
     }

@@ -29,10 +29,15 @@ class LiveTest {
     @Test fun aKnownRouteDecides() {
         val overflight = ac("MAS1447")
         assertTrue(traffic.isArrival(overflight, null))
-        assertTrue(!traffic.isArrival(overflight, "WSSS"))
-        assertTrue(traffic.isArrival(ac("SIA338"), "WMKK"))   // climbing in the sample, but the route says KUL
-        assertEquals("WMKK", LiveParse.destination("""{"response":{"flightroute":{"origin":{"icao_code":"WSSS"},"destination":{"icao_code":"WMKK"}}}}"""))
-        assertNull(LiveParse.destination("""{"response":"unknown callsign"}"""))
+        // either end of the route counts (the database stores some reversed)
+        assertTrue(traffic.isArrival(overflight, setOf("WMKK", "WSSS")))
+        // neither end is KUL: rejected unless low and close (MAS1447 is at 5350 ft, 17 NM)
+        assertTrue(traffic.isArrival(overflight, setOf("WSSS", "WMKP")))
+        assertTrue(!traffic.isArrival(ac("AXM710"), setOf("WSSS", "WMKP")))
+        // the route never makes a climber an arrival
+        assertTrue(!traffic.isArrival(ac("SIA338"), setOf("WMKK", "WSSS")))
+        assertEquals(setOf("WSSS", "WMKK"), LiveParse.routeEndpoints("""{"response":{"flightroute":{"origin":{"icao_code":"WSSS"},"destination":{"icao_code":"WMKK"}}}}"""))
+        assertNull(LiveParse.routeEndpoints("""{"response":"unknown callsign"}"""))
     }
 
     @Test fun parsesMetar() {
