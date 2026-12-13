@@ -1,5 +1,5 @@
 {
- "_note": "Runway thresholds from OurAirports (public domain). Fixes, VKL, STARs and ILS approaches from the CAAM Malaysia eAIP (https://aip.caam.gov.my/, AIRAC 2026-11-03): entry fixes from ENR 4.4, terminal fixes from the AD 2 WMKK chart tabulations (read by OCR, cross-checked between charts). Each fix carries its source. Not for real navigation.",
+ "_note": "Runway thresholds and ends from CAAM eAIP WMKK AD 2.12, localiser antennas (which set each ILS course) from AD 2.19 (AIRAC 2026-11-03). Fixes, VKL, STARs and ILS approaches from the CAAM Malaysia eAIP (https://aip.caam.gov.my/, AIRAC 2026-11-03): entry fixes from ENR 4.4, terminal fixes from the AD 2 WMKK chart tabulations (read by OCR, cross-checked between charts). Each fix carries its source. Not for real navigation.",
  "arp": {
   "lat": 2.7433,
   "lon": 101.6981
@@ -7,57 +7,69 @@
  "runways": [
   {
    "id": "32R",
-   "lat": 2.74739,
-   "lon": 101.722,
+   "lat": 2.748342,
+   "lon": 101.722058,
    "elevationFt": 70,
-   "endLat": 2.77828,
-   "endLon": 101.702003,
-   "active": true
+   "endLat": 2.778478,
+   "endLon": 101.701853,
+   "active": true,
+   "locLat": 2.780194,
+   "locLon": 101.700694
   },
   {
    "id": "32L",
-   "lat": 2.71313,
-   "lon": 101.718002,
+   "lat": 2.713294,
+   "lon": 101.718064,
    "elevationFt": 48,
-   "endLat": 2.74351,
-   "endLon": 101.697998,
-   "active": true
+   "endLat": 2.743289,
+   "endLon": 101.697953,
+   "active": true,
+   "locLat": 2.745444,
+   "locLon": 101.6965
   },
   {
    "id": "33",
-   "lat": 2.7085,
-   "lon": 101.69733,
+   "lat": 2.708519,
+   "lon": 101.697403,
    "elevationFt": 27,
-   "endLat": 2.73817,
-   "endLon": 101.6775,
-   "active": false
+   "endLat": 2.738214,
+   "endLon": 101.677492,
+   "active": false,
+   "locLat": 2.740361,
+   "locLon": 101.675889
   },
   {
    "id": "14L",
-   "lat": 2.77828,
-   "lon": 101.702003,
+   "lat": 2.778478,
+   "lon": 101.701853,
    "elevationFt": 55,
-   "endLat": 2.74739,
-   "endLon": 101.722,
-   "active": false
+   "endLat": 2.748342,
+   "endLon": 101.722058,
+   "active": false,
+   "locLat": 2.745831,
+   "locLon": 101.723769
   },
   {
    "id": "14R",
-   "lat": 2.74351,
-   "lon": 101.697998,
+   "lat": 2.743289,
+   "lon": 101.697953,
    "elevationFt": 54,
-   "endLat": 2.71313,
-   "endLon": 101.718002,
-   "active": false
+   "endLat": 2.713294,
+   "endLon": 101.718064,
+   "active": false,
+   "locLat": 2.711583,
+   "locLon": 101.719222
   },
   {
    "id": "15",
-   "lat": 2.73817,
-   "lon": 101.6775,
+   "lat": 2.738214,
+   "lon": 101.677492,
    "elevationFt": 27,
-   "endLat": 2.7085,
-   "endLon": 101.69733,
-   "active": false
+   "endLat": 2.708519,
+   "endLon": 101.697403,
+   "active": false,
+   "locLat": 2.706167,
+   "locLon": 101.698972
   }
  ],
  "fixes": [

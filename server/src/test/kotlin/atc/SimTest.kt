@@ -757,4 +757,17 @@ class SimTest {
         assertTrue(asks.zipWithNext().all { (a, b) -> b - a >= OPTIONAL_GAP_S }, asks.toString())
         assertTrue(ps.isNotEmpty())
     }
+
+    @Test fun publishedApproachFixesLieOnTheLocaliser() {
+        for (a in air.approaches) {
+            val r = air.runway(a.runway) ?: continue
+            // the IF (last fix of each transition) and the final fixes
+            val fixes = (a.transitions.values.map { it.last().fix } + a.final.map { it.fix }).toSet()
+            for (f in fixes) {
+                val u = unit(r.course); val d = f.pos - r.thr
+                val xt = d.x * u.y - d.y * u.x
+                assertTrue(abs(xt) < 0.1, "${a.name}: ${f.name} is ${"%.2f".format(xt)} NM off the localiser")
+            }
+        }
+    }
 }

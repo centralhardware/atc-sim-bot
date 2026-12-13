@@ -8,6 +8,8 @@ import kotlin.math.*
 @Serializable data class RunwayDef(
     val id: String, val lat: Double, val lon: Double, val elevationFt: Int,
     val endLat: Double, val endLon: Double, val active: Boolean,
+    /** The localiser antenna (AD 2.19): the ILS course runs from the threshold through it. */
+    val locLat: Double? = null, val locLon: Double? = null,
 )
 @Serializable data class FixDef(val name: String, val lat: Double, val lon: Double, val entry: Boolean, val approximate: Boolean)
 @Serializable data class TypeDef(
@@ -73,7 +75,9 @@ class Airspace(val def: AirspaceDef) {
 
     val runways = def.runways.map {
         val thr = toVec(it.lat, it.lon)
-        Runway(it.id, thr, (toVec(it.endLat, it.endLon) - thr).bearing(), it.elevationFt, it.active)
+        // the published localiser course where there is one, else the runway's own bearing
+        val toward = if (it.locLat != null && it.locLon != null) toVec(it.locLat, it.locLon) else toVec(it.endLat, it.endLon)
+        Runway(it.id, thr, (toward - thr).bearing(), it.elevationFt, it.active)
     }
     val fixes = def.fixes.map { Fix(it.name, toVec(it.lat, it.lon), it.entry) }
     val types = def.types.associateBy { it.code }
