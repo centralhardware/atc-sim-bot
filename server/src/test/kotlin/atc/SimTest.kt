@@ -46,10 +46,10 @@ class SimTest {
         assertEquals(Phase.ON_STAR, f.phase); assertTrue(f.lastLeg)
         f.drive(Sensed(Facts(fixReached = true)))
         assertEquals(Phase.CLEARED, f.phase)
-        // end of the STAR without a clearance: vectors
+        // end of the STAR without a clearance: holds at the clearance limit
         val g = fsm()
         repeat(star.legs.size) { g.drive(Sensed(Facts(fixReached = true))) }
-        assertEquals(Phase.VECTORED, g.phase)
+        assertEquals(Phase.HOLDING, g.phase); assertSame(star.legs.last().fix, g.holdFix)
         // resume
         g.drive(ResumeStarEvent(1))
         assertEquals(Phase.ON_STAR, g.phase); assertEquals(1, g.leg)
@@ -415,7 +415,7 @@ class SimTest {
         // flies KK892, then KARBO; KARBO is the end of its STAR, so it rejoins the STAR there
         var sawSecond = false
         repeat(400) { sim.tick(1.0); if (p.phase == Phase.DIRECT && p.fsm.fix?.name == "KARBO") sawSecond = true }
-        assertTrue(sawSecond || p.phase == Phase.ON_STAR || p.phase == Phase.VECTORED, "${p.phase}")
+        assertTrue(sawSecond || p.phase == Phase.ON_STAR || p.phase == Phase.HOLDING, "${p.phase}")
         // a direct off the STAR with no further routing ends in "request further routing"
         val q = plane(sim, "THA351", Vec(f1.pos.x + 20, f1.pos.y - 3), 8000.0, 270.0)
         sim.pilotCalls = true
@@ -547,9 +547,16 @@ class SimTest {
             .also { it.viaStarInit = true; sim.planes += it }
 
     /** Flies [p] to the end; returns the closest it came to each fix. */
+    private val trace = mutableListOf<String>()
     private fun flyOut(sim: Sim, p: Plane, fixes: List<Fix>): Map<String, Double> {
         val closest = fixes.associate { it.name to Double.MAX_VALUE }.toMutableMap()
-        repeat(4000) { if (!p.phase.terminal && p.ground == null) { sim.tick(1.0); for (f in fixes) closest[f.name] = minOf(closest[f.name]!!, (f.pos - p.pos).len()) } }
+        trace.clear(); var last: Phase? = null
+        repeat(4000) {
+            if (!p.phase.terminal && p.ground == null) {
+                sim.tick(1.0); for (f in fixes) closest[f.name] = minOf(closest[f.name]!!, (f.pos - p.pos).len())
+                if (p.phase != last) { last = p.phase; trace += "t$it ${p.phase} hdg${p.hdg.toInt()} alt${p.alt.toInt()} fix${p.fsm.procFix?.name ?: p.fsm.fix?.name}" }
+            }
+        }
         return closest
     }
 
@@ -558,11 +565,11 @@ class SimTest {
             val sim = sim()
             val p = arrival(sim, st)
             val reply = sim.apply(p, parseCommands("ILS ${st.runway}")!!).first
-            assertTrue("cleared ILS" in reply, "${st.name}: $reply")
+            assertTrue(reply.contains("cleared ILS", ignoreCase = true), "${st.name}: $reply")
             val app = air.approach(st.runway)!!
             val ifixes = app.legsVia(st.legs.last().fix.name)!!.map { it.fix }
             val seen = flyOut(sim, p, ifixes)
-            assertEquals(Phase.LANDED, p.phase, "${st.name}: ${p.phase} ${sim.renderScope(1)}")
+            assertEquals(Phase.LANDED, p.phase, "${st.name}: $trace")
             assertEquals(st.runway, p.fsm.rwy?.id)
             // flew the published transition from the STAR's end: every fix of it, the IF included
             for ((n, d) in seen) assertTrue(d < 2.0, "${st.name}: passed $n at $d NM")
@@ -603,9 +610,9 @@ class SimTest {
             sim.apply(p, parseCommands("H${p.hdg.roundToIntHdg()} A60")!!)
             sim.apply(p, parseCommands("DCT ${end.name}")!!)
             assertEquals(Phase.DIRECT, p.phase)
-            sim.apply(p, parseCommands("ILS ${st.runway}")!!)
+            val reply = sim.apply(p, parseCommands("ILS ${st.runway}")!!).first
             val seen = flyOut(sim, p, listOf(end))
-            assertEquals(Phase.LANDED, p.phase, "${st.name}: ${p.phase}")
+            assertEquals(Phase.LANDED, p.phase, "${st.name}: $reply $trace")
             assertTrue(seen[end.name]!! < 2.0, "${st.name}: passed ${end.name} at ${seen[end.name]}")
             // and on the STAR: direct to its end keeps the STAR, then cleared
             val sim2 = sim()
