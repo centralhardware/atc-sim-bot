@@ -115,6 +115,7 @@ class PlaneFsm(val star: Star) {
     private var currentPhase = Phase.ON_STAR
     val legFix: Fix get() = star.legs[leg.coerceAtMost(star.legs.lastIndex)].fix
     val lastLeg get() = leg >= star.legs.lastIndex
+    fun onStarAhead(f: Fix) = star.legs.drop(leg).any { it.fix === f }
 
     val machine: StateMachine = createStdLibStateMachine("plane") {
         val s = Phase.entries.associateWith { p ->
@@ -179,15 +180,28 @@ class PlaneFsm(val star: Star) {
             transition<DirectEvent> { guard = { event.starLeg == null }; targetState = st(Phase.DIRECT) }
                 .onTriggered { fix = it.event.fix; rwy = null }
             // cleared for the approach via the STAR: intercepts after the last fix; "via" a transition flies the procedure
-            transition<IlsEvent> { guard = { event.legs.isEmpty() } }.onTriggered { e -> e.event.let { rwy = it.rwy; missedFix = it.missed; missedInbound = it.missedInbound } }
-            transition<IlsEvent> { guard = { event.legs.isNotEmpty() }; targetState = st(Phase.APPROACH_TRANSITION) }
+            // legs starting at a fix still ahead on the STAR: fly the STAR there first, then the procedure
+            transition<IlsEvent> { guard = { event.legs.isEmpty() || onStarAhead(event.legs.first().fix) } }
+                .onTriggered { e -> e.event.let { rwy = it.rwy; procLegs = it.legs; procLeg = 0; missedFix = it.missed; missedInbound = it.missedInbound } }
+            transition<IlsEvent> { guard = { event.legs.isNotEmpty() && !onStarAhead(event.legs.first().fix) }; targetState = st(Phase.APPROACH_TRANSITION) }
                 .onTriggered { e -> e.event.let { rwy = it.rwy; procLegs = it.legs; procLeg = 0; missedFix = it.missed; missedInbound = it.missedInbound } }
             hold()
             transition<Sensed> { guard = { event.facts.let { !it.collided && !it.outOfSector && it.raSense == 0 && it.fixReached } && !lastLeg } }
                 .onTriggered { leg++ }
             transitionOn<Sensed> {
                 guard = { event.facts.let { !it.collided && !it.outOfSector && it.raSense == 0 && it.fixReached } && lastLeg }
-                targetState = { if (rwy != null) st(Phase.CLEARED) else st(Phase.VECTORED) }
+                // cleared: on along the procedure (or straight to the localiser); not cleared: hold at the clearance limit
+                targetState = { when {
+                    rwy == null -> st(Phase.HOLDING)
+                    procLegs.size > 1 && procLegs.first().fix === legFix -> st(Phase.APPROACH_TRANSITION)
+                    else -> st(Phase.CLEARED)
+                } }
+            }.onTriggered {
+                if (rwy == null) {
+                    holdFix = legFix
+                    val prev = star.legs.getOrNull(star.legs.lastIndex - 1)?.fix
+                    holdInbound = prev?.let { (legFix.pos - it.pos).bearing() } ?: 0.0
+                } else if (procLegs.size > 1 && procLegs.first().fix === legFix) procLeg = 1
             }
         }
         fun State.deviation() = transition<DeviationEvent> { targetState = st(Phase.DEVIATING) }.onTriggered { fix = null }

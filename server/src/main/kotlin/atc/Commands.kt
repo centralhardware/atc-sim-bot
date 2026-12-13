@@ -194,8 +194,16 @@ fun Sim.apply(p: Plane, cmds: List<Cmd>): Pair<String, Event?> {
                 else {
                     val app = air.approach(r.id)
                     val legs = c.via?.let { v -> app?.legsVia(v) ?: run { refusal = "no approach ${Phrase.runway(r.id)} via ${spokenFix(v)}"; return@let null } }
+                    // no "via": from the STAR, the transition at its clearance limit; on a direct, the transition at that fix
+                    val from = when (p.phase) { Phase.ON_STAR -> p.fsm.star.legs.last().fix; Phase.DIRECT -> p.fsm.fix; Phase.HOLDING -> p.fsm.holdFix; else -> null }
+                    // a direct to a fix with no transition: to that fix, then the localiser, if it lies out on the approach side
+                    val ahead = from != null && (r.thr - from.pos).let { d -> d.x * unit(r.course).x + d.y * unit(r.course).y } > 3
+                    val implied = when {
+                        c.via != null || from == null -> null
+                        else -> app?.legsVia(from.name) ?: if (p.phase == Phase.DIRECT && ahead) listOf(StarLeg(from, null, null)) else null
+                    }
                     if (c.via != null && legs == null) null
-                    else IlsEvent(r, legs ?: emptyList(), app?.missedFix, app?.holdInbound ?: r.course)
+                    else IlsEvent(r, legs ?: implied ?: emptyList(), app?.missedFix, app?.holdInbound ?: r.course)
                 }
             }.also { if (it == null && refusal == null) refusal = "${Phrase.runway(c.runway)} not in use" }
             is Cmd.Hold -> air.fix(c.fix)?.let { f ->

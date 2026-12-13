@@ -514,8 +514,16 @@ class Sim(val air: Airspace, val rnd: Random = Random.Default, val scenario: Sce
             // reaching the fix, the missed-approach altitude or clear of conflict: hold the present heading
             if (p.phase == Phase.VECTORED && before != Phase.VECTORED) { p.cmdHdg = p.hdg; p.turnDir = null }
             // end of the STAR with an approach clearance: turn onto the localiser course
-            if (p.phase == Phase.CLEARED && (before == Phase.ON_STAR || before == Phase.APPROACH_TRANSITION)) { p.cmdHdg = p.fsm.rwy!!.course; p.ownIntercept = true }
             entered(p, before)?.let { ev += it }
+            // after it, so entered() leaving the STAR can't undo the approach descent
+            if (p.phase == Phase.CLEARED && (before == Phase.ON_STAR || before == Phase.APPROACH_TRANSITION)) {
+                val r = p.fsm.rwy!!
+                p.cmdHdg = r.course; p.ownIntercept = true
+                if (!p.altAssigned) p.cmdAlt = min(p.alt, interceptAlt(r))
+            }
+            // clearance limit reached without an approach clearance: hold as published, and say so
+            if (before == Phase.ON_STAR && p.phase == Phase.HOLDING && pilotCalls)
+                ev += Event.PilotCall(p, "${Phrase.callsign(p)}, holding at ${p.fsm.holdFix!!.name}, ${Phrase.level(p.alt)}")
             if (!p.phase.terminal) pilotCall(p)?.let { ev += Event.PilotCall(p, it); p.pendingReportAt = simTime }
             p.pendingReportAt?.let { at ->
                 if (simTime - at > 60 && !p.phase.terminal) {
@@ -684,6 +692,10 @@ class Sim(val air: Airspace, val rnd: Random = Random.Default, val scenario: Sce
     }
 
     /** Entry actions + scoring after the machine moved from [prev]. Returns an event if the phase changed. */
+    /** The approach's lowest published intercept altitude, or 3000 ft. */
+    private fun interceptAlt(r: Runway): Double =
+        air.approach(r.id)?.let { a -> (a.transitions.values.flatten() + a.final).mapNotNull { it.altFt }.minOrNull() }?.toDouble() ?: 3000.0
+
     fun entered(p: Plane, prev: Phase): Event? {
         val next = p.phase
         if (prev == next) return null
@@ -781,8 +793,11 @@ class Sim(val air: Airspace, val rnd: Random = Random.Default, val scenario: Sce
                 // descend via the STAR: towards the next altitude constraint, never climbing for it
                 // a constraint above the present altitude means "maintain": an arrival never climbs for its STAR
                 // only once cleared "descend via STAR"; until then it keeps its level and speed
-                if (p.viaStar && !p.altAssigned) {
-                    val next = legs.firstNotNullOfOrNull { it.altFt }?.toDouble() ?: p.fsm.star.legs.mapNotNull { it.altFt }.minOrNull()?.toDouble() ?: p.alt
+                // an approach clearance on the STAR includes descent on the published procedure
+                val cleared = p.fsm.rwy != null
+                if ((p.viaStar || cleared) && !p.altAssigned) {
+                    val proc = if (cleared) p.fsm.procLegs.mapNotNull { it.altFt } + interceptAlt(p.fsm.rwy!!).toInt() else emptyList()
+                    val next = (legs.mapNotNull { it.altFt } + proc).firstOrNull()?.toDouble() ?: p.fsm.star.legs.mapNotNull { it.altFt }.minOrNull()?.toDouble() ?: p.alt
                     tgtAlt = next.coerceAtMost(p.alt).coerceAtLeast(p.viaFloor ?: 0.0); p.cmdAlt = tgtAlt
                 }
                 if (p.viaStar && !p.speedAssigned) tgtIas = p.viaSpeed ?: legs.firstNotNullOfOrNull { it.speedKt }?.toDouble() ?: p.cmdIas

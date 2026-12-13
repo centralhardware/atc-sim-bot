@@ -279,8 +279,9 @@ class SimTest {
         val p = Plane("MAS9", "Malaysian", air.types.getValue("A330"), star.entry.pos, 15000.0, 180.0, 280.0, star)
         sim.planes += p
         var minAlt = p.alt
+        p.viaStar = true; p.viaStarInit = true
         repeat(2000) { if (p.phase == Phase.ON_STAR) { sim.tick(1.0); minAlt = minOf(minAlt, p.alt) } }
-        assertEquals(Phase.VECTORED, p.phase, sim.renderScope(1)) // end of STAR, no clearance
+        assertEquals(Phase.HOLDING, p.phase, sim.renderScope(1)) // end of STAR, no clearance: holds at the limit
         // descended via the STAR towards its last altitude constraint
         val lastAlt = star.legs.mapNotNull { it.altFt }.last()
         assertTrue(minAlt < lastAlt + 500, "min $minAlt")
@@ -537,5 +538,100 @@ class SimTest {
         assertEquals(Phase.ORBITING, p.phase)
         sim.apply(p, parseCommands("H090")!!)
         assertEquals(Phase.VECTORED, p.phase)
+    }
+
+    // ---- end of the STAR: approach clearances and the clearance limit, on every real STAR ----
+
+    private fun arrival(sim: Sim, st: Star, cs: String = "MAS1") =
+        Plane(cs, "Malaysian", air.types.getValue("A320"), st.entry.pos, 10000.0, (st.legs[1].fix.pos - st.entry.pos).bearing(), 250.0, st)
+            .also { it.viaStarInit = true; sim.planes += it }
+
+    /** Flies [p] to the end; returns the closest it came to each fix. */
+    private fun flyOut(sim: Sim, p: Plane, fixes: List<Fix>): Map<String, Double> {
+        val closest = fixes.associate { it.name to Double.MAX_VALUE }.toMutableMap()
+        repeat(4000) { if (!p.phase.terminal && p.ground == null) { sim.tick(1.0); for (f in fixes) closest[f.name] = minOf(closest[f.name]!!, (f.pos - p.pos).len()) } }
+        return closest
+    }
+
+    @Test fun clearedOnTheStarLandsOnEveryRunway() {
+        for (st in air.stars) {
+            val sim = sim()
+            val p = arrival(sim, st)
+            val reply = sim.apply(p, parseCommands("ILS ${st.runway}")!!).first
+            assertTrue("cleared ILS" in reply, "${st.name}: $reply")
+            val app = air.approach(st.runway)!!
+            val ifixes = app.legsVia(st.legs.last().fix.name)!!.map { it.fix }
+            val seen = flyOut(sim, p, ifixes)
+            assertEquals(Phase.LANDED, p.phase, "${st.name}: ${p.phase} ${sim.renderScope(1)}")
+            assertEquals(st.runway, p.fsm.rwy?.id)
+            // flew the published transition from the STAR's end: every fix of it, the IF included
+            for ((n, d) in seen) assertTrue(d < 2.0, "${st.name}: passed $n at $d NM")
+        }
+    }
+
+    @Test fun clearedViaAnotherTransitionGoesThere() {
+        for (st in air.stars) {
+            val app = air.approach(st.runway)!!
+            val via = app.transitions.keys.firstOrNull { it != st.legs.last().fix.name } ?: continue
+            val sim = sim()
+            val p = arrival(sim, st)
+            sim.apply(p, parseCommands("ILS ${st.runway} VIA $via")!!)
+            val seen = flyOut(sim, p, listOf(air.fix(via)!!))
+            assertEquals(Phase.LANDED, p.phase, "${st.name} via $via: ${p.phase}")
+            assertTrue(seen[via]!! < 2.0, "${st.name}: passed $via at ${seen[via]}")
+        }
+    }
+
+    @Test fun clearedAfterDescendVia() {
+        for (st in air.stars) {
+            val sim = sim()
+            val p = arrival(sim, st)
+            sim.apply(p, parseCommands("DVS")!!)
+            repeat(60) { sim.tick(1.0) }
+            sim.apply(p, parseCommands("ILS ${st.runway}")!!)
+            flyOut(sim, p, emptyList())
+            assertEquals(Phase.LANDED, p.phase, "${st.name}: ${p.phase}")
+        }
+    }
+
+    @Test fun clearedAfterDirectToTheStarEnd() {
+        for (st in air.stars) {
+            val sim = sim()
+            val p = arrival(sim, st)
+            val end = st.legs.last().fix
+            // off the STAR on a vector, then direct to its end, then cleared
+            sim.apply(p, parseCommands("H${p.hdg.roundToIntHdg()} A60")!!)
+            sim.apply(p, parseCommands("DCT ${end.name}")!!)
+            assertEquals(Phase.DIRECT, p.phase)
+            sim.apply(p, parseCommands("ILS ${st.runway}")!!)
+            val seen = flyOut(sim, p, listOf(end))
+            assertEquals(Phase.LANDED, p.phase, "${st.name}: ${p.phase}")
+            assertTrue(seen[end.name]!! < 2.0, "${st.name}: passed ${end.name} at ${seen[end.name]}")
+            // and on the STAR: direct to its end keeps the STAR, then cleared
+            val sim2 = sim()
+            val q = arrival(sim2, st, "MAS2")
+            sim2.apply(q, parseCommands("DCT ${end.name}")!!)
+            assertEquals(Phase.ON_STAR, q.phase)
+            sim2.apply(q, parseCommands("ILS ${st.runway}")!!)
+            flyOut(sim2, q, emptyList())
+            assertEquals(Phase.LANDED, q.phase, "${st.name} on STAR: ${q.phase}")
+        }
+    }
+
+    @Test fun holdsAtTheClearanceLimit() {
+        val st = air.stars.first()
+        val sim = sim().apply { pilotCalls = true }
+        val p = arrival(sim, st)
+        val end = st.legs.last().fix
+        val calls = mutableListOf<String>()
+        repeat(1500) { sim.tick(1.0).filterIsInstance<Event.PilotCall>().filter { it.plane === p }.forEach { calls += it.text } }
+        assertEquals(Phase.HOLDING, p.phase)
+        assertSame(end, p.fsm.holdFix)
+        assertTrue(calls.any { "holding at ${end.name}" in it }, calls.toString())
+        // stays near the fix, then an approach clearance from the hold still lands
+        assertTrue((end.pos - p.pos).len() < 8, "${(end.pos - p.pos).len()} NM from ${end.name}")
+        sim.apply(p, parseCommands("ILS ${st.runway}")!!)
+        flyOut(sim, p, emptyList())
+        assertEquals(Phase.LANDED, p.phase, "${p.phase}")
     }
 }
