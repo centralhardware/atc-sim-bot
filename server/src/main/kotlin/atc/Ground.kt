@@ -76,11 +76,11 @@ class Ground(val def: GroundDef, val air: Airspace) {
     }
 }
 
-enum class GroundStage { ROLLOUT, TAXI_IN, PARKED, GONE }
 
 /** A landed aircraft rolling out, taxiing to its stand and parked. */
-class GroundMove(val rwy: Runway, val exitAlong: Double, val path: ArrayDeque<Vec>, val stand: Stand) {
-    var stage = GroundStage.ROLLOUT
+/** The taxi-in route and timing; the stage itself is the plane machine's ground region. */
+class GroundMove(val fsm: PlaneFsm, val rwy: Runway, val exitAlong: Double, val path: ArrayDeque<Vec>, val stand: Stand) {
+    val stage get() = fsm.ground
     var parkedAt = 0.0
     var vacated = false
 }

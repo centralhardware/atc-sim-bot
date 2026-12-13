@@ -88,6 +88,16 @@ object OrbitEvent : AtcEvent
 object DepartEvent : Event
 class Sensed(val facts: Facts) : Event
 
+/** Ground region states, after landing. AIRBORNE until touchdown; GONE once the aircraft has shut down at its stand. */
+enum class GroundStage { AIRBORNE, ROLLOUT, TAXI_IN, PARKED, GONE }
+
+// Ground region events: disjoint from the flight region's (one event may fire only one transition in the machine)
+sealed interface GroundEvent : Event
+object TouchdownEvent : GroundEvent
+object ExitReachedEvent : GroundEvent
+object AtStandEvent : GroundEvent
+object ShutdownEvent : GroundEvent
+
 /** The per-plane state machine plus the data its states carry. Physics reads [phase] and these fields; it never changes them. */
 class PlaneFsm(val star: Star) {
     var fix: Fix? = null; private set
@@ -113,11 +123,37 @@ class PlaneFsm(val star: Star) {
     val lastProcLeg get() = procLeg >= procLegs.lastIndex
 
     private var currentPhase = Phase.ON_STAR
+    private var currentGround = GroundStage.AIRBORNE
+    val ground: GroundStage get() = currentGround
     val legFix: Fix get() = star.legs[leg.coerceAtMost(star.legs.lastIndex)].fix
     val lastLeg get() = leg >= star.legs.lastIndex
     fun onStarAhead(f: Fix) = star.legs.drop(leg).any { it.fix === f }
 
-    val machine: StateMachine = createStdLibStateMachine("plane") {
+    /**
+     * Parallel regions, each with its own events: "flight" (the flight phases) and "ground" (after landing).
+     */
+    val machine: StateMachine = createStdLibStateMachine("plane", childMode = ChildMode.PARALLEL) {
+        // ---- ground region: touchdown only once the flight region has landed ----
+        val groundRegion = addState(DefaultState("ground"))
+        with(groundRegion) {
+            val g = GroundStage.entries.associateWith { gs ->
+                val st = when (gs) {
+                    GroundStage.AIRBORNE -> addInitialState(DefaultState(gs.name))
+                    GroundStage.GONE -> addFinalState(DefaultFinalState(gs.name))
+                    else -> addState(DefaultState(gs.name))
+                }
+                st.onEntry { currentGround = gs }
+                st as State
+            }
+            g.getValue(GroundStage.AIRBORNE).transition<TouchdownEvent> { guard = { currentPhase == Phase.LANDED }; targetState = g.getValue(GroundStage.ROLLOUT) }
+            g.getValue(GroundStage.ROLLOUT).transition<ExitReachedEvent> { targetState = g.getValue(GroundStage.TAXI_IN) }
+            g.getValue(GroundStage.TAXI_IN).transition<AtStandEvent> { targetState = g.getValue(GroundStage.PARKED) }
+            g.getValue(GroundStage.PARKED).transition<ShutdownEvent> { targetState = g.getValue(GroundStage.GONE) }
+        }
+
+        // ---- flight region ----
+        val flightRegion = addState(DefaultState("flight"))
+        with(flightRegion) {
         val s = Phase.entries.associateWith { p ->
             val st = when {
                 p.terminal -> addFinalState(DefaultFinalState(p.name))
@@ -286,6 +322,7 @@ class PlaneFsm(val star: Star) {
                 guard = { event.facts.let { !it.collided && !it.outOfSector && it.raClear } }
                 targetState = { if (beforeRa.onLocaliser || beforeRa == Phase.GO_AROUND) st(Phase.GO_AROUND) else st(beforeRa) }
             }.onTriggered { if (beforeRa.onLocaliser || beforeRa == Phase.GO_AROUND) goAroundReason = "TCAS RA"; raSense = 0 }
+        }
         }
     }
 

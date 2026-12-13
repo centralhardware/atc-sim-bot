@@ -337,7 +337,8 @@ class Sim(val air: Airspace, val rnd: Random = Random.Default, val scenario: Sce
         val stand = (free.filter { it.terminal == term }.ifEmpty { free }).randomOrNull(rnd) ?: return false
         val nodes = g.path(exit, stand.node) ?: return false
         standsInUse += stand.ref
-        p.ground = GroundMove(r, along, ArrayDeque(nodes.map { g.pos.getValue(it) } + stand.pos), stand)
+        p.ground = GroundMove(p.fsm, r, along, ArrayDeque(nodes.map { g.pos.getValue(it) } + stand.pos), stand)
+        p.fsm.process(TouchdownEvent)
         p.pos = r.thr + unit(r.course).let { Vec(it.x * 0.2, it.y * 0.2) }; p.hdg = r.course; p.alt = r.elevationFt.toDouble()
         return true
     }
@@ -353,12 +354,12 @@ class Sim(val air: Airspace, val rnd: Random = Random.Default, val scenario: Sce
                 // v² = 25² + 2·a·s with a = 2.2 kt/s = 7920 kt/h
                 p.ias = maxOf(25.0, minOf(p.ias - 2.2 * dt, sqrt(625 + 15840 * maxOf(0.0, toGo))))
                 val step = p.ias / 3600 * dt
-                if (toGo <= step) { p.pos = m.rwy.thr + Vec(u.x * m.exitAlong, u.y * m.exitAlong); m.stage = GroundStage.TAXI_IN; m.path.removeFirstOrNull() }
+                if (toGo <= step) { p.pos = m.rwy.thr + Vec(u.x * m.exitAlong, u.y * m.exitAlong); p.fsm.process(ExitReachedEvent); m.path.removeFirstOrNull() }
                 else p.pos = p.pos + Vec(u.x * step, u.y * step)
             }
             GroundStage.TAXI_IN -> {
                 val target = m.path.firstOrNull()
-                if (target == null) { m.stage = GroundStage.PARKED; m.parkedAt = simTime; p.ias = 0.0; return }
+                if (target == null) { p.fsm.process(AtStandEvent); m.parkedAt = simTime; p.ias = 0.0; return }
                 val d = target - p.pos
                 val brg = d.bearing()
                 val next = m.path.getOrNull(1)
@@ -379,8 +380,8 @@ class Sim(val air: Airspace, val rnd: Random = Random.Default, val scenario: Sce
                     if (abs(v.x * u.y - v.y * u.x) > 0.05) { m.vacated = true; runwayBusyUntil[m.rwy.id] = simTime }
                 }
             }
-            GroundStage.PARKED -> if (simTime - m.parkedAt > 120) { m.stage = GroundStage.GONE; standsInUse -= m.stand.ref }
-            GroundStage.GONE -> {}
+            GroundStage.PARKED -> if (simTime - m.parkedAt > 120) { p.fsm.process(ShutdownEvent); standsInUse -= m.stand.ref }
+            GroundStage.GONE, GroundStage.AIRBORNE -> {}
         }
     }
 

@@ -814,4 +814,26 @@ class SimTest {
         val a = Plane("MAS3", "Malaysian", air.types.getValue("A320"), star.entry.pos, 15000.0, 180.0, 280.0, star).also { sim.planes += it }
         assertTrue(sim.apply(a, parseLine("unable", air)!!).first.startsWith("Roger, continuing on the STAR"))
     }
+
+    // ---- parallel regions of the plane machine ----
+
+    @Test fun groundRegionIsIndependentAndOrdered() {
+        val f = fsm()
+        assertEquals(GroundStage.AIRBORNE, f.ground)
+        // no touchdown while flying; ground events never touch the flight phase
+        assertEquals(ProcessingResult.IGNORED, f.process(TouchdownEvent))
+        assertEquals(ProcessingResult.IGNORED, f.process(AtStandEvent))
+        assertEquals(Phase.ON_STAR, f.phase)
+        f.drive(HeadingEvent, IlsEvent(r32l), Sensed(established), Sensed(Facts(gsCapture = true)), Sensed(Facts(atThreshold = true)))
+        assertEquals(Phase.LANDED, f.phase)
+        // out of order is rejected
+        assertEquals(ProcessingResult.IGNORED, f.process(AtStandEvent))
+        f.drive(TouchdownEvent); assertEquals(GroundStage.ROLLOUT, f.ground)
+        f.drive(ExitReachedEvent); assertEquals(GroundStage.TAXI_IN, f.ground)
+        f.drive(AtStandEvent); assertEquals(GroundStage.PARKED, f.ground)
+        f.drive(ShutdownEvent); assertEquals(GroundStage.GONE, f.ground)
+        // flight events after landing are ignored, the ground stage stays
+        assertEquals(ProcessingResult.IGNORED, f.process(HeadingEvent))
+        assertEquals(Phase.LANDED, f.phase); assertEquals(GroundStage.GONE, f.ground)
+    }
 }
