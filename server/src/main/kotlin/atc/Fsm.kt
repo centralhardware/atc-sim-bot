@@ -19,6 +19,8 @@ enum class Phase {
     APPROACH_TRANSITION,
     /** Holding over a fix as published (racetrack). */
     HOLDING,
+    /** Just airborne: climbing on runway heading to the initial altitude, waiting for ATC. */
+    DEPARTING,
     /** Delaying 360° turns; afterwards back to the lateral mode it was in. */
     ORBITING,
     /** Approved weather deviation: flies its offset heading until clear of the cell. */
@@ -82,6 +84,8 @@ object GoAroundEvent : AtcEvent
 object HandoffEvent : AtcEvent
 object DeviationEvent : AtcEvent
 object OrbitEvent : AtcEvent
+/** Sim-internal: the plane is a departure (sent once at spawn). */
+object DepartEvent : Event
 class Sensed(val facts: Facts) : Event
 
 /** The per-plane state machine plus the data its states carry. Physics reads [phase] and these fields; it never changes them. */
@@ -208,6 +212,8 @@ class PlaneFsm(val star: Star) {
                 targetState = { st(beforeOrbit) }
             }
         }
+        st(Phase.ON_STAR).transition<DepartEvent> { targetState = st(Phase.DEPARTING) }
+        with(st(Phase.DEPARTING)) { vectors(); accepts(AltitudeEvent, SpeedEvent); directTo() }
         with(st(Phase.DEVIATING)) {
             vectors(); accepts(AltitudeEvent, SpeedEvent); directTo(); clearedIls(); resumeStar()
             sensed(Phase.VECTORED, { it.weatherClear })

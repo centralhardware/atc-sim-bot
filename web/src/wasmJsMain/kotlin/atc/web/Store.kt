@@ -97,7 +97,10 @@ class Store(private val scope: CoroutineScope) {
         scope.launch { s.send(Frame.Text(ProtocolJson.encodeToString(ClientMsg.serializer(), m))) }
     }
 
-    fun start(scenario: String) { summary = null; send(ControlMsg("start", scenario = scenario)) }
+    /** Real departures as an optional extra difficulty, remembered in localStorage. */
+    var departures by mutableStateOf(storedDepartures())
+    fun toggleDepartures() { departures = !departures; storeDepartures(departures) }
+    fun start(scenario: String) { summary = null; send(ControlMsg("start", value = if (departures) 1 else 0, scenario = scenario)) }
     fun stop() = send(ControlMsg("stop"))
     fun togglePause() = send(if (state.paused) ResumeMsg else PauseMsg)
     fun setVoice(on: Boolean) { Voice.enabled = on; send(ControlMsg("voice", if (on) 1 else 0)) }
@@ -116,3 +119,5 @@ class Store(private val scope: CoroutineScope) {
 fun bestScore(scenario: String): Int? = bestRaw(scenario).toIntOrNull()
 private fun bestRaw(scenario: String): String = js("localStorage.getItem('atc-best-' + scenario) || ''")
 private fun saveBest(scenario: String, score: Int): Unit = js("localStorage.setItem('atc-best-' + scenario, String(score))")
+private fun storedDepartures(): Boolean = js("localStorage.getItem('atc-departures') === 'on'")
+private fun storeDepartures(on: Boolean): Unit = js("localStorage.setItem('atc-departures', on ? 'on' : 'off')")

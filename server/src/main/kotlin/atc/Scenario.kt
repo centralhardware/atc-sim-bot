@@ -12,6 +12,10 @@ import kotlinx.serialization.json.Json
 data class TimetableEntry(val atS: Double, val callsign: String, val type: String, val origin: String = "", val entryFix: String,
                           val typeInferred: Boolean = false)
 
+/** A real departure: airborne at [atS] off [runway], leaving the sector towards [exitBearing]. */
+@Serializable
+data class DepartureEntry(val atS: Double, val callsign: String, val type: String, val runway: String = "", val exitBearing: Double = 0.0)
+
 @Serializable
 data class Scenario(
     val id: String,
@@ -48,6 +52,10 @@ data class Scenario(
     /** Score below which the session fails (endless mode). */
     val failScore: Int? = null,
     val tips: Boolean = false,
+    /** Seconds between generated departures when departures are switched on. */
+    val departureIntervalS: Double = 150.0,
+    /** Real departures to replay when departures are on (replaces the generated ones). */
+    val departures: List<DepartureEntry> = emptyList(),
     /** Replay real traffic: when set, only these arrivals spawn, at their times (the rate fields are ignored). */
     val timetable: List<TimetableEntry> = emptyList(),
     /** Where real data came from and when it was recorded. */

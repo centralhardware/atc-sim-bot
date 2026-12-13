@@ -65,4 +65,22 @@ class ScenarioTest {
         assertTrue(sim.planes[0].type.heavy); assertEquals("A333", sim.planes[0].type.code)
         assertEquals("X-ray Yankee Zulu", sim.planes[1].telephony)
     }
+
+    @Test fun departuresClimbOutAndScoreWhenHigh() {
+        val sc = Scenario("d", "d", "", spawnIntervalStartS = 9999.0, weatherCells = 0, departureIntervalS = 60.0)
+        val sim = Sim(air, Random(2), sc, departures = true).apply { readbackErrorRate = 0.0; pilotCalls = false; nextSpawn = 1e9 }
+        repeat(40) { sim.tick(1.0) }
+        val d = sim.planes.first { it.departure }
+        assertEquals(Phase.DEPARTING, d.phase)
+        repeat(120) { sim.tick(1.0) }
+        assertEquals(5000.0, d.alt, 1.0) // stops at the initial altitude until ATC climbs it
+        sim.apply(d, parseCommands("FL150")!!)
+        repeat(1500) { sim.tick(1.0) }
+        assertEquals(Phase.LEFT_SECTOR, d.phase)
+        assertTrue(sim.departed >= 1)
+        // without the option there are none
+        val none = Sim(air, Random(2), sc).apply { nextSpawn = 1e9 }
+        repeat(200) { none.tick(1.0) }
+        assertTrue(none.planes.none { it.departure })
+    }
 }

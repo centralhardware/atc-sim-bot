@@ -78,7 +78,7 @@ class Game(
                     x = p.pos.x, y = p.pos.y, alt = p.alt, hdg = p.hdg, ias = p.ias, gs = p.vel.len() * 3600, vs = p.vs,
                     phase = p.phase.name, label = s.stateLabel(p),
                     cmdHdg = p.cmdHdg, cmdAlt = p.cmdAlt, cmdIas = p.cmdIas,
-                    star = p.fsm.star.name, origin = p.origin, rwy = p.fsm.rwy?.id ?: p.expectedRunway, approach = p.approachName, emergency = p.emergency?.label,
+                    star = p.fsm.star.name, origin = p.origin, rwy = p.fsm.rwy?.id ?: p.expectedRunway, approach = p.approachName, departure = p.departure, emergency = p.emergency?.label,
                 )
             },
         )
@@ -109,7 +109,7 @@ class Game(
             ?: return error("bad message")
         when (msg) {
             is ControlMsg -> when (msg.action) {
-                "start" -> start(msg.scenario)
+                "start" -> start(msg.scenario, departures = msg.value == 1)
                 "stop" -> stop()
                 "speed" -> setSpeed(msg.value ?: 1)
                 "voice" -> voiceOn = (msg.value ?: 0) != 0
@@ -125,10 +125,10 @@ class Game(
 
     private fun error(text: String) { _out.tryEmit(encode(ErrorMsg(text))) }
 
-    suspend fun start(scenarioId: String? = null) = lock.withLock {
+    suspend fun start(scenarioId: String? = null, departures: Boolean = false) = lock.withLock {
         if (job?.isActive == true) return@withLock
         val sc = if (scenarioId == null) Scenario.CLASSIC else Scenario.byId(scenarioId)
-        val s = Sim(air, rnd(), sc).apply(configure)
+        val s = Sim(air, rnd(), sc, departures).apply(configure)
         sim = s
         radio.clear()
         info = listOf("Alpha", "Bravo", "Charlie", "Delta").random(s.rnd)

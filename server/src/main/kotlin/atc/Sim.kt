@@ -73,6 +73,9 @@ class Plane(
     var orbitCount: Int? = 1
     var orbitTurned = 0.0
     var orbitComplete = false
+    /** A departure: scored on leaving the sector high, not on landing. */
+    var departure = false
+    var exitBearing = 0.0
     /** Runway from an "expect approach" instruction; until then the STAR's runway. */
     var expectRwy: String? = null
     val expectedRunway get() = expectRwy ?: fsm.star.runway
@@ -106,7 +109,7 @@ sealed interface Event {
     data class Wake(override val plane: Plane, val leader: Plane, val gapNm: Double, val requiredNm: Double) : Event
 }
 
-class Sim(val air: Airspace, val rnd: Random = Random.Default, val scenario: Scenario = Scenario.CLASSIC) {
+class Sim(val air: Airspace, val rnd: Random = Random.Default, val scenario: Scenario = Scenario.CLASSIC, val departures: Boolean = false) {
     val planes = mutableListOf<Plane>()
     var score = 0
     var landed = 0
@@ -140,6 +143,33 @@ class Sim(val air: Airspace, val rnd: Random = Random.Default, val scenario: Sce
     private var nextWave = scenario.wavePeriodS.takeIf { it > 0 } ?: Double.MAX_VALUE
     private var guaranteedEmergencyDone = false
     private var timetableNext = 0
+    private var depNext = 0
+    private var nextDeparture = 30.0
+    var departed = 0
+
+    /** A departure off [rwyId] (or an active runway), already airborne at 1500 ft past the far end. */
+    fun spawnDeparture(callsign: String? = null, typeCode: String? = null, rwyId: String = "", exit: Double? = null): Plane? {
+        val rwy = air.runways.firstOrNull { it.id == rwyId && it.active } ?: air.runways.filter { it.active }.random(rnd)
+        val airline = air.def.airlines.flatMap { a -> List(a.weight) { a } }.random(rnd)
+        val icao = callsign?.takeWhile { it.isLetter() } ?: airline.icao
+        val known = air.def.airlines.firstOrNull { it.icao == icao }
+        var cs = callsign ?: (airline.icao + rnd.nextInt(1, 2999))
+        while (callsign == null && planes.any { it.callsign == cs }) cs = airline.icao + rnd.nextInt(1, 2999)
+        if (planes.any { it.callsign == cs && !it.phase.terminal }) return null
+        val code = typeCode ?: (known ?: airline).types.random(rnd)
+        val heavy = Regex("A33|A34|A35|A38|B74|B77|B78|B76").containsMatchIn(code)
+        val perf = air.types[code] ?: air.types.values.first { it.heavy == heavy }
+        val type = if (perf.code == code) perf else perf.copy(code = code)
+        val u = unit(rwy.course)
+        val p = Plane(cs, known?.telephony ?: icao.map { phonetic(it) }.joinToString(" "), type,
+            Vec(rwy.thr.x + u.x * 2.5, rwy.thr.y + u.y * 2.5), 1500.0, rwy.course, 180.0, air.stars.first())
+        p.departure = true; p.exitBearing = exit ?: rnd.nextDouble(0.0, 360.0)
+        p.cmdAlt = 5000.0; p.cmdHdg = rwy.course; p.cmdIas = 250.0
+        p.fsm.process(DepartEvent)
+        p.lastAtcAt = simTime; p.lastRequestAt = simTime
+        planes += p; spawned++
+        return p
+    }
 
     /** Spawns a real arrival; unknown aircraft types fly with the performance of a known one of the same wake class. */
     fun spawnReal(e: TimetableEntry): Plane? {
@@ -192,6 +222,7 @@ class Sim(val air: Airspace, val rnd: Random = Random.Default, val scenario: Sce
     // ---- pilot-initiated calls ----
 
     fun initialCall(p: Plane, info: String): String {
+        if (p.departure) return "Kuala Lumpur Departure, ${Phrase.callsign(p)}, passing ${Phrase.level(p.alt)}, climbing ${Phrase.level(p.cmdAlt)}"
         val star = p.fsm.star.name
         val starSpoken = "${star.substringBefore(' ')} ${Phrase.digits(star.substringAfter(' '))} ${phonetic(star.last())}"
         val from = if (p.origin.isNotEmpty()) ", inbound from ${p.origin}" else ""
@@ -227,6 +258,11 @@ class Sim(val air: Airspace, val rnd: Random = Random.Default, val scenario: Sce
             p.askedDirect = true; p.lastRequestAt = simTime
             return "$cs, request direct ${p.fsm.star.legs.last().fix.name}"
         }
+        if (p.departure) {
+            val idle = simTime - maxOf(p.lastAtcAt, p.lastRequestAt)
+            if (abs(p.alt - p.cmdAlt) < 50 && p.cmdAlt < 20000 && idle > 45) { p.lastRequestAt = simTime; return "$cs, maintaining ${Phrase.level(p.cmdAlt)}, request higher" }
+            return null
+        }
         if (p.orbitComplete) { p.orbitComplete = false; p.lastRequestAt = simTime; return "$cs, orbit complete" }
         if (p.clearOfWeather) {
             p.clearOfWeather = false; p.lastRequestAt = simTime
@@ -255,6 +291,17 @@ class Sim(val air: Airspace, val rnd: Random = Random.Default, val scenario: Sce
         simTime += dt
         driftWind(dt)
         driftWeather(dt)
+        if (departures) {
+            if (scenario.departures.isNotEmpty()) {
+                while (depNext < scenario.departures.size && simTime >= scenario.departures[depNext].atS) {
+                    val d = scenario.departures[depNext++]
+                    spawnDeparture(d.callsign, d.type, d.runway, d.exitBearing)?.let { ev += Event.Spawned(it, "") }
+                }
+            } else if (simTime >= nextDeparture && active().size < scenario.maxTraffic + 4) {
+                spawnDeparture()?.let { ev += Event.Spawned(it, "") }
+                nextDeparture = simTime + scenario.departureIntervalS * (1 + 0.3 * (rnd.nextDouble() * 2 - 1))
+            }
+        }
         // a real timetable replaces the generated flow
         if (scenario.timetable.isNotEmpty()) {
             while (timetableNext < scenario.timetable.size && simTime >= scenario.timetable[timetableNext].atS) {
@@ -479,7 +526,10 @@ class Sim(val air: Airspace, val rnd: Random = Random.Default, val scenario: Sce
                 score += pts; landed++; note("${p.callsign} landed ${p.fsm.rwy?.id} +$pts")
                 p.fsm.rwy?.let { runwayBusyUntil[it.id] = simTime + RUNWAY_OCCUPANCY_S }
             }
-            Phase.LEFT_SECTOR -> { score -= 10; note("${p.callsign} left the sector −10") }
+            Phase.LEFT_SECTOR -> if (p.departure && p.alt >= 10000) {
+                val pts = points(5); score += pts; departed++; note("${p.callsign} departed +$pts")
+            } else if (p.departure) { score -= 5; note("${p.callsign} left the sector low −5") }
+            else { score -= 10; note("${p.callsign} left the sector −10") }
             Phase.TCAS_RA -> note("${p.callsign} TCAS RA ${if (p.fsm.raSense > 0) "climb" else "descend"}")
             Phase.COLLIDED -> score -= 100
             else -> {}
@@ -542,6 +592,7 @@ class Sim(val air: Airspace, val rnd: Random = Random.Default, val scenario: Sce
         val fix = p.fsm.fix
         val r = p.fsm.rwy
         when {
+            ph == Phase.DEPARTING -> { turnDir = null; tgtHdg = p.cmdHdg }
             ph == Phase.ON_STAR -> {
                 tgtHdg = (p.fsm.legFix.pos - p.pos).bearing(); turnDir = null
                 val legs = p.fsm.star.legs.drop(p.fsm.leg)
@@ -657,6 +708,7 @@ class Sim(val air: Airspace, val rnd: Random = Random.Default, val scenario: Sce
         Phase.DEVIATING -> "WX%s%02d".format(p.devDir, p.devDeg)
         Phase.APPROACH_TRANSITION -> "A${p.fsm.rwy?.id}>${p.fsm.procFix?.name}"
         Phase.HOLDING -> "HLD ${p.fsm.holdFix?.name}"
+        Phase.DEPARTING -> "DEP"
         Phase.ORBITING -> "ORB${p.orbitDir}${p.orbitCount ?: "*"}"
         Phase.CLEARED -> "C${p.fsm.rwy?.id}"
         Phase.INTERCEPTING -> "I${p.fsm.rwy?.id}"

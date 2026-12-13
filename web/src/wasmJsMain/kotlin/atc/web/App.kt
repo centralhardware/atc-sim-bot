@@ -119,7 +119,11 @@ private fun SidePanel(store: Store, modifier: Modifier) {
         s.timeLeftS?.takeIf { s.running }?.let { Text("TIME LEFT %d:%02d".fmt((it / 60).toInt(), (it % 60).toInt()), color = if (it < 120) EMERG else MID) }
         // scenario picker: replaces the plain Start
         if (!s.running) Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Text("CHOOSE A SCENARIO", color = DIM, fontSize = 11.sp)
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text("CHOOSE A SCENARIO", color = DIM, fontSize = 11.sp)
+                Spacer(Modifier.weight(1f))
+                SmallButton(if (store.departures) "DEPARTURES ON" else "DEPARTURES OFF", if (store.departures) SEL else DIM) { store.toggleDepartures() }
+            }
             for (sc in store.static?.scenarios.orEmpty()) Column(
                 Modifier.fillMaxWidth().border(1.dp, MID).clickable { store.start(sc.id) }.padding(6.dp),
             ) {
@@ -199,7 +203,7 @@ private fun Strip(p: PlaneDto, selected: Boolean, onClick: () -> Unit) {
         Text("%s  ALT %05d → %05d  HDG %03d → %03d  IAS %03d".fmt(
             p.label, p.alt.roundToInt(), p.cmdAlt.roundToInt(), p.hdg.roundToInt(), p.cmdHdg.roundToInt(), p.ias.roundToInt()),
             color = MID, fontSize = 11.sp)
-        Text("${p.approach ?: p.star}${p.rwy?.let { "  RWY $it" } ?: ""}  ${p.phase}", color = DIM, fontSize = 11.sp)
+        Text("${if (p.departure) "DEPARTURE" else p.approach ?: p.star}${p.rwy?.let { "  RWY $it" } ?: ""}  ${p.phase}", color = DIM, fontSize = 11.sp)
     }
 }
 
