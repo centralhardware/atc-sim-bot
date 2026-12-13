@@ -41,7 +41,7 @@ class NluTest {
 
     @Test fun resumeStar() {
         assertEquals(listOf(Cmd.ResumeStar), cmds("resume own navigation").cmds)
-        assertEquals(listOf(Cmd.ResumeStar), cmds("resume GUPTA one golf arrival").cmds)
+        assertEquals(listOf(Cmd.ResumeStar), cmds("resume GUPTA tree juliett arrival").cmds)
     }
 
     @Test fun parseLineFallsBackToModel() {
@@ -83,8 +83,8 @@ class NluTest {
         assertEquals(270 to 'L', Normalize.heading(listOf("l270")))
         assertEquals("VKL", Normalize.fix(listOf("victor", "kilo", "lima"), def))
         assertEquals("32R", Normalize.runway(listOf("ils32r"), def))
-        assertEquals("KK801", Normalize.fix(listOf("kilo", "kilo", "eight", "zero", "one"), def))
-        assertEquals("KK801", Normalize.fix(listOf("kk", "801"), def))
+        assertEquals("KK846", Normalize.fix(listOf("kilo", "kilo", "eight", "four", "six"), def))
+        assertEquals("KK846", Normalize.fix(listOf("kk", "846"), def))
         assertEquals("THA88", Normalize.callsign(listOf("thai", "88"), def))
     }
 

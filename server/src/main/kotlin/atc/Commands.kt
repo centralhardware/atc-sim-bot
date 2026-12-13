@@ -234,7 +234,8 @@ fun starLegOf(p: Plane, f: Fix): Int? =
 fun rejoinLeg(p: Plane): Int =
     p.fsm.star.legs.indices.drop(p.fsm.leg).minByOrNull { (p.fsm.star.legs[it].fix.pos - p.pos).len() } ?: p.fsm.leg
 
-private val PHONETIC = mapOf('A' to "Alpha", 'B' to "Bravo", 'C' to "Charlie", 'D' to "Delta", 'G' to "Golf", 'H' to "Hotel")
+private val PHONETIC = listOf("Alfa", "Bravo", "Charlie", "Delta", "Echo", "Foxtrot", "Golf", "Hotel", "India", "Juliett", "Kilo", "Lima", "Mike",
+    "November", "Oscar", "Papa", "Quebec", "Romeo", "Sierra", "Tango", "Uniform", "Victor", "Whiskey", "X-ray", "Yankee", "Zulu").associateBy { it[0] }
 fun phonetic(c: Char) = PHONETIC[c.uppercaseChar()] ?: c.toString()
 
 private val CARDINAL = listOf("north", "north-east", "east", "south-east", "south", "south-west", "west", "north-west")

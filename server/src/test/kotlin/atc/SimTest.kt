@@ -7,7 +7,7 @@ import kotlin.test.*
 class SimTest {
     private val air = Airspace.load()
     private val vkl = air.fix("VKL")!!
-    private val star = air.stars.first { it.name == "GUPTA 1G" }
+    private val star = air.stars.first { it.name == "GUPTA 3J" }
     private val r32l = air.runway("32L")!!
     private val r32r = air.runway("32R")!!
 
@@ -299,7 +299,7 @@ class SimTest {
         val p = Plane("MAS123", "Malaysian", air.types.getValue("A330"), star.entry.pos, 15000.0, 180.0, 280.0, star)
         assertEquals("Malaysian one two tree", Phrase.callsign(p))
         val call = sim().initialCall(p, "Bravo")
-        assertTrue(call.startsWith("Kuala Lumpur Approach, Malaysian one two tree, flight level one fife zero, GUPTA one Golf arrival"), call)
+        assertTrue(call.startsWith("Kuala Lumpur Approach, Malaysian one two tree, flight level one fife zero, GUPTA tree Juliett arrival"), call)
     }
 
     @Test fun fullPhraseInput() {
@@ -396,22 +396,22 @@ class SimTest {
     }
 
     @Test fun chainedDirect() {
-        assertEquals(listOf(Cmd.Direct("PUGER", listOf("KK801")), Cmd.Altitude(5000)), parseCommands("DCT PUGER KK801 A50"))
-        assertEquals(listOf(Cmd.Direct("PUGER", listOf("KK801")), Cmd.Altitude(12000)), parseCommands("DCT PUGER KK801 FL120"))
-        assertEquals(listOf(Cmd.Direct("PUGER", listOf("KK801"))), parseLine("proceed direct PUGER then KK801", air))
+        assertEquals(listOf(Cmd.Direct("PUGER", listOf("KADKU")), Cmd.Altitude(5000)), parseCommands("DCT PUGER KADKU A50"))
+        assertEquals(listOf(Cmd.Direct("PUGER", listOf("KADKU")), Cmd.Altitude(12000)), parseCommands("DCT PUGER KADKU FL120"))
+        assertEquals(listOf(Cmd.Direct("PUGER", listOf("KADKU"))), parseLine("proceed direct PUGER then KADKU", air))
         val sim = sim()
-        val f1 = air.fix("VEKTO")!!
+        val f1 = air.fix("KK892")!!
         val p = plane(sim, "THA350", Vec(f1.pos.x, f1.pos.y - 8), 8000.0, 360.0)
-        val reply = sim.apply(p, parseCommands("DCT VEKTO KK801")!!).first
-        assertTrue(reply.startsWith("Direct VEKTO then KK eight zero one"), reply)
-        // flies VEKTO, then KK801; KK801 is the end of its STAR, so it rejoins the STAR there
+        val reply = sim.apply(p, parseCommands("DCT KK892 KARBO")!!).first
+        assertTrue(reply.startsWith("Direct KK eight niner two then KARBO"), reply)
+        // flies KK892, then KARBO; KARBO is the end of its STAR, so it rejoins the STAR there
         var sawSecond = false
-        repeat(400) { sim.tick(1.0); if (p.phase == Phase.DIRECT && p.fsm.fix?.name == "KK801") sawSecond = true }
+        repeat(400) { sim.tick(1.0); if (p.phase == Phase.DIRECT && p.fsm.fix?.name == "KARBO") sawSecond = true }
         assertTrue(sawSecond || p.phase == Phase.ON_STAR || p.phase == Phase.VECTORED, "${p.phase}")
         // a direct off the STAR with no further routing ends in "request further routing"
         val q = plane(sim, "THA351", Vec(f1.pos.x + 20, f1.pos.y - 3), 8000.0, 270.0)
         sim.pilotCalls = true
-        sim.apply(q, parseCommands("DCT VEKTO")!!)
+        sim.apply(q, parseCommands("DCT KK892")!!)
         val calls = mutableListOf<String>()
         repeat(400) { sim.tick(1.0).filterIsInstance<Event.PilotCall>().filter { it.plane === q }.forEach { calls += it.text } }
         assertTrue(calls.any { "request further routing" in it }, calls.toString())
@@ -460,19 +460,19 @@ class SimTest {
     }
 
     @Test fun approachProcedures() {
-        assertEquals(listOf(Cmd.Ils("32R", "KK801")), parseCommands("ILS 32R VIA KK801"))
-        assertEquals(listOf(Cmd.Ils("32R", "KK801")), parseCommands("ILS32R VIA KK801"))
-        assertEquals(listOf(Cmd.Hold("KK801")), parseCommands("HOLD KK801"))
-        assertEquals(listOf(Cmd.Ils("32R", "KK801")), parseLine("cleared ILS approach runway 32R via KK801", air))
-        assertEquals(listOf(Cmd.Hold("KK801")), parseLine("hold at KK801 as published", air))
+        assertEquals(listOf(Cmd.Ils("32R", "KARBO")), parseCommands("ILS 32R VIA KARBO"))
+        assertEquals(listOf(Cmd.Ils("32R", "KARBO")), parseCommands("ILS32R VIA KARBO"))
+        assertEquals(listOf(Cmd.Hold("KARBO")), parseCommands("HOLD KARBO"))
+        assertEquals(listOf(Cmd.Ils("32R", "KARBO")), parseLine("cleared ILS approach runway 32R via KARBO", air))
+        assertEquals(listOf(Cmd.Hold("KARBO")), parseLine("hold at KARBO as published", air))
         assertEquals(listOf(Cmd.Ils("32R")), parseLine("cleared ILS approach runway 32R", air))
 
-        // via the offset IAF: flies KK803 → KK801 → KK811 on its own, descending, and lands
+        // via KARBO (the end of the 3J STARs): flies KARBO → MOTKA (IF) → KK957 (FAF) on its own, descending, and lands
         val sim = sim()
-        val iaf = air.fix("KK803")!!
+        val iaf = air.fix("KARBO")!!
         val p = plane(sim, "THA350", Vec(iaf.pos.x + 8, iaf.pos.y - 6), 9000.0, 300.0, ias = 230.0)
-        val reply = sim.apply(p, parseCommands("ILS 32R VIA KK803")!!).first
-        assertTrue(reply.contains("via KK eight zero tree"), reply)
+        val reply = sim.apply(p, parseCommands("ILS 32R VIA KARBO")!!).first
+        assertTrue(reply.contains("via KARBO"), reply)
         assertEquals(Phase.APPROACH_TRANSITION, p.phase)
         val seen = mutableSetOf<String>()
         var maxAlt = p.alt
@@ -481,25 +481,25 @@ class SimTest {
             if (p.phase == Phase.APPROACH_TRANSITION) { assertTrue(p.alt <= maxAlt + 1, "climbed"); maxAlt = p.alt }
             if (p.phase == Phase.ON_GLIDESLOPE && p.fsm.rwy != null) sim.apply(p, parseCommands("HO")!!)
         }
-        assertEquals(setOf("KK803", "KK801", "KK811"), seen)
+        assertEquals(setOf("KARBO", "MOTKA", "KK957"), seen)
         assertEquals(Phase.LANDED, p.phase, sim.renderScope(1))
 
-        // published missed approach: runway heading to 3000, then the hold at KK821
+        // published missed approach: climb to 5500, then the hold at EGURI
         val g = Plane("MAS1", "Malaysian", air.types.getValue("A320"), r32r.thr + unit(r32r.course + 180).let { Vec(it.x * 12, it.y * 12) }, 3000.0, r32r.course, 180.0, star)
         sim.planes += g
         sim.apply(g, parseCommands("H${r32r.course.toInt()} ILS 32R")!!)
         repeat(30) { sim.tick(1.0) }
         sim.apply(g, parseCommands("GA")!!)
         assertEquals(Phase.GO_AROUND, g.phase)
-        repeat(200) { sim.tick(1.0) }
+        repeat(420) { sim.tick(1.0) }
         assertEquals(Phase.HOLDING, g.phase, sim.renderScope(1))
-        assertEquals("KK821", g.fsm.holdFix?.name)
+        assertEquals("EGURI", g.fsm.holdFix?.name)
         repeat(400) { sim.tick(1.0) }
-        assertTrue((g.pos - air.fix("KK821")!!.pos).len() < 8, "stays near the hold fix")
+        assertTrue((g.pos - air.fix("EGURI")!!.pos).len() < 8, "stays near the hold fix")
 
         // ATC hold at the IF
         val h = plane(sim, "THA352", Vec(20.0, -30.0), 6000.0, 300.0)
-        sim.apply(h, parseCommands("HOLD KK801")!!)
+        sim.apply(h, parseCommands("HOLD KARBO")!!)
         assertEquals(Phase.HOLDING, h.phase)
     }
 }
