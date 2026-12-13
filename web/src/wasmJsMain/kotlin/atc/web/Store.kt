@@ -70,7 +70,10 @@ class Store(private val scope: CoroutineScope) {
                 state = m
                 if (selected != null && m.planes.none { it.cs == selected }) selected = null
             }
-            is RadioMsg -> { radio.add(m); if (radio.size > 400) radio.removeRange(0, radio.size - 400) }
+            is RadioMsg -> {
+                // speak new pilot transmissions; the history replayed on connect is older than the current sim time
+                if ((m.from == "pilot" || m.from == "emergency") && m.t >= state.time - 3) Voice.pilot(m.cs, m.text)
+                radio.add(m); if (radio.size > 400) radio.removeRange(0, radio.size - 400) }
             is ErrorMsg -> error = m.text
             null -> {}
         }
