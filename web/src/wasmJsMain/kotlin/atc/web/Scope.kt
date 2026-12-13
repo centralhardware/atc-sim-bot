@@ -10,7 +10,11 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.text.BasicTextField
-import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.input.InputTransformation
+import androidx.compose.foundation.text.input.TextFieldLineLimits
+import androidx.compose.foundation.text.input.TextFieldState
+import androidx.compose.foundation.text.input.maxLength
+import androidx.compose.foundation.text.input.then
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
@@ -270,10 +274,10 @@ fun Scope(store: Store, mono: FontFamily, modifier: Modifier) {
 
         // ---- quick input from a data-block field ----
         quick?.let { (cs, field) ->
-            var text by remember(cs, field) { mutableStateOf("") }
+            val state = remember(cs, field) { TextFieldState() }
             val focus = remember(cs, field) { FocusRequester() }
             LaunchedEffect(cs, field) { focus.requestFocus() }
-            fun submit() { quickCommand(field, text)?.let { store.commandFor(cs, it) }; quick = null }
+            fun submit() { quickCommand(field, state.text.toString())?.let { store.commandFor(cs, it) }; quick = null }
             Row(
                 Modifier.offset { IntOffset(quickAt.x.roundToInt() + 8, quickAt.y.roundToInt() + 8) }
                     .background(Color(0xFF0F161E)).border(1.dp, SELECTED).padding(6.dp),
@@ -281,10 +285,14 @@ fun Scope(store: Store, mono: FontFamily, modifier: Modifier) {
             ) {
                 Text("$cs ${field.name.lowercase()} ", color = SELECTED, fontSize = 12.sp)
                 BasicTextField(
-                    value = text, onValueChange = { v -> text = v.filter { it.isDigit() }.take(3) }, singleLine = true,
+                    state = state, lineLimits = TextFieldLineLimits.SingleLine,
+                    // digits only, at most 3
+                    inputTransformation = InputTransformation.maxLength(3).then {
+                        if (!asCharSequence().all { it.isDigit() }) revertAllChanges()
+                    },
                     textStyle = TextStyle(fontFamily = mono, color = ASSUMED, fontSize = 13.sp), cursorBrush = SolidColor(SELECTED),
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Done),
-                    keyboardActions = KeyboardActions(onDone = { submit() }),
+                    onKeyboardAction = { submit() },
                     modifier = Modifier.width(48.dp).focusRequester(focus).onPreviewKeyEvent {
                         when {
                             it.type != KeyEventType.KeyDown -> false

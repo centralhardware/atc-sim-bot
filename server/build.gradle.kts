@@ -47,7 +47,7 @@ val ttsVoices = mapOf(
     "en_GB-alba-medium" to "en/en_GB/alba/medium (CC BY 4.0)",
     "en_GB-cori-medium" to "en/en_GB/cori/medium (CC BY 4.0)",
 )
-val ttsAssets by tasks.registering {
+val ttsAssets = tasks.register("ttsAssets") {
     val out = ttsDir
     outputs.dir(out)
     inputs.property("voices", ttsVoices.keys.joinToString())
