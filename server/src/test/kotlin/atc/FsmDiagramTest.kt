@@ -20,8 +20,8 @@ class FsmDiagramTest {
             "fsm.puml" to machine.exportToPlantUmlBlocking(showEventLabels = true),
             "fsm.mmd" to machine.exportToMermaidBlocking(showEventLabels = true),
         )
+        for ((name, text) in exports) File(out, name).writeText(text)
         for ((name, text) in exports) {
-            File(out, name).writeText(text)
             val doc = File("../docs", name)
             assertEquals(text, if (doc.exists()) doc.readText() else "", "docs/$name is out of date: copy server/build/fsm/$name")
         }
