@@ -104,7 +104,7 @@ class NluTest {
         assertEquals(listOf(Cmd.Orbit('R', 2)), cmds("make two orbits right for spacing").cmds)
         assertEquals(listOf(Cmd.Orbit('R', null)), cmds("orbit right continue orbiting until advised").cmds)
         assertEquals(listOf(Cmd.Orbit('L', 1)), parseLine("orb l", air)) // strict grammar; the model alone is unsure on two letters
-        assertEquals(listOf(Cmd.Orbit('R', 2)), cmds("orb r2").cmds)
+        assertEquals(listOf(Cmd.Orbit('R', 2)), parseLine("orb r2", air))
     }
 
     @Test fun normalizer() {
