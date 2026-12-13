@@ -23,6 +23,8 @@ sealed interface Cmd {
     data class Expect(val runway: String) : Cmd
     /** Expedite the climb/descent to the cleared level; [fpm] = "at N feet per minute or greater". */
     data class Expedite(val fpm: Int? = null) : Cmd
+    /** Delaying 360° turns to [dir]; [count] null = until advised. */
+    data class Orbit(val dir: Char, val count: Int? = 1) : Cmd
     /** Reply to a weather deviation request; [deg]/[dir] limit or set it ("up to 20 degrees left"). */
     data class Deviation(val approved: Boolean, val deg: Int? = null, val dir: Char? = null) : Cmd
 }
@@ -35,6 +37,7 @@ private val ALT = Regex("A(\\d{1,3})")
 private val FL = Regex("FL(\\d{2,3})")
 private val SPD = Regex("S(\\d{3})")
 private val ILS = Regex("ILS(\\w+)")
+private val ORB = Regex("([LR])(\\d|\\*)?")
 private val FIX_TOKEN = Regex("[A-Z]{2,5}\\d{0,3}")
 private val KEYWORD_TOKENS = setOf("DCT", "ILS", "EXP", "GA", "HO", "RS", "FL", "HOLD", "VIA", "DEV", "EXD", "EXC")
 
@@ -80,6 +83,10 @@ fun parseCommands(line: String): List<Cmd>? {
                 val lim = t.getOrNull(i + 2)?.let { HDG.matchEntire(it) }?.takeIf { it.groupValues[1] != "H" }
                 out += Cmd.Deviation(t[i + 1] == "OK", lim?.groupValues?.get(2)?.toInt(), lim?.groupValues?.get(1)?.get(0))
                 i += if (lim != null) 3 else 2
+            }
+            tok == "ORB" && i + 1 < t.size && ORB.matches(t[i + 1]) -> {
+                val m = ORB.matchEntire(t[i + 1])!!
+                out += Cmd.Orbit(m.groupValues[1][0], if (m.groupValues[2] == "*") null else m.groupValues[2].ifEmpty { "1" }.toInt()); i += 2
             }
             tok == "X" || tok == "EXD" || tok == "EXC" -> { out += Cmd.Expedite(); i++ }
             tok == "EXP" && i + 1 < t.size -> {
@@ -168,6 +175,7 @@ fun Sim.apply(p: Plane, cmds: List<Cmd>): Pair<String, Event?> {
                 if (dir == null) { refusal = "say direction of deviation"; null }
                 else { p.devHdg = norm360(p.hdg + if (dir == 'L') -deg.toDouble() else deg.toDouble()); p.devDeg = deg; p.devDir = dir; DeviationEvent }
             }
+            is Cmd.Orbit -> { p.orbitDir = c.dir; p.orbitCount = c.count; p.orbitTurned = 0.0; OrbitEvent }
             is Cmd.Report, is Cmd.Expect -> null
         } ?: break
         val phaseBefore = p.phase
@@ -207,6 +215,9 @@ fun Sim.apply(p: Plane, cmds: List<Cmd>): Pair<String, Event?> {
             }
             Cmd.GoAround -> "going around"
             Cmd.Handoff -> "contact Kuala Lumpur Tower one one eight decimal eight, good day"
+            is Cmd.Orbit -> "orbit ${if (c.dir == 'L') "left" else "right"}" + when (c.count) {
+                null -> ", continue orbiting until advised"; 1 -> ""; else -> ", ${Phrase.digits(c.count.toString())} orbits"
+            }
             is Cmd.Hold -> { p.route.clear(); "holding at ${spokenFix(c.fix)} as published" }
             is Cmd.Deviation -> {
                 p.devResumeFix = if (phaseBefore == Phase.ON_STAR) p.fsm.star.legs[p.fsm.leg].fix else p.fsm.fix ?: p.devResumeFix

@@ -1,5 +1,6 @@
 package atc
 
+import kotlin.math.abs
 import ru.nsk.kstatemachine.statemachine.ProcessingResult
 import kotlin.random.Random
 import kotlin.test.*
@@ -504,5 +505,34 @@ class SimTest {
         val h = plane(sim, "THA352", Vec(20.0, -30.0), 6000.0, 300.0)
         sim.apply(h, parseCommands("HOLD KARBO")!!)
         assertEquals(Phase.HOLDING, h.phase)
+    }
+
+    @Test fun orbits() {
+        assertEquals(listOf(Cmd.Orbit('L', 1)), parseCommands("ORB L"))
+        assertEquals(listOf(Cmd.Orbit('R', 2)), parseCommands("ORB R2"))
+        assertEquals(listOf(Cmd.Orbit('L', null)), parseCommands("ORB L*"))
+        assertEquals(listOf(Cmd.Orbit('L', 1)), parseLine("make one orbit left", air))
+        assertEquals(listOf(Cmd.Orbit('R', 2)), parseLine("make two orbits right for spacing", air))
+        assertEquals(listOf(Cmd.Orbit('L', null)), parseLine("orbit left until advised", air))
+
+        val sim = sim().apply { pilotCalls = true }
+        val p = plane(sim, "THA350", Vec(0.0, -40.0), 8000.0, 360.0)
+        assertTrue(sim.apply(p, parseCommands("ORB L")!!).first.startsWith("Orbit left"))
+        assertEquals(Phase.ORBITING, p.phase)
+        val calls = mutableListOf<String>()
+        repeat(140) { sim.tick(1.0).filterIsInstance<Event.PilotCall>().forEach { calls += it.text } }
+        // one standard-rate 360 (~2 min), back on its heading and vectors, same altitude
+        assertEquals(Phase.VECTORED, p.phase)
+        assertTrue(calls.any { "orbit complete" in it }, calls.toString())
+        repeat(20) { sim.tick(1.0) }
+        assertTrue(abs(angleDiff(p.hdg, 360.0)) < 5, "hdg ${p.hdg}")
+        assertEquals(8000.0, p.alt, 1.0)
+
+        // until advised: still orbiting after 6 minutes, a heading ends it
+        sim.apply(p, parseCommands("ORB R*")!!)
+        repeat(360) { sim.tick(1.0) }
+        assertEquals(Phase.ORBITING, p.phase)
+        sim.apply(p, parseCommands("H090")!!)
+        assertEquals(Phase.VECTORED, p.phase)
     }
 }

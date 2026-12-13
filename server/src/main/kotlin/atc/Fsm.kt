@@ -19,6 +19,8 @@ enum class Phase {
     APPROACH_TRANSITION,
     /** Holding over a fix as published (racetrack). */
     HOLDING,
+    /** Delaying 360° turns; afterwards back to the lateral mode it was in. */
+    ORBITING,
     /** Approved weather deviation: flies its offset heading until clear of the cell. */
     DEVIATING,
     /** Cleared for the ILS but not yet converging on the localiser; still flies the last heading. */
@@ -60,6 +62,8 @@ data class Facts(
     val missedApproachAltReached: Boolean = false,
     /** Deviating and the weather is no longer ahead. */
     val weatherClear: Boolean = false,
+    /** The ordered number of orbits is flown. */
+    val orbitDone: Boolean = false,
 )
 
 // Machine events. Fix and runway are resolved before they reach the machine.
@@ -77,6 +81,7 @@ class HoldEvent(val fix: Fix, val inbound: Double) : AtcEvent
 object GoAroundEvent : AtcEvent
 object HandoffEvent : AtcEvent
 object DeviationEvent : AtcEvent
+object OrbitEvent : AtcEvent
 class Sensed(val facts: Facts) : Event
 
 /** The per-plane state machine plus the data its states carry. Physics reads [phase] and these fields; it never changes them. */
@@ -90,6 +95,8 @@ class PlaneFsm(val star: Star) {
     var raSense = 0; private set
     /** The phase the RA interrupted; the plane returns to it when clear of conflict. */
     var beforeRa = Phase.VECTORED; private set
+    /** The lateral mode an orbit interrupted. */
+    var beforeOrbit = Phase.VECTORED; private set
 
     /** Approach procedure legs and the one being flown. */
     var procLegs: List<StarLeg> = emptyList(); private set
@@ -190,6 +197,17 @@ class PlaneFsm(val star: Star) {
         with(st(Phase.VECTORED)) { hold() }
         with(st(Phase.DIRECT)) { hold() }
         with(st(Phase.CLEARED)) { hold() }
+        // orbits: from any lateral mode except the localiser; back to that mode when done
+        for (p in listOf(Phase.ON_STAR, Phase.VECTORED, Phase.DIRECT, Phase.APPROACH_TRANSITION, Phase.HOLDING, Phase.CLEARED, Phase.DEVIATING))
+            st(p).transition<OrbitEvent> { targetState = st(Phase.ORBITING) }.onTriggered { beforeOrbit = p }
+        with(st(Phase.ORBITING)) {
+            vectors(); accepts(AltitudeEvent, SpeedEvent); directTo(); clearedIls(); resumeStar(); hold()
+            transition<OrbitEvent>() // a new orbit instruction while orbiting
+            transitionOn<Sensed> {
+                guard = { event.facts.let { !it.collided && !it.outOfSector && it.raSense == 0 && it.orbitDone } }
+                targetState = { st(beforeOrbit) }
+            }
+        }
         with(st(Phase.DEVIATING)) {
             vectors(); accepts(AltitudeEvent, SpeedEvent); directTo(); clearedIls(); resumeStar()
             sensed(Phase.VECTORED, { it.weatherClear })
@@ -266,6 +284,7 @@ fun refusal(phase: Phase, cmd: Cmd): String = when {
     cmd is Cmd.Ils && phase.onLocaliser -> "already established, go around first"
     cmd is Cmd.ResumeStar && phase == Phase.ON_STAR -> "already on the STAR"
     cmd is Cmd.Deviation -> "deviation on the approach"
+    cmd is Cmd.Orbit && phase.onLocaliser -> "orbit, established on the localiser"
     phase == Phase.ON_GLIDESLOPE -> "established on the glideslope"
     else -> "not able to comply in this phase"
 }

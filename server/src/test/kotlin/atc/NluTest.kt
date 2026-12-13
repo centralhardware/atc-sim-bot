@@ -76,6 +76,29 @@ class NluTest {
         assertEquals(listOf(Cmd.Report(ReportKind.STAR)), cmds("confirm STAR").cmds)
     }
 
+    @Test fun approachClearances() {
+        assertEquals(listOf(Cmd.Expect("32L")), cmds("expect ILS approach runway 32L").cmds)
+        assertEquals(listOf(Cmd.Expect("32R")), cmds("expect runway three two right").cmds)
+        assertEquals(listOf(Cmd.Ils("32R", "MOTKA")), cmds("cleared ILS 32R via MOTKA").cmds)
+        assertEquals(listOf(Cmd.Ils("32L", "BEGIN")), cmds("cleared ils approach runway 32L via begin").cmds)
+    }
+
+    @Test fun deviation() {
+        assertEquals(listOf(Cmd.Deviation(true)), cmds("deviation approved").cmds)
+        assertEquals(listOf(Cmd.Deviation(true, 20, 'L')), cmds("deviation approved up to 20 degrees left").cmds)
+        assertEquals(listOf(Cmd.Deviation(true, 15, 'R')), cmds("dev ok 15 deg right").cmds)
+        assertEquals(listOf(Cmd.Deviation(false)), cmds("unable deviation due traffic").cmds)
+    }
+
+    @Test fun chainedDirectHoldExpedite() {
+        assertEquals(listOf(Cmd.Direct("MOTKA", listOf("KK957"))), cmds("proceed direct MOTKA then KK957").cmds)
+        assertEquals(listOf(Cmd.Direct("KARBO", listOf("PAPGO"))), cmds("direct karbo then papgo").cmds)
+        assertEquals(listOf(Cmd.Hold("KARBO")), cmds("hold at KARBO").cmds)
+        assertEquals(listOf(Cmd.Hold("EGURI")), cmds("hold over eguri as published").cmds)
+        assertEquals(listOf(Cmd.Expedite()), cmds("expedite descent through FL100").cmds)
+        assertEquals(listOf(Cmd.Expedite(3000)), cmds("expedite climb at 3000 feet per minute").cmds)
+    }
+
     @Test fun normalizer() {
         assertEquals(5500, Normalize.altitude(listOf("fife", "thousand", "fife", "hundred", "feet")))
         assertEquals(5000, Normalize.altitude(listOf("a50")))

@@ -120,6 +120,8 @@ class Nlu(private val def: AirspaceDef) {
             val sp = spans(tagged)
             var callsign: String? = null
             var dir: Char? = null
+            var devDeg: Int? = null
+            var rate: Int? = null
             val cmds = mutableListOf<Pair<Int, Cmd>>()
             for (s in sp) {
                 val cmd: Cmd? = when (s.label) {
@@ -134,25 +136,42 @@ class Nlu(private val def: AirspaceDef) {
                     "SPD" -> if (tagged.none { it.word in SPEED_WORDS } && s.words.none { it.startsWith("s") || it.endsWith("kt") })
                         return NluResult.SayAgain("speed without a speed word")
                         else Normalize.speed(s.words)?.let { Cmd.Speed(it) } ?: return NluResult.SayAgain("speed")
-                    // a fix after "resume" names the STAR; after "hold" there is no sim command yet
+                    // a fix after "resume" names the STAR; after "hold" the hold fix; after an ILS runway its transition
                     "FIX" -> when {
                         "hold" in on -> Normalize.fix(s.words, def)?.let { Cmd.Hold(it) } ?: return NluResult.SayAgain("fix")
-                        "direct" !in on -> null
-                        else -> Normalize.fix(s.words, def)?.let { Cmd.Direct(it) } ?: return NluResult.SayAgain("fix")
+                        "direct" in on -> {
+                            val f = Normalize.fix(s.words, def) ?: return NluResult.SayAgain("fix")
+                            val prev = cmds.lastOrNull()?.second
+                            if (prev is Cmd.Direct) { cmds[cmds.lastIndex] = cmds.last().first to prev.copy(then = prev.then + f); null }
+                            else Cmd.Direct(f)
+                        }
+                        "ils" in on && cmds.lastOrNull()?.second.let { it is Cmd.Ils && it.via == null } -> {
+                            val f = Normalize.fix(s.words, def) ?: return NluResult.SayAgain("fix")
+                            val (i, ils) = cmds.last()
+                            cmds[cmds.lastIndex] = i to (ils as Cmd.Ils).copy(via = f); null
+                        }
+                        else -> null
                     }
-                    "RWY" -> Normalize.runway(s.words, def)?.let { Cmd.Ils(it) } ?: return NluResult.SayAgain("runway")
+                    "RWY" -> Normalize.runway(s.words, def)?.let { rw ->
+                        if ("expect_approach" in on && "ils" !in on) Cmd.Expect(rw) else Cmd.Ils(rw)
+                    } ?: return NluResult.SayAgain("runway")
+                    "DEG" -> { devDeg = Normalize.degrees(s.words) ?: return NluResult.SayAgain("degrees"); null }
+                    "RATE" -> { rate = Normalize.rate(s.words) ?: return NluResult.SayAgain("rate"); null }
                     else -> null
                 }
                 if (cmd != null) cmds += s.start to cmd
             }
             if ("resume_star" in on) cmds += (sp.firstOrNull { it.label == "FIX" && "direct" !in on }?.start ?: tagged.size) to Cmd.ResumeStar
             REPORT_INTENTS.forEach { (intent, kind) -> if (intent in on) cmds += tagged.size + 2 to Cmd.Report(kind) }
-            if ("expedite" in on) cmds += tagged.size + 3 to Cmd.Expedite()
+            if ("expedite" in on) cmds += tagged.size + 3 to Cmd.Expedite(rate)
+            if ("deviation_approved" in on) cmds += tagged.size + 4 to Cmd.Deviation(true, devDeg, dir)
+            else if ("deviation_unable" in on) cmds += tagged.size + 4 to Cmd.Deviation(false)
             if ("go_around" in on) cmds += tagged.size to Cmd.GoAround
             if ("handoff" in on) cmds += tagged.size + 1 to Cmd.Handoff
             // every predicted intent that needs a value must have produced one
             val need = mapOf("heading" to Cmd.Heading::class, "speed" to Cmd.Speed::class, "ils" to Cmd.Ils::class)
             for ((i, k) in need) if (i in on && cmds.none { k.isInstance(it.second) }) return NluResult.SayAgain(i)
+            if ("expect_approach" in on && "ils" !in on && cmds.none { it.second is Cmd.Expect }) return NluResult.SayAgain("runway")
             if (("altitude" in on || "flight_level" in on) && cmds.none { it.second is Cmd.Altitude }) return NluResult.SayAgain("altitude")
             if (cmds.isEmpty()) return NluResult.SayAgain("nothing the sim can do")
             val conf = minOf(weakTag, 0.5 + weakIntent)
@@ -205,6 +224,14 @@ object Normalize {
         val rest = pending.toString().toIntOrNull()
         if (rest != null) total += if (!multiplied && rest <= 250) rest * 100 else rest
         return total.takeIf { it in 500..45000 }
+    }
+
+    fun degrees(words: List<String>) = digits(words)?.toIntOrNull()?.takeIf { it in 1..90 }
+
+    /** "3000", "3 thousand", "tree zero zero zero" feet per minute. */
+    fun rate(words: List<String>): Int? {
+        val d = digits(words)?.toIntOrNull() ?: return null
+        return (if ("thousand" in words) d * 1000 else d).takeIf { it in 500..6000 }
     }
 
     fun flightLevel(words: List<String>) = digits(words)?.toIntOrNull()?.takeIf { it in 10..450 }

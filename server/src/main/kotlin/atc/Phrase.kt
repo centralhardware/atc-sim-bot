@@ -83,7 +83,7 @@ fun normalisePhrase(text: String): String {
 private val KEYWORDS = listOf(
     "climb", "descend", "maintain", "heading", "speed", "direct", "proceed", "cleared", "approach", "runway",
     "contact", "tower", "resume", "reduce", "increase", "knots", "level", "flight", "around", "report", "confirm",
-    "height", "altitude", "position", "distance", "intentions", "established", "expect", "vectors", "deviation", "approved", "expedite", "published", "holding",
+    "height", "altitude", "position", "distance", "intentions", "established", "expect", "vectors", "deviation", "approved", "expedite", "published", "holding", "orbit", "orbits", "advised",
 )
 
 private fun editDistance(a: String, b: String): Int {
@@ -132,6 +132,11 @@ private val PHRASE_RULES = listOf(
     PhraseRule(Regex("""expedite(?: (?:descent|climb|your descent|your climb))?(?: (?:to|through) (?:flight level |fl )?\d{2,5}(?: feet| ft)?)?""")) { Cmd.Expedite() },
     PhraseRule(Regex("""(?:descend|climb)?(?: at)? (\d{3,4}) (?:feet per minute|fpm|ft per minute|feet a minute)(?: or (?:greater|more))?""")) { m ->
         m.groupValues[1].toInt().takeIf { it in 500..6000 }?.let { Cmd.Expedite(it) }
+    },
+    PhraseRule(Regex("""(?:make |continue )?(?:(one|two|three|a|\d) )?(?:(left|right) )?orbits?(?: (left|right))?(?: for spacing)?( until advised| orbiting until advised)?""")) { m ->
+        val dir = (m.groupValues[2].ifEmpty { m.groupValues[3] }).firstOrNull()?.uppercaseChar() ?: return@PhraseRule null
+        val n = when (m.groupValues[1]) { "", "one", "a" -> 1; "two" -> 2; "three" -> 3; else -> m.groupValues[1].toInt() }
+        Cmd.Orbit(dir, if (m.groupValues[4].isNotEmpty() || m.value.startsWith("continue")) null else n)
     },
     // a speed needs a speed word: a bare number is never read as a speed
     PhraseRule(Regex("""(?:reduce |increase )?speed(?: to)? (\d{3})(?: knots| kt)?""")) { m -> Cmd.Speed(m.groupValues[1].toInt()) },

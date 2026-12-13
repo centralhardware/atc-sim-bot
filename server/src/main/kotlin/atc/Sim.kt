@@ -69,6 +69,10 @@ class Plane(
     var holdFlown: Fix? = null
     var holdArrived = false
     var holdOutUntil = 0.0
+    var orbitDir = 'L'
+    var orbitCount: Int? = 1
+    var orbitTurned = 0.0
+    var orbitComplete = false
     /** Runway from an "expect approach" instruction; until then the STAR's runway. */
     var expectRwy: String? = null
     val expectedRunway get() = expectRwy ?: fsm.star.runway
@@ -184,6 +188,7 @@ class Sim(val air: Airspace, val rnd: Random = Random.Default) {
             p.askedDirect = true; p.lastRequestAt = simTime
             return "$cs, request direct ${p.fsm.star.legs.last().fix.name}"
         }
+        if (p.orbitComplete) { p.orbitComplete = false; p.lastRequestAt = simTime; return "$cs, orbit complete" }
         if (p.clearOfWeather) {
             p.clearOfWeather = false; p.lastRequestAt = simTime
             return "$cs, clear of weather" + (p.devResumeFix?.let { ", request direct ${spokenFix(it.name)}" } ?: ", request vectors")
@@ -230,6 +235,7 @@ class Sim(val air: Airspace, val rnd: Random = Random.Default) {
                 else p.fsm.process(DirectEvent(next))
             } else if (before == Phase.DIRECT && p.phase == Phase.VECTORED) p.wantsRouting = true
             if (before == Phase.DEVIATING && p.phase == Phase.VECTORED) p.clearOfWeather = true
+            if (before == Phase.ORBITING && p.phase == p.fsm.beforeOrbit) { p.orbitComplete = true; if (p.phase == Phase.VECTORED) p.turnDir = null }
             // reaching the fix, the missed-approach altitude or clear of conflict: hold the present heading
             if (p.phase == Phase.VECTORED && before != Phase.VECTORED) { p.cmdHdg = p.hdg; p.turnDir = null }
             // end of the STAR with an approach clearance: turn onto the localiser course
@@ -424,6 +430,7 @@ class Sim(val air: Airspace, val rnd: Random = Random.Default) {
         if (rwy == null) return base.copy(
             fixReached = fix != null && (fix.pos - p.pos).len() < 1.5,
             missedApproachAltReached = ph == Phase.GO_AROUND && p.alt >= MISSED_APPROACH_ALT - 50,
+            orbitDone = ph == Phase.ORBITING && p.orbitCount?.let { p.orbitTurned >= 360.0 * it } == true,
             weatherClear = ph == Phase.DEVIATING && simTime - p.devStart > 60 &&
                 (simTime - p.devStart > 180 || weather.none { (it.centre - p.pos).len() < it.radius + 8 }),
         )
@@ -471,6 +478,11 @@ class Sim(val air: Airspace, val rnd: Random = Random.Default) {
             }
             ph == Phase.DIRECT && fix != null -> { tgtHdg = (fix.pos - p.pos).bearing(); turnDir = null }
             ph == Phase.DEVIATING -> { tgtHdg = p.devHdg; turnDir = null }
+            ph == Phase.ORBITING -> {
+                // keep turning at standard rate; count the degrees
+                turnDir = p.orbitDir; tgtHdg = norm360(p.hdg + if (p.orbitDir == 'L') -90.0 else 90.0)
+                p.orbitTurned += 3.0 * dt
+            }
             ph == Phase.APPROACH_TRANSITION && p.fsm.procFix != null -> {
                 tgtHdg = (p.fsm.procFix!!.pos - p.pos).bearing(); turnDir = null
                 val legs = p.fsm.procLegs.drop(p.fsm.procLeg)
@@ -571,6 +583,7 @@ class Sim(val air: Airspace, val rnd: Random = Random.Default) {
         Phase.DEVIATING -> "WX%s%02d".format(p.devDir, p.devDeg)
         Phase.APPROACH_TRANSITION -> "A${p.fsm.rwy?.id}>${p.fsm.procFix?.name}"
         Phase.HOLDING -> "HLD ${p.fsm.holdFix?.name}"
+        Phase.ORBITING -> "ORB${p.orbitDir}${p.orbitCount ?: "*"}"
         Phase.CLEARED -> "C${p.fsm.rwy?.id}"
         Phase.INTERCEPTING -> "I${p.fsm.rwy?.id}"
         Phase.ESTABLISHED -> "L${p.fsm.rwy?.id}"
