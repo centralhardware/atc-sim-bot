@@ -52,8 +52,6 @@ class Store(private val scope: CoroutineScope) {
                     send(ControlMsg("voice", if (Voice.enabled) 1 else 0))
                     for (frame in incoming) when (frame) {
                         is Frame.Text -> receive(frame.readText())
-                        // pilot audio: 4-byte message id, then a WAV
-                        is Frame.Binary -> if (Voice.enabled) frame.readBytes().let { b -> Voice.play(kotlin.io.encoding.Base64.encode(b, 4, b.size)) }
                         else -> {}
                     }
                     closeReason.await()?.message?.takeIf { it.isNotEmpty() }?.let { error = it }
@@ -90,6 +88,8 @@ class Store(private val scope: CoroutineScope) {
             is RadioMsg -> {
                 radio.add(m); if (radio.size > 400) radio.removeRange(0, radio.size - 400) }
             is ErrorMsg -> error = m.text
+            // pilot audio is fetched and decoded by the browser, off the render path
+            is AudioMsg -> if (Voice.enabled) Voice.play(m.url)
             null -> {}
         }
     }

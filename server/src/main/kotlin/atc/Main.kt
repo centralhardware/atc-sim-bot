@@ -35,6 +35,13 @@ fun Application.module(sessions: Sessions) {
     }
     routing {
         get("/health") { call.respondText("ok") }
+        // pilot audio by content key (see AudioStore): immutable, so the browser caches repeats
+        get("/tts/{file}") {
+            val key = call.parameters["file"]!!.removeSuffix(".wav")
+            val b = AudioStore.get(key) ?: return@get call.respond(HttpStatusCode.NotFound)
+            call.response.header(HttpHeaders.CacheControl, "public, max-age=86400, immutable")
+            call.respondBytes(b, ContentType("audio", "wav"))
+        }
         get("/favicon.ico") { call.respondBytes(FAVICON_SVG.encodeToByteArray(), ContentType.Image.SVG) }
         webSocket("/ws") {
             val sid = call.request.queryParameters["sid"]?.takeIf { SID.matches(it) }
@@ -43,12 +50,11 @@ fun Application.module(sessions: Sessions) {
                 ?: return@webSocket close(CloseReason(CloseReason.Codes.TRY_AGAIN_LATER, "server full, try again later"))
             try {
                 val pump = launch { game.out.collect { send(Frame.Text(it)) } }
-                val audio = launch { game.audio.collect { send(Frame.Binary(true, it)) } }
                 for (m in game.hello()) send(Frame.Text(m))
                 try {
                     for (frame in incoming) if (frame is Frame.Text) game.handle(frame.readText())
                 } finally {
-                    pump.cancel(); audio.cancel()
+                    pump.cancel()
                 }
             } finally {
                 sessions.detach(sid)

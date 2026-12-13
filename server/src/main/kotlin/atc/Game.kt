@@ -26,9 +26,6 @@ class Game(
     private val lock = Mutex()
     private val _out = MutableSharedFlow<String>(extraBufferCapacity = 1024)
     val out: SharedFlow<String> = _out
-    /** Pilot audio frames: 4-byte big-endian radio message id, then a WAV. Only while the client asked for voice. */
-    private val _audio = MutableSharedFlow<ByteArray>(extraBufferCapacity = 64)
-    val audio: SharedFlow<ByteArray> = _audio
     @Volatile var voiceOn = false
     private var nextId = 1
 
@@ -108,9 +105,14 @@ class Game(
         _out.tryEmit(encode(m))
         if ((from == "pilot" || from == "emergency") && voiceOn && speech != null) {
             val voice = atc.protocol.pilotVoice(cs ?: text).voiceSeed
-            scope.launch {
-                val wav = runCatching { speech.synth(text, voice) }.getOrNull() ?: return@launch
-                _audio.tryEmit(java.nio.ByteBuffer.allocate(4 + wav.size).putInt(m.id).put(wav).array())
+            // off the tick and the socket: the state keeps flowing; the client fetches the audio by URL when it's ready
+            scope.launch(TtsDispatcher) {
+                val key = AudioStore.key(text, voice)
+                if (AudioStore.get(key) == null) {
+                    val wav = runCatching { speech.synth(text, voice) }.getOrNull() ?: return@launch
+                    AudioStore.put(key, wav)
+                }
+                _out.tryEmit(encode(AudioMsg(m.id, "/tts/$key.wav")))
             }
         }
     }

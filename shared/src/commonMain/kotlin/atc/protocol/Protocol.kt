@@ -96,6 +96,10 @@ data class StateMsg(
 /** [id] matches the binary audio frame (4-byte id + WAV) sent for pilot lines when voice is on. */
 data class RadioMsg(val t: Double, val from: String, val text: String, val cs: String? = null, val id: Int = 0) : ServerMsg
 
+/** Pilot audio for radio message [id] is ready: fetch [url] (a WAV, content-addressed, cacheable). */
+@Serializable @SerialName("audio")
+data class AudioMsg(val id: Int, val url: String) : ServerMsg
+
 @Serializable @SerialName("error")
 data class ErrorMsg(val text: String) : ServerMsg
 

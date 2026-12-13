@@ -15,8 +15,11 @@ object Voice {
 
     init { installAudio() }
 
-    /** [wavBase64]: a WAV file, base64 (JS decodes it natively). */
-    fun play(wavBase64: String) = enqueue(wavBase64)
+    /**
+     * [url]: the server's WAV for one transmission. Fetching and decoding are browser promises (decodeAudioData runs
+     * off the main thread), so nothing here holds up a frame of the scope.
+     */
+    fun play(url: String) = enqueue(url)
 }
 
 private fun storedEnabled(): Boolean = js("localStorage.getItem('atc-voice') !== 'off'")
@@ -36,16 +39,16 @@ private fun installAudio(): Unit = js("""{
     window.__atcQ = Promise.resolve();
 }""")
 
-private fun enqueue(b64: String): Unit = js("""{
+private fun enqueue(url: String): Unit = js("""{
     var ac = window.__atcAc;
     if (!ac) return;
-    var bin = atob(b64), bytes = new Uint8Array(bin.length);
-    for (var i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
-    var noise = function (sec) {
-        var n = Math.floor(ac.sampleRate * sec), b = ac.createBuffer(1, n, ac.sampleRate), d = b.getChannelData(0);
+    // one second of noise, made once and looped: no per-transmission sample loops on the main thread
+    if (!window.__atcNoise) {
+        var n = ac.sampleRate, b = ac.createBuffer(1, n, ac.sampleRate), d = b.getChannelData(0);
         for (var i = 0; i < n; i++) d[i] = Math.random() * 2 - 1;
-        var s = ac.createBufferSource(); s.buffer = b; return s;
-    };
+        window.__atcNoise = b;
+    }
+    var noise = function (sec) { var s = ac.createBufferSource(); s.buffer = window.__atcNoise; s.loop = true; return s; };
     var band = function (node) {
         var hp = ac.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 300;
         var lp = ac.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 3000;
@@ -54,9 +57,9 @@ private fun enqueue(b64: String): Unit = js("""{
     var squelch = function (at, len, level) {
         var s = noise(len), g = ac.createGain();
         g.gain.setValueAtTime(level, at); g.gain.exponentialRampToValueAtTime(0.001, at + len);
-        band(s).connect(g); g.connect(ac.destination); s.start(at);
+        band(s).connect(g); g.connect(ac.destination); s.start(at); s.stop(at + len);
     };
-    var decoded = ac.decodeAudioData(bytes.buffer.slice(0));
+    var decoded = fetch(url).then(function (r) { return r.arrayBuffer(); }).then(function (a) { return ac.decodeAudioData(a); });
     window.__atcQ = (window.__atcQ || Promise.resolve()).then(function () {
         return decoded.then(function (buf) {
             return new Promise(function (done) {
@@ -73,7 +76,7 @@ private fun enqueue(b64: String): Unit = js("""{
                 src.start(t0 + key);
                 // carrier noise bed under the voice
                 var bed = noise(buf.duration + key + 0.1), bg = ac.createGain(); bg.gain.value = 0.025;
-                band(bed).connect(bg); bg.connect(ac.destination); bed.start(t0);
+                band(bed).connect(bg); bg.connect(ac.destination); bed.start(t0); bed.stop(t0 + buf.duration + key + 0.1);
                 var end = t0 + key + buf.duration;
                 squelch(end, 0.16, 0.3);                      // squelch tail
                 setTimeout(done, (end - ac.currentTime + 0.35) * 1000);

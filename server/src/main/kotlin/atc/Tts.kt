@@ -3,8 +3,10 @@ package atc
 import ai.onnxruntime.OnnxTensor
 import ai.onnxruntime.OrtEnvironment
 import ai.onnxruntime.OrtSession
-import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.asCoroutineDispatcher
 import kotlinx.coroutines.withContext
+import java.security.MessageDigest
+import java.util.concurrent.Executors
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import java.io.ByteArrayOutputStream
@@ -21,6 +23,25 @@ import kotlin.math.roundToInt
  * Pilot voices: Piper (VITS) ONNX voices run with onnxruntime; phonemes come from the espeak-ng CLI bundled
  * in the image (same IPA Piper itself uses). Output is a 16-bit mono WAV at half the voice's rate (radio band).
  */
+/**
+ * Synthesis runs on one low-priority thread of its own, never on the tick, the WebSocket or the shared pools:
+ * on a 2-core host a burst of lines must not starve the sim of CPU.
+ */
+val TtsDispatcher = Executors.newSingleThreadExecutor { r ->
+    Thread(r, "tts").apply { isDaemon = true; priority = Thread.MIN_PRIORITY }
+}.asCoroutineDispatcher()
+
+/** Finished pilot audio by content key, served at /tts/<key>.wav; bounded LRU. */
+object AudioStore {
+    private val map = object : LinkedHashMap<String, ByteArray>(64, 0.75f, true) {
+        override fun removeEldestEntry(e: MutableMap.MutableEntry<String, ByteArray>) = size > 400
+    }
+    fun key(text: String, voice: Int): String =
+        MessageDigest.getInstance("SHA-256").digest("$voice\u0000$text".toByteArray()).joinToString("") { "%02x".format(it) }.take(32)
+    fun put(key: String, b: ByteArray) = synchronized(map) { map[key] = b }
+    fun get(key: String): ByteArray? = synchronized(map) { map[key] }
+}
+
 interface Speech {
     val voices: List<String>
     suspend fun synth(text: String, voice: Int): ByteArray?
@@ -43,7 +64,7 @@ class PiperTts(private val dir: File) : Speech {
         loaded.getOrPut(i) {
             val f = files[i]
             val cfg = json.decodeFromString<Config>(File(f.path + ".json").readText())
-            Voice(env.createSession(f.path, OrtSession.SessionOptions().apply { setIntraOpNumThreads(2) }), cfg,
+            Voice(env.createSession(f.path, OrtSession.SessionOptions().apply { setIntraOpNumThreads(1) }), cfg,
                 cfg.phoneme_id_map.keys.sortedByDescending { it.length })
         }
     }
@@ -56,7 +77,7 @@ class PiperTts(private val dir: File) : Speech {
         return out.lines().map { it.trim() }.filter { it.isNotEmpty() }.joinToString(", ")
     }
 
-    override suspend fun synth(text: String, voice: Int): ByteArray? = withContext(Dispatchers.IO) {
+    override suspend fun synth(text: String, voice: Int): ByteArray? = withContext(TtsDispatcher) {
         if (files.isEmpty()) return@withContext null
         val v = voice(Math.floorMod(voice, files.size))
         val ids = phonemeIds(phonemes(text, v.cfg.espeak.voice), v.cfg.phoneme_id_map, v.keys)
