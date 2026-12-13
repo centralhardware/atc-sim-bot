@@ -107,7 +107,7 @@ private fun SidePanel(store: Store, modifier: Modifier) {
             if (s.running) SmallButton("STOP", ALERT) { store.stop() } else SmallButton("START", MID) { store.start() }
             if (s.running) SmallButton(if (s.paused) "RESUME" else "PAUSE", if (s.paused) ALERT else MID) { store.togglePause() }
             var voiceOn by remember { mutableStateOf(Voice.enabled) }
-            SmallButton(if (voiceOn) "VOICE ON" else "VOICE OFF", if (voiceOn) MID else DIM) { Voice.enabled = !Voice.enabled; voiceOn = Voice.enabled }
+            SmallButton(if (voiceOn) "VOICE ON" else "VOICE OFF", if (voiceOn) MID else DIM) { store.setVoice(!Voice.enabled); voiceOn = Voice.enabled }
             for (v in listOf(1, 2, 4)) SmallButton("${v}x", if (s.speed == v) SEL else DIM) { store.speed(v) }
 
         }

@@ -35,8 +35,59 @@ tasks.test {
     }
 }
 
+// ---- pilot voices: espeak-ng (from the Piper release, GPL-3) and Piper ONNX voices, put in /opt/tts ----
+val ttsDir = layout.buildDirectory.dir("tts-dist/opt/tts")
+val piperRelease = "https://github.com/rhasspy/piper/releases/download/2023.11.14-2/piper_linux_x86_64.tar.gz"
+// permissive licences only (see LICENSES.txt written below); alan (all rights reserved), ryan/lessac (non-commercial) left out
+val ttsVoices = mapOf(
+    "en_US-joe-medium" to "en/en_US/joe/medium (CC0)",
+    "en_US-john-medium" to "en/en_US/john/medium (public domain)",
+    "en_US-bryce-medium" to "en/en_US/bryce/medium (public domain)",
+    "en_GB-northern_english_male-medium" to "en/en_GB/northern_english_male/medium (CC BY-SA 4.0)",
+    "en_GB-alba-medium" to "en/en_GB/alba/medium (CC BY 4.0)",
+    "en_GB-cori-medium" to "en/en_GB/cori/medium (CC BY 4.0)",
+)
+val ttsAssets by tasks.registering {
+    val out = ttsDir
+    outputs.dir(out)
+    inputs.property("voices", ttsVoices.keys.joinToString())
+    doLast {
+        val dir = out.get().asFile
+        dir.mkdirs()
+        fun run(vararg cmd: String, cwd: File = dir) {
+            val p = ProcessBuilder(*cmd).directory(cwd).inheritIO().start()
+            check(p.waitFor() == 0) { "failed: ${cmd.joinToString(" ")}" }
+        }
+        val tmp = temporaryDir
+        if (!File(dir, "espeak-ng").exists()) {
+            run("curl", "-sSfL", "-o", "piper.tgz", piperRelease, cwd = tmp)
+            run("tar", "xzf", "piper.tgz", cwd = tmp)
+            val p = File(tmp, "piper")
+            File(p, "espeak-ng").copyTo(File(dir, "espeak-ng"), true)
+            File(p, "libespeak-ng.so.1.52.0.1").copyTo(File(dir, "libespeak-ng.so.1"), true)
+            // English is all we speak: drop the other languages' dictionaries
+            File(p, "espeak-ng-data").copyRecursively(File(dir, "espeak-ng-data"), true)
+            File(dir, "espeak-ng-data").listFiles { f -> f.name.endsWith("_dict") && f.name != "en_dict" }?.forEach { it.delete() }
+        }
+        val hf = "https://huggingface.co/rhasspy/piper-voices/resolve/main"
+        for ((name, src) in ttsVoices) {
+            val path = src.substringBefore(" ")
+            if (!File(dir, "$name.onnx").exists()) run("curl", "-sSfL", "-o", "$name.onnx", "$hf/$path/$name.onnx")
+            if (!File(dir, "$name.onnx.json").exists()) run("curl", "-sSfL", "-o", "$name.onnx.json", "$hf/$path/$name.onnx.json")
+        }
+        File(dir, "LICENSES.txt").writeText(
+            "espeak-ng: GPL-3.0 (from $piperRelease)\nPiper voices from $hf:\n" +
+                ttsVoices.entries.joinToString("\n") { "  ${it.key}: ${it.value}" } + "\n",
+        )
+    }
+}
+
 jib {
     from { image = "eclipse-temurin:25-jre" }
+    extraDirectories {
+        paths { path { setFrom(layout.buildDirectory.dir("tts-dist")); into = "/" } }
+        permissions = mapOf("/opt/tts/espeak-ng" to "755")
+    }
     to {
         val repo = System.getenv("GITHUB_REPOSITORY")?.lowercase() ?: "local/atc-sim-bot"
         image = "ghcr.io/$repo:latest"
@@ -45,6 +96,7 @@ jib {
     container {
         mainClass = "atc.MainKt"
         ports = listOf("8080")
+        environment = mapOf("TTS_DIR" to "/opt/tts")
         creationTime = "USE_CURRENT_TIMESTAMP"
     }
 }
@@ -62,3 +114,5 @@ tasks.named<ProcessResources>("processResources") {
             }
     }
 }
+
+tasks.named("jib") { dependsOn(ttsAssets) }

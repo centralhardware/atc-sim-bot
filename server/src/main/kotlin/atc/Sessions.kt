@@ -13,7 +13,7 @@ class Sessions(
     val max: Int = 20,
     val idleMs: Long = 10 * 60_000,
     private val clock: () -> Long = System::currentTimeMillis,
-    private val newGame: (CoroutineScope) -> Game = { Game(air, it) },
+    private val newGame: (CoroutineScope) -> Game = { Game(air, it, speech = CachedSpeech.shared) },
 ) {
     private class Entry(val game: Game, val scope: CoroutineScope, var connections: Int = 0, var lastSeen: Long)
     private val entries = mutableMapOf<String, Entry>()

@@ -1,83 +1,83 @@
-@file:OptIn(ExperimentalWasmJsInterop::class)
+@file:OptIn(ExperimentalWasmJsInterop::class, kotlin.io.encoding.ExperimentalEncodingApi::class)
 
 package atc.web
 
-import atc.protocol.pilotVoice
 import kotlin.js.ExperimentalWasmJsInterop
 
 /**
- * Pilot voices with the browser's speechSynthesis. Transmissions queue on one "frequency" so they never overlap;
- * each is framed by a short squelch burst (band-passed noise from Web Audio). The voice itself can't be routed
- * through Web Audio, so it is not filtered.
+ * Pilot audio synthesized on the server (Piper), played through a Web Audio radio chain: 300-3000 Hz band-pass,
+ * light saturation and compression, a noise bed while the carrier is up, squelch clicks at both ends.
+ * One frequency: transmissions queue and never overlap.
  */
 object Voice {
     var enabled: Boolean = storedEnabled()
-        set(v) { field = v; storeEnabled(v); if (!v) cancelAll() }
+        set(v) { field = v; storeEnabled(v); if (!v) flush() }
 
-    init { installUnlock() }
+    init { installAudio() }
 
-    fun pilot(callsign: String?, text: String) {
-        if (!enabled) return
-        val v = pilotVoice(callsign ?: text)
-        say(text, v.voiceSeed, v.pitch, v.rate)
-    }
+    /** [wavBase64]: a WAV file, base64 (JS decodes it natively). */
+    fun play(wavBase64: String) = enqueue(wavBase64)
 }
 
 private fun storedEnabled(): Boolean = js("localStorage.getItem('atc-voice') !== 'off'")
 private fun storeEnabled(on: Boolean): Unit = js("localStorage.setItem('atc-voice', on ? 'on' : 'off')")
-private fun cancelAll(): Unit = js("{ if (window.speechSynthesis) speechSynthesis.cancel(); window.__atcQ = Promise.resolve(); }")
+private fun flush(): Unit = js("{ window.__atcQ = Promise.resolve(); }")
 
-/** Browsers need a user gesture before audio: resume the AudioContext and speak an empty utterance (iOS) on the first one. */
-private fun installUnlock(): Unit = js("""{
+/** Browsers need a gesture before audio plays: create/resume the AudioContext on the first one. */
+private fun installAudio(): Unit = js("""{
     var unlock = function () {
         try {
             window.__atcAc = window.__atcAc || new (window.AudioContext || window.webkitAudioContext)();
             window.__atcAc.resume();
-            if (window.speechSynthesis) { var u = new SpeechSynthesisUtterance(''); u.volume = 0; speechSynthesis.speak(u); }
         } catch (e) {}
-        document.removeEventListener('pointerdown', unlock, true);
-        document.removeEventListener('keydown', unlock, true);
     };
     document.addEventListener('pointerdown', unlock, true);
     document.addEventListener('keydown', unlock, true);
-    // Safari/Chrome load voices asynchronously
-    if (window.speechSynthesis) {
-        window.__atcVoices = speechSynthesis.getVoices();
-        speechSynthesis.addEventListener('voiceschanged', function () { window.__atcVoices = speechSynthesis.getVoices(); });
-    }
     window.__atcQ = Promise.resolve();
 }""")
 
-private fun say(text: String, seed: Int, pitch: Double, rate: Double): Unit = js("""{
-    if (!window.speechSynthesis) return;
-    var squelch = function (ms) {
-        return new Promise(function (done) {
-            var ac = window.__atcAc;
-            if (!ac || ac.state !== 'running') { done(); return; }
-            var n = Math.floor(ac.sampleRate * ms / 1000), buf = ac.createBuffer(1, n, ac.sampleRate), d = buf.getChannelData(0);
-            for (var i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / n);
-            var src = ac.createBufferSource(); src.buffer = buf;
-            var bp = ac.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = 1800; bp.Q.value = 0.9;
-            var g = ac.createGain(); g.gain.value = 0.12;
-            src.connect(bp); bp.connect(g); g.connect(ac.destination);
-            src.onended = function () { done(); };
-            src.start();
-        });
+private fun enqueue(b64: String): Unit = js("""{
+    var ac = window.__atcAc;
+    if (!ac) return;
+    var bin = atob(b64), bytes = new Uint8Array(bin.length);
+    for (var i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+    var noise = function (sec) {
+        var n = Math.floor(ac.sampleRate * sec), b = ac.createBuffer(1, n, ac.sampleRate), d = b.getChannelData(0);
+        for (var i = 0; i < n; i++) d[i] = Math.random() * 2 - 1;
+        var s = ac.createBufferSource(); s.buffer = b; return s;
     };
+    var band = function (node) {
+        var hp = ac.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 300;
+        var lp = ac.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 3000;
+        node.connect(hp); hp.connect(lp); return lp;
+    };
+    var squelch = function (at, len, level) {
+        var s = noise(len), g = ac.createGain();
+        g.gain.setValueAtTime(level, at); g.gain.exponentialRampToValueAtTime(0.001, at + len);
+        band(s).connect(g); g.connect(ac.destination); s.start(at);
+    };
+    var decoded = ac.decodeAudioData(bytes.buffer.slice(0));
     window.__atcQ = (window.__atcQ || Promise.resolve()).then(function () {
-        return squelch(110).then(function () {
+        return decoded.then(function (buf) {
             return new Promise(function (done) {
-                var all = (window.__atcVoices && window.__atcVoices.length ? window.__atcVoices : speechSynthesis.getVoices());
-                var en = all.filter(function (v) { return /^en[-_]/i.test(v.lang) || v.lang === 'en'; });
-                var u = new SpeechSynthesisUtterance(text);
-                if (en.length) u.voice = en[seed % en.length];
-                u.lang = u.voice ? u.voice.lang : 'en-GB';
-                u.pitch = pitch; u.rate = rate;
-                var finished = false, fin = function () { if (!finished) { finished = true; done(); } };
-                u.onend = fin; u.onerror = fin;
-                setTimeout(fin, 2500 + text.length * 90); // Safari sometimes never fires onend
-                speechSynthesis.speak(u);
+                var t0 = ac.currentTime + 0.05, key = 0.12;
+                squelch(t0, 0.08, 0.35);                       // key-up click
+                // voice: band-pass, soft clip, compressor
+                var src = ac.createBufferSource(); src.buffer = buf;
+                var shaper = ac.createWaveShaper(), curve = new Float32Array(1024);
+                for (var i = 0; i < 1024; i++) { var x = i / 512 - 1; curve[i] = Math.tanh(2.2 * x) / Math.tanh(2.2); }
+                shaper.curve = curve;
+                var comp = ac.createDynamicsCompressor(); comp.threshold.value = -24; comp.ratio.value = 6;
+                var vg = ac.createGain(); vg.gain.value = 0.9;
+                band(src).connect(shaper); shaper.connect(comp); comp.connect(vg); vg.connect(ac.destination);
+                src.start(t0 + key);
+                // carrier noise bed under the voice
+                var bed = noise(buf.duration + key + 0.1), bg = ac.createGain(); bg.gain.value = 0.025;
+                band(bed).connect(bg); bg.connect(ac.destination); bed.start(t0);
+                var end = t0 + key + buf.duration;
+                squelch(end, 0.16, 0.3);                      // squelch tail
+                setTimeout(done, (end - ac.currentTime + 0.35) * 1000);
             });
-        }).then(function () { return squelch(150); });
+        }).catch(function () {});
     });
 }""")

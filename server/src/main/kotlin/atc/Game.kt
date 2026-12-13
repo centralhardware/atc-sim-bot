@@ -17,12 +17,18 @@ class Game(
     private val air: Airspace,
     private val scope: CoroutineScope,
     private val tickMs: Long = 1000,
+    private val speech: Speech? = null,
     private val rnd: () -> Random = { Random.Default },
     private val configure: Sim.() -> Unit = {},
 ) {
     private val lock = Mutex()
     private val _out = MutableSharedFlow<String>(extraBufferCapacity = 1024)
     val out: SharedFlow<String> = _out
+    /** Pilot audio frames: 4-byte big-endian radio message id, then a WAV. Only while the client asked for voice. */
+    private val _audio = MutableSharedFlow<ByteArray>(extraBufferCapacity = 64)
+    val audio: SharedFlow<ByteArray> = _audio
+    @Volatile var voiceOn = false
+    private var nextId = 1
 
     var sim: Sim? = null; private set
     var speed = 1; private set
@@ -79,9 +85,16 @@ class Game(
     private fun pushState() { _out.tryEmit(encode(stateMsg())) }
 
     private fun emit(cs: String?, from: String, text: String) {
-        val m = RadioMsg(sim?.simTime ?: 0.0, from, text, cs)
+        val m = RadioMsg(sim?.simTime ?: 0.0, from, text, cs, id = nextId++)
         radio.addLast(m); while (radio.size > 500) radio.removeFirst()
         _out.tryEmit(encode(m))
+        if ((from == "pilot" || from == "emergency") && voiceOn && speech != null) {
+            val voice = atc.protocol.pilotVoice(cs ?: text).voiceSeed
+            scope.launch {
+                val wav = runCatching { speech.synth(text, voice) }.getOrNull() ?: return@launch
+                _audio.tryEmit(java.nio.ByteBuffer.allocate(4 + wav.size).putInt(m.id).put(wav).array())
+            }
+        }
     }
 
     /** Sent to a client when it connects: geometry, state, and the recent radio log. */
@@ -97,6 +110,7 @@ class Game(
                 "start" -> start()
                 "stop" -> stop()
                 "speed" -> setSpeed(msg.value ?: 1)
+                "voice" -> voiceOn = (msg.value ?: 0) != 0
                 "pause" -> setPaused(true)
                 "resume" -> setPaused(false)
                 else -> error("unknown control ${msg.action}")

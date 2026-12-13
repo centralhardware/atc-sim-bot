@@ -43,7 +43,13 @@ class Store(private val scope: CoroutineScope) {
                 client.webSocket(wsUrl()) {
                     session = this; connected = true; failures = 0
                     radio.clear()
-                    for (frame in incoming) if (frame is Frame.Text) receive(frame.readText())
+                    send(ControlMsg("voice", if (Voice.enabled) 1 else 0))
+                    for (frame in incoming) when (frame) {
+                        is Frame.Text -> receive(frame.readText())
+                        // pilot audio: 4-byte message id, then a WAV
+                        is Frame.Binary -> if (Voice.enabled) frame.readBytes().let { b -> Voice.play(kotlin.io.encoding.Base64.encode(b, 4, b.size)) }
+                        else -> {}
+                    }
                     closeReason.await()?.message?.takeIf { it.isNotEmpty() }?.let { error = it }
                 }
             } catch (e: CancellationException) {
@@ -71,8 +77,6 @@ class Store(private val scope: CoroutineScope) {
                 if (selected != null && m.planes.none { it.cs == selected }) selected = null
             }
             is RadioMsg -> {
-                // speak new pilot transmissions; the history replayed on connect is older than the current sim time
-                if ((m.from == "pilot" || m.from == "emergency") && m.t >= state.time - 3) Voice.pilot(m.cs, m.text)
                 radio.add(m); if (radio.size > 400) radio.removeRange(0, radio.size - 400) }
             is ErrorMsg -> error = m.text
             null -> {}
@@ -87,6 +91,7 @@ class Store(private val scope: CoroutineScope) {
     fun start() = send(ControlMsg("start"))
     fun stop() = send(ControlMsg("stop"))
     fun togglePause() = send(if (state.paused) ResumeMsg else PauseMsg)
+    fun setVoice(on: Boolean) { Voice.enabled = on; send(ControlMsg("voice", if (on) 1 else 0)) }
     fun pause() { if (!state.paused) send(PauseMsg) }
     fun speed(v: Int) = send(ControlMsg("speed", v))
     /** A quick instruction from the data block (level / heading / speed field). */

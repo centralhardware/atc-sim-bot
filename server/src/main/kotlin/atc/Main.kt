@@ -43,11 +43,12 @@ fun Application.module(sessions: Sessions) {
                 ?: return@webSocket close(CloseReason(CloseReason.Codes.TRY_AGAIN_LATER, "server full, try again later"))
             try {
                 val pump = launch { game.out.collect { send(Frame.Text(it)) } }
+                val audio = launch { game.audio.collect { send(Frame.Binary(true, it)) } }
                 for (m in game.hello()) send(Frame.Text(m))
                 try {
                     for (frame in incoming) if (frame is Frame.Text) game.handle(frame.readText())
                 } finally {
-                    pump.cancel()
+                    pump.cancel(); audio.cancel()
                 }
             } finally {
                 sessions.detach(sid)

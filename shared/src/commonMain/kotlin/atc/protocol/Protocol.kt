@@ -56,7 +56,8 @@ data class StateMsg(
 
 /** A radio transmission or a system line. from: atc | pilot | emergency | alert | system. */
 @Serializable @SerialName("radio")
-data class RadioMsg(val t: Double, val from: String, val text: String, val cs: String? = null) : ServerMsg
+/** [id] matches the binary audio frame (4-byte id + WAV) sent for pilot lines when voice is on. */
+data class RadioMsg(val t: Double, val from: String, val text: String, val cs: String? = null, val id: Int = 0) : ServerMsg
 
 @Serializable @SerialName("error")
 data class ErrorMsg(val text: String) : ServerMsg
