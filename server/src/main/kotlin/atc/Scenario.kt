@@ -11,7 +11,11 @@ import kotlinx.serialization.json.Json
 /** A real arrival to replay: spawned at [atS] seconds into the session at its STAR entry [entryFix]. */
 @Serializable
 data class TimetableEntry(val atS: Double, val callsign: String, val type: String, val origin: String = "", val entryFix: String,
-                          val typeInferred: Boolean = false)
+                          val typeInferred: Boolean = false,
+                          /** No callsign was broadcast: operator from the aircraft database, flight number generated. */
+                          val callsignInferred: Boolean = false,
+                          /** How [entryFix] was chosen: "inbound bearing", "origin bearing" or "placeholder". */
+                          val entrySource: String = "")
 
 /** A real departure: airborne at [atS] off [runway], leaving the sector towards [exitBearing]. */
 @Serializable

@@ -307,20 +307,15 @@
      [
       100,
       999,
-      6
+      15
      ],
      [
       1000,
       9999,
-      3
-     ],
-     [
-      1,
-      99,
-      1
+      6
      ]
     ],
-    "suffixShare": 0.08
+    "suffixShare": 0.03
    }
   },
   {
@@ -343,20 +338,20 @@
      [
       1,
       99,
-      2
+      1
      ],
      [
       100,
       999,
-      7
+      16
      ],
      [
       1000,
       9999,
-      1
+      10
      ]
     ],
-    "suffixShare": 0.02
+    "suffixShare": 0.0
    }
   },
   {
@@ -378,15 +373,15 @@
      [
       100,
       999,
-      8
+      6
      ],
      [
       1000,
       9999,
-      2
+      5
      ]
     ],
-    "suffixShare": 0.03
+    "suffixShare": 0.0
    }
   },
   {
@@ -765,5 +760,5 @@
   }
  ],
  "_approachNote": "ILS fixes, altitudes and missed approaches from CAAM eAIP: ILS 32R AD 2-WMKK-8-29/30 (IF MOTKA 4500, FAP 13.9 DME IER = KK957; missed: climb 5500 on 326, at D4.9 VKL turn right 340, after 2000 right to EGURI, hold inbound 224 right turns, MHA 5500, max 230 kt); ILS 32L AD 2-WMKK-8-23/24 (IF KARBO 3500, FAP 10.8 DME IWL = KK960; missed: climb 3500 on 326 to D4.0 IWL, then RDL 271 VKL to PAPGO, hold inbound 091 left turns, MHA 3500); ILS 33 AD 2-WMKK-8-41/42 (IF BEGIN 2500, FAP 7.8 DME IWM = KK963; missed: climb 2500 on 326, left on 216 to RDL 246 VKL to MESUP, hold inbound 066 right turns, MHA 2500). Simplifications: the missed approach is flown as a direct climb to the hold fix; the KARBO transitions to 32R and 33 stand in for radar vectors (not published); IAS 185 kt at the IF is from the charts, 160/210 kt are simulator values. Hold inbound tracks are magnetic (variation ~0). Not for navigation.",
- "_flightNumberNote": "flightNumbers: [min, max, weight] ranges and the share of alphanumeric numbers (e.g. AXM68K). Provisional estimates from typical published flight numbers; to be refined from recorded ADS-B callsigns."
+ "_flightNumberNote": "flightNumbers: [min, max, weight] ranges and the share of alphanumeric numbers. MAS, AXM and MXD weights are the 3- vs 4-digit counts observed in ADS-B callsigns around WMKK on 2026-12-13 13:07-15:40 local (MAS 16/10 of 26, AXM 15/6 of 21, MXD 6/5 of 11; no suffixes seen; MAS keeps weight 1 for 1-2 digit numbers like MH1 and AXM a 3% suffix share, both unobserved). Others are provisional estimates."
 }
