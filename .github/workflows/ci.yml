@@ -5,6 +5,11 @@ on:
     branches: [ "main" ]
   pull_request:
 
+# one run at a time per branch: a deploy never overlaps another (a newer push waits, the newest pending run wins)
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: false
+
 permissions:
   contents: read
   packages: write
@@ -47,4 +52,14 @@ jobs:
           TOKEN: ${{ secrets.COOLIFY_DEPLOY_BEARER_TOKEN }}
         run: |
           if [ -z "$HOOK" ]; then echo "No deploy hook set, skipping"; exit 0; fi
-          curl -fsS -X POST -H "Authorization: Bearer $TOKEN" "$HOOK"
+          # Coolify dedupes by "HEAD": while an earlier deployment is queued it answers "already queued" and
+          # drops ours, so the image just pushed is never pulled. Retry every 30 s (up to 10 min) until accepted.
+          for i in $(seq 1 20); do
+            resp=$(curl -fsS -X POST -H "Authorization: Bearer $TOKEN" "$HOOK") || resp="curl failed"
+            echo "attempt $i: $resp"
+            case "$resp" in
+              *"already queued"*|"curl failed") sleep 30 ;;
+              *) echo "deploy of $GITHUB_SHA accepted"; exit 0 ;;
+            esac
+          done
+          echo "::error::deploy of $GITHUB_SHA not accepted after 10 minutes"; exit 1
