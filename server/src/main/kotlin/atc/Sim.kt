@@ -106,7 +106,7 @@ sealed interface Event {
     data class Wake(override val plane: Plane, val leader: Plane, val gapNm: Double, val requiredNm: Double) : Event
 }
 
-class Sim(val air: Airspace, val rnd: Random = Random.Default) {
+class Sim(val air: Airspace, val rnd: Random = Random.Default, val scenario: Scenario = Scenario.CLASSIC) {
     val planes = mutableListOf<Plane>()
     var score = 0
     var landed = 0
@@ -118,7 +118,7 @@ class Sim(val air: Airspace, val rnd: Random = Random.Default) {
     var gameOver: String? = null
     /** Session wind: direction it blows from (true) and speed. Favours the 32s. */
     var windFrom = 290.0 + rnd.nextInt(0, 61)
-    var windKt = 4.0 + rnd.nextInt(0, 11)
+    var windKt = scenario.windKtMin + rnd.nextDouble() * (scenario.windKtMax - scenario.windKtMin)
     val qnh = 1007 + rnd.nextInt(0, 8)
     val log = ArrayDeque<String>()
 
@@ -126,15 +126,31 @@ class Sim(val air: Airspace, val rnd: Random = Random.Default) {
     fun find(cs: String) = active().firstOrNull { it.callsign.equals(cs, ignoreCase = true) }
     fun note(s: String) { log.addFirst(s); while (log.size > 4) log.removeLast() }
 
-    var readbackErrorRate = 0.05
+    var readbackErrorRate = scenario.readbackErrorRate
+    /** Set when the session ends without failing: time limit reached, all training arrivals done. */
+    var finished: String? = null
+    // ---- session statistics for the end-of-session summary ----
+    var spawned = 0
+    var goArounds = 0
+    var sepLosses = 0
+    var missingHandoffs = 0
+    /** On each landing: the next arrival's distance on final, and the spacing it needed. */
+    val spacing = mutableListOf<Pair<Double, Double>>()
+    private var waveLeft = 0
+    private var nextWave = scenario.wavePeriodS.takeIf { it > 0 } ?: Double.MAX_VALUE
+    private var guaranteedEmergencyDone = false
     var pilotCalls = true
     private val emergencyAt = mutableMapOf<String, Double>()
 
     fun spawn(): Plane? {
-        if (active().size >= 8) return null
+        if (active().size >= scenario.maxTraffic) return null
+        if (scenario.totalArrivals?.let { spawned >= it } == true) return null
         val star = air.stars.filter { st -> active().none { (it.pos - st.entry.pos).len() < 8 } }.randomOrNull(rnd) ?: return null
         val airline = air.def.airlines.flatMap { a -> List(a.weight) { a } }.random(rnd)
-        val type = air.types.getValue(airline.types.random(rnd))
+        // heavy share from the scenario, within what the airline flies when it can
+        val wantHeavy = rnd.nextDouble() < scenario.heavyShare
+        val type = airline.types.map { air.types.getValue(it) }.filter { it.heavy == wantHeavy }.randomOrNull(rnd)
+            ?: air.types.values.filter { it.heavy == wantHeavy }.randomOrNull(rnd) ?: air.types.getValue(airline.types.random(rnd))
         var cs: String
         do { cs = airline.icao + rnd.nextInt(1, 2999) } while (planes.any { it.callsign == cs })
         val alt = (rnd.nextInt(12, 18) * 1000).toDouble()
@@ -142,11 +158,14 @@ class Sim(val air: Airspace, val rnd: Random = Random.Default) {
         val p = Plane(cs, airline.telephony, type, star.entry.pos, alt, (next.pos - star.entry.pos).bearing(), 280.0, star,
             airline.origins.randomOrNull(rnd) ?: "")
         p.lastAtcAt = simTime; p.lastRequestAt = simTime
-        if (rnd.nextDouble() < EMERGENCY_RATE) {
+        val forced = !guaranteedEmergencyDone && scenario.guaranteedEmergencyAtS?.let { simTime >= it } == true
+        if (forced || rnd.nextDouble() < scenario.emergencyRate) {
+            if (forced) guaranteedEmergencyDone = true
             p.emergency = if (rnd.nextBoolean()) Emergency.FUEL else Emergency.MEDICAL
             emergencyAt[cs] = simTime + rnd.nextInt(60, 181)
         }
         planes += p
+        spawned++
         return p
     }
 
@@ -184,7 +203,7 @@ class Sim(val air: Airspace, val rnd: Random = Random.Default) {
         }
         if (p.wantsRouting) { p.wantsRouting = false; p.lastRequestAt = simTime; return "$cs, request further routing" }
         val idle = simTime - maxOf(p.lastAtcAt, p.lastRequestAt)
-        if (ph == Phase.ON_STAR && !p.askedDirect && !p.fsm.lastLeg && idle > 45 && rnd.nextDouble() < 0.01) {
+        if (ph == Phase.ON_STAR && !p.askedDirect && !p.fsm.lastLeg && idle > 45 && rnd.nextDouble() < 0.01 * scenario.pilotInitiative) {
             p.askedDirect = true; p.lastRequestAt = simTime
             return "$cs, request direct ${p.fsm.star.legs.last().fix.name}"
         }
@@ -204,7 +223,7 @@ class Sim(val air: Airspace, val rnd: Random = Random.Default) {
             return "$cs, approaching top of descent, request descent"
         }
         // no requests during a go-around: the next call is "missed approach completed, request vectors"
-        if (ph in setOf(Phase.VECTORED, Phase.DIRECT) && idle > IDLE_CALL_S) {
+        if (scenario.pilotInitiative > 0 && ph in setOf(Phase.VECTORED, Phase.DIRECT) && idle > IDLE_CALL_S / scenario.pilotInitiative) {
             p.lastRequestAt = simTime
             return if (p.alt > 5000) "Approach, $cs, request further descent" else "Approach, $cs, request vectors for the ILS"
         }
@@ -216,10 +235,15 @@ class Sim(val air: Airspace, val rnd: Random = Random.Default) {
         simTime += dt
         driftWind(dt)
         driftWeather(dt)
+        if (simTime >= nextWave) { waveLeft += scenario.waveSize; nextWave += scenario.wavePeriodS }
         if (simTime >= nextSpawn) {
             spawn()?.let { ev += Event.Spawned(it, air.fixes.minBy { f -> (f.pos - it.pos).len() }.name) }
-            nextSpawn = simTime + rnd.nextInt(120, 241)
+            nextSpawn = if (waveLeft > 0) { waveLeft--; simTime + 25 }
+                else simTime + scenario.intervalAt(simTime) * (1 + scenario.spawnJitter * (rnd.nextDouble() * 2 - 1))
         }
+        scenario.timeLimitMin?.let { if (simTime >= it * 60 && finished == null) finished = "Time is up" }
+        scenario.totalArrivals?.let { if (spawned >= it && active().isEmpty() && finished == null) finished = "All arrivals handled" }
+        scenario.failScore?.let { if (score < it && gameOver == null) gameOver = "Score below $it" }
         for (p in active()) fly(p, dt)
         val collided = detectCollisions(ev)
         val ra = tcasAdvisories()
@@ -260,12 +284,25 @@ class Sim(val air: Airspace, val rnd: Random = Random.Default) {
 
     private fun driftWeather(dt: Double) {
         if (!weatherEnabled) return
-        if (weather.isEmpty()) weather += newCell()
+        if (scenario.weatherCells == 0) return
+        if (weather.isEmpty()) weather += if (scenario.weatherLine) squallLine() else List(scenario.weatherCells) { newCell() }
         val w = windVec()
         for (i in weather.indices) {
             val c = weather[i]
             c.centre = Vec(c.centre.x + w.x * dt * 0.6, c.centre.y + w.y * dt * 0.6)
-            if (c.centre.len() > SECTOR_NM + 15) weather[i] = newCell()
+            if (c.centre.len() > SECTOR_NM + 15 && !scenario.weatherLine) weather[i] = newCell()
+        }
+        // a squall line re-forms upwind once all of it has passed
+        if (scenario.weatherLine && weather.all { it.centre.len() > SECTOR_NM + 15 }) weather.clear()
+    }
+
+    private fun squallLine(): List<WeatherCell> {
+        val up = unit(windFrom); val across = unit(windFrom + 90)
+        val d = SECTOR_NM * 0.6
+        val n = scenario.weatherCells
+        return List(n) { i ->
+            val o = (i - (n - 1) / 2.0) * 9.0
+            WeatherCell(Vec(up.x * d + across.x * o, up.y * d + across.y * o), rnd.nextDouble(4.5, 6.5), List(10) { 0.7 + rnd.nextDouble() * 0.5 })
         }
     }
 
@@ -295,6 +332,7 @@ class Sim(val air: Airspace, val rnd: Random = Random.Default) {
     }
 
     private fun driftWind(dt: Double) {
+        windFrom = norm360(windFrom + scenario.windShiftDegPerMin * dt / 60)
         if (!windDrifts) return
         windFrom = norm360(windFrom + (rnd.nextDouble() - 0.5) * 0.1 * dt)
         windKt = (windKt + (rnd.nextDouble() - 0.5) * 0.05 * dt).coerceIn(0.0, 30.0)
@@ -355,6 +393,9 @@ class Sim(val air: Airspace, val rnd: Random = Random.Default) {
     // ---- wake turbulence ----
 
     /** Required spacing on final behind [leader], in NM. */
+    /** Positive points scale with the scenario's difficulty. */
+    private fun points(base: Int) = (base * scenario.scoreMultiplier).roundToInt()
+
     fun wakeSpacing(leader: TypeDef, follower: TypeDef) = when {
         leader.heavy && follower.heavy -> 4.0
         leader.heavy -> 5.0
@@ -397,11 +438,16 @@ class Sim(val air: Airspace, val rnd: Random = Random.Default) {
             Phase.GO_AROUND -> {
                 p.cmdHdg = p.fsm.rwy?.course ?: p.hdg; p.turnDir = null
                 p.cmdAlt = MISSED_APPROACH_ALT; p.cmdIas = 200.0
-                score -= 5; note("${p.callsign} go-around (${p.fsm.goAroundReason}) −5")
+                score -= 5; goArounds++; note("${p.callsign} go-around (${p.fsm.goAroundReason}) −5")
             }
-            Phase.HANDED_OFF -> { score += 2; note("${p.callsign} to tower +2") }
+            Phase.HANDED_OFF -> { val pts = points(2); score += pts; note("${p.callsign} to tower +$pts") }
             Phase.LANDED -> {
-                val pts = (if (prev == Phase.HANDED_OFF) 10 else 5) + (if (p.emergency != null) 5 else 0)
+                val pts = points((if (prev == Phase.HANDED_OFF) 10 else 5) + (if (p.emergency != null) 5 else 0))
+                if (prev != Phase.HANDED_OFF) missingHandoffs++
+                // spacing on final: the next arrival on the same localiser
+                val rwy = p.fsm.rwy
+                if (rwy != null) active().filter { it !== p && it.fsm.rwy === rwy && it.phase.onLocaliser }
+                    .minByOrNull { it.ilsGeometry(rwy).first }?.let { f -> spacing += f.ilsGeometry(rwy).first to wakeSpacing(p.type, f.type) }
                 score += pts; landed++; note("${p.callsign} landed ${p.fsm.rwy?.id} +$pts")
                 p.fsm.rwy?.let { runwayBusyUntil[it.id] = simTime + RUNWAY_OCCUPANCY_S }
             }
@@ -569,7 +615,7 @@ class Sim(val air: Airspace, val rnd: Random = Random.Default) {
                 if (key !in conflicts) {
                     score -= 5
                     note("SEP LOSS ${key.first}/${key.second} −5")
-                    ev += Event.SepLoss(p, q)
+                    ev += Event.SepLoss(p, q); sepLosses++
                 }
             }
         }

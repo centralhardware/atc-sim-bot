@@ -22,6 +22,18 @@ data class StaticMsg(
     /** Video map coastline polylines, each a list of [x, y] NM points. */
     val coastline: List<List<List<Double>>> = emptyList(),
     val approaches: List<ApproachDto> = emptyList(),
+    val scenarios: List<ScenarioDto> = emptyList(),
+) : ServerMsg
+
+@Serializable
+data class ScenarioDto(val id: String, val name: String, val description: String, val timeLimitMin: Double? = null)
+
+/** End of a session: what happened and how well. [grade] is S/A/B/C/D. */
+@Serializable @SerialName("summary")
+data class SummaryMsg(
+    val scenario: String, val scenarioName: String, val reason: String, val durationS: Double,
+    val landed: Int, val avgSpacingNm: Double?, val targetSpacingNm: Double?,
+    val sepLosses: Int, val goArounds: Int, val missingHandoffs: Int, val score: Int, val grade: String,
 ) : ServerMsg
 
 /** An instrument approach for the scope: fix-name paths from each IAF to the FAF, altitudes, missed approach hold. */
@@ -43,6 +55,7 @@ data class ApproachDto(
 @Serializable @SerialName("state")
 data class StateMsg(
     val running: Boolean, val speed: Int, val paused: Boolean = false,
+    val scenario: String = "", val timeLeftS: Double? = null,
     val time: Double = 0.0, val score: Int = 0, val landed: Int = 0, val info: String = "",
     val windFrom: Int = 0, val windKt: Int = 0, val qnh: Int = 1013,
     val gameOver: String? = null,
@@ -68,7 +81,7 @@ data class ErrorMsg(val text: String) : ServerMsg
 
 /** action: start | stop | speed (value 1, 2 or 4). */
 @Serializable @SerialName("control")
-data class ControlMsg(val action: String, val value: Int? = null) : ClientMsg
+data class ControlMsg(val action: String, val value: Int? = null, val scenario: String? = null) : ClientMsg
 
 /** A controller transmission. Without callsign the text must begin with one ("MAS123 H270", "Malaysian one two tree, …"). */
 /** Freeze the sim (no movement, spawns, timers or weather); commands are still applied. */

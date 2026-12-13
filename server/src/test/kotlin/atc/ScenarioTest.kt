@@ -1,0 +1,57 @@
+package atc
+
+import kotlin.random.Random
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
+import kotlin.test.assertTrue
+
+class ScenarioTest {
+    private val air = Airspace.load()
+
+    @Test fun allScenarioFilesLoadAndValidate() {
+        val ids = Scenario.all.map { it.id }
+        assertTrue(ids.containsAll(listOf("training", "quiet", "peak", "storm", "emergency", "endless")), ids.toString())
+        assertEquals(ids.size, ids.toSet().size)
+        assertFailsWith<IllegalArgumentException> { Scenario.parse("""{"id":"x","name":"x","description":"","spawnIntervalStartS":1}""") }
+        // unknown keys are an error, so a typo in a scenario file can't silently do nothing
+        assertFailsWith<Exception> { Scenario.parse("""{"id":"x","name":"x","description":"","spawnIntervalStartS":60,"maxTrafic":3}""") }
+    }
+
+    private fun run(sc: Scenario, minutes: Int, seed: Int = 1): Pair<Sim, Int> {
+        val sim = Sim(air, Random(seed), sc).apply { readbackErrorRate = 0.0; pilotCalls = false }
+        var maxActive = 0
+        repeat(minutes * 60) { sim.tick(1.0); maxActive = maxOf(maxActive, sim.active().size) }
+        return sim to maxActive
+    }
+
+    @Test fun spawnRateAndMaxAreRespected() {
+        // 10 minutes at a fixed 120 s with no jitter: 5 or 6 arrivals (one at t=0)
+        val steady = Scenario("t", "t", "", spawnIntervalStartS = 120.0, spawnJitter = 0.0, maxTraffic = 30, weatherCells = 0)
+        val (s1, _) = run(steady, 10)
+        assertTrue(s1.spawned in 5..6, "spawned ${s1.spawned}")
+        // a tight cap is never exceeded
+        val capped = Scenario("c", "c", "", spawnIntervalStartS = 15.0, spawnJitter = 0.0, maxTraffic = 3, weatherCells = 0)
+        val (_, max) = run(capped, 15)
+        assertTrue(max <= 3, "max $max")
+        // ramps: the interval moves from start to end over the ramp
+        val ramp = Scenario("r", "r", "", spawnIntervalStartS = 200.0, spawnIntervalEndS = 50.0, rampMinutes = 10.0)
+        assertEquals(200.0, ramp.intervalAt(0.0)); assertEquals(125.0, ramp.intervalAt(300.0)); assertEquals(50.0, ramp.intervalAt(3600.0))
+    }
+
+    @Test fun trainingEndsAfterItsArrivalsAndPeakHasATimeLimit() {
+        val training = Scenario.byId("training")
+        val (sim, _) = run(training, 15)
+        assertTrue(sim.spawned <= 3)
+        assertEquals(0.0, sim.readbackErrorRate)
+        val peak = Scenario.byId("peak")
+        val (p, _) = run(peak, 21)
+        assertEquals("Time is up", p.finished)
+        assertTrue(p.spawned >= 12, "peak spawned ${p.spawned}")
+    }
+
+    @Test fun guaranteedEmergency() {
+        val (sim, _) = run(Scenario.byId("emergency").copy(spawnIntervalStartS = 60.0), 8)
+        assertTrue(sim.planes.any { it.emergency != null })
+    }
+}

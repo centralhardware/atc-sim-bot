@@ -48,6 +48,7 @@ class Game(
         fixes = air.fixes.map { FixDto(it.name, it.pos.x, it.pos.y, it.entry) },
         stars = air.stars.map { s -> StarDto(s.name, s.runway, s.legs.map { it.fix.name }) },
         coastline = coastline,
+        scenarios = Scenario.all.map { ScenarioDto(it.id, it.name, it.description, it.timeLimitMin) },
         approaches = air.approaches.map { a ->
             val legs = (a.transitions.values.flatten() + a.final).distinctBy { it.fix.name }
             ApproachDto(
@@ -63,6 +64,7 @@ class Game(
         val s = sim ?: return StateMsg(running = false, speed = speed, paused = paused)
         return StateMsg(
             running = job?.isActive == true, speed = speed, paused = paused,
+            scenario = s.scenario.id, timeLeftS = s.scenario.timeLimitMin?.let { (it * 60 - s.simTime).coerceAtLeast(0.0) },
             time = s.simTime, score = s.score, landed = s.landed, info = info,
             windFrom = s.windFrom.roundToInt(), windKt = s.windKt.roundToInt(), qnh = s.qnh,
             gameOver = s.gameOver,
@@ -107,7 +109,7 @@ class Game(
             ?: return error("bad message")
         when (msg) {
             is ControlMsg -> when (msg.action) {
-                "start" -> start()
+                "start" -> start(msg.scenario)
                 "stop" -> stop()
                 "speed" -> setSpeed(msg.value ?: 1)
                 "voice" -> voiceOn = (msg.value ?: 0) != 0
@@ -123,9 +125,10 @@ class Game(
 
     private fun error(text: String) { _out.tryEmit(encode(ErrorMsg(text))) }
 
-    suspend fun start() = lock.withLock {
+    suspend fun start(scenarioId: String? = null) = lock.withLock {
         if (job?.isActive == true) return@withLock
-        val s = Sim(air, rnd()).apply(configure)
+        val sc = if (scenarioId == null) Scenario.CLASSIC else Scenario.byId(scenarioId)
+        val s = Sim(air, rnd(), sc).apply(configure)
         sim = s
         radio.clear()
         info = listOf("Alpha", "Bravo", "Charlie", "Delta").random(s.rnd)
@@ -137,9 +140,11 @@ class Game(
     suspend fun stop() = lock.withLock { end(null) }
 
     /** Must hold the lock. */
-    private fun end(reason: String?) {
+    private fun end(reason: String?, failed: Boolean = true) {
         val s = sim ?: return
-        emit(null, "system", (reason?.let { "$it. GAME OVER. " } ?: "") + "Approach closed. Final score ${s.score}, ${s.landed} landed.")
+        if (job == null) return
+        emit(null, "system", (reason?.let { if (failed) "$it. GAME OVER. " else "$it. " } ?: "") + "Approach closed. Final score ${s.score}, ${s.landed} landed.")
+        _out.tryEmit(encode(summary(s, reason ?: "Closed by the controller")))
         val j = job
         job = null
         pushState()
@@ -172,6 +177,7 @@ class Game(
                 for (e in s.tick(speed.toDouble())) onEvent(s, e)
                 pushState()
                 s.gameOver?.let { end(it) }
+                s.finished?.let { end(it, failed = false) }
             }
         }
     }
@@ -200,7 +206,12 @@ class Game(
         val p = e.plane
         val cs = Phrase.callsign(p)
         when (e) {
-            is Event.Spawned -> emit(p.callsign, "pilot", s.initialCall(p, info))
+            is Event.Spawned -> {
+                emit(p.callsign, "pilot", s.initialCall(p, info))
+                if (s.scenario.tips && s.spawned <= 3) emit(null, "system",
+                    "Tip: ${p.callsign} flies the ${p.fsm.star.name}. Vector it (${p.callsign} H270 A40), clear it for the ILS " +
+                        "(ILS ${p.expectedRunway}), and hand it to tower (HO) once it is established.")
+            }
             is Event.PilotCall -> emit(p.callsign, if (p.emergency != null && e.text.startsWith(p.emergency!!.call)) "emergency" else "pilot", e.text)
             is Event.SepLoss -> emit(null, "alert", "Separation lost: ${p.callsign} / ${e.other.callsign} (−5)")
             is Event.Wake -> emit(p.callsign, "alert", "Wake spacing %.1f NM behind ${e.leader.callsign}, %.0f required (−3)".format(e.gapNm, e.requiredNm))
@@ -224,5 +235,33 @@ class Game(
                 else -> {}
             }
         }
+    }
+}
+
+/** End-of-session summary and grade. */
+fun summary(s: Sim, reason: String): SummaryMsg {
+    val avg = s.spacing.takeIf { it.isNotEmpty() }?.let { l -> l.sumOf { it.first } / l.size }
+    val target = s.spacing.takeIf { it.isNotEmpty() }?.let { l -> l.sumOf { it.second } / l.size }
+    return SummaryMsg(
+        s.scenario.id, s.scenario.name, reason, s.simTime, s.landed, avg, target,
+        s.sepLosses, s.goArounds, s.missingHandoffs, s.score, grade(s),
+    )
+}
+
+/**
+ * S: clean (no separation loss, go-around or missing handoff) and near-full points; then by the share of the
+ * best possible score (12 per landing, scaled by the scenario).
+ */
+fun grade(s: Sim): String {
+    if (s.gameOver != null && s.landed == 0) return "D"
+    val best = s.landed * 12 * s.scenario.scoreMultiplier
+    val ratio = if (best <= 0) 0.0 else s.score / best
+    val clean = s.sepLosses == 0 && s.goArounds == 0 && s.missingHandoffs == 0
+    return when {
+        clean && s.landed >= 2 && ratio >= 0.95 && s.gameOver == null -> "S"
+        ratio >= 0.8 -> "A"
+        ratio >= 0.6 -> "B"
+        ratio >= 0.35 -> "C"
+        else -> "D"
     }
 }

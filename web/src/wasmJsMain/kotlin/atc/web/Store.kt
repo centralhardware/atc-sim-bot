@@ -25,6 +25,10 @@ private fun wsUrl(): String = wsBase() + sessionId()
 class Store(private val scope: CoroutineScope) {
     var static by mutableStateOf<StaticMsg?>(null)
     var state by mutableStateOf(StateMsg(running = false, speed = 1))
+    /** The last session's summary, shown until the next start. */
+    var summary by mutableStateOf<SummaryMsg?>(null)
+    /** Personal best before the last summary arrived (so "new best" can be shown). */
+    var previousBest by mutableStateOf<Int?>(null)
     val radio = mutableStateListOf<RadioMsg>()
     var selected by mutableStateOf<String?>(null)
     var connected by mutableStateOf(false)
@@ -65,6 +69,11 @@ class Store(private val scope: CoroutineScope) {
     private fun receive(text: String) {
         when (val m = runCatching { ProtocolJson.decodeFromString(ServerMsg.serializer(), text) }.getOrNull()) {
             is StaticMsg -> static = m
+            is SummaryMsg -> {
+                previousBest = bestScore(m.scenario)
+                if (previousBest == null || m.score > previousBest!!) saveBest(m.scenario, m.score)
+                summary = m
+            }
             is StateMsg -> {
                 if (m.time < lastTrailTime) trails.clear()
                 if (m.time - lastTrailTime >= 4 * m.speed || m.time < lastTrailTime) {
@@ -88,7 +97,7 @@ class Store(private val scope: CoroutineScope) {
         scope.launch { s.send(Frame.Text(ProtocolJson.encodeToString(ClientMsg.serializer(), m))) }
     }
 
-    fun start() = send(ControlMsg("start"))
+    fun start(scenario: String) { summary = null; send(ControlMsg("start", scenario = scenario)) }
     fun stop() = send(ControlMsg("stop"))
     fun togglePause() = send(if (state.paused) ResumeMsg else PauseMsg)
     fun setVoice(on: Boolean) { Voice.enabled = on; send(ControlMsg("voice", if (on) 1 else 0)) }
@@ -103,3 +112,7 @@ class Store(private val scope: CoroutineScope) {
         send(CommandMsg(text.trim(), selected))
     }
 }
+
+fun bestScore(scenario: String): Int? = bestRaw(scenario).toIntOrNull()
+private fun bestRaw(scenario: String): String = js("localStorage.getItem('atc-best-' + scenario) || ''")
+private fun saveBest(scenario: String, score: Int): Unit = js("localStorage.setItem('atc-best-' + scenario, String(score))")

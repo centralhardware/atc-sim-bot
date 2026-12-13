@@ -33,6 +33,8 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.ComposeViewport
 import atc.protocol.PlaneDto
 import atc.protocol.RadioMsg
+import atc.protocol.SummaryMsg
+import androidx.compose.ui.Alignment
 import atc.web.res.Res
 import atc.web.res.plex_mono_medium
 import atc.web.res.plex_mono_regular
@@ -66,7 +68,10 @@ fun App() {
     MaterialTheme(colorScheme = darkColorScheme(primary = MID, surface = PANEL, background = BG)) {
         ProvideTextStyle(TextStyle(fontFamily = mono, color = GREEN, fontSize = 13.sp)) {
             Row(Modifier.fillMaxSize().background(BG)) {
-                Scope(store, mono, Modifier.weight(1f).fillMaxHeight())
+                Box(Modifier.weight(1f).fillMaxHeight()) {
+                    Scope(store, mono, Modifier.fillMaxSize())
+                    store.summary?.let { SummaryCard(it, store.previousBest, Modifier.align(Alignment.Center)) { store.summary = null } }
+                }
                 SidePanel(store, Modifier.width(420.dp).fillMaxHeight().background(PANEL))
             }
         }
@@ -104,12 +109,28 @@ private fun SidePanel(store: Store, modifier: Modifier) {
             (s.time / 60).toInt(), (s.time % 60).toInt(), s.windFrom.let { if (it == 0) 360 else it }, s.windKt, s.info.ifEmpty { "-" }, s.landed), color = MID)
         // controls
         Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            if (s.running) SmallButton("STOP", ALERT) { store.stop() } else SmallButton("START", MID) { store.start() }
+            if (s.running) SmallButton("STOP", ALERT) { store.stop() }
             if (s.running) SmallButton(if (s.paused) "RESUME" else "PAUSE", if (s.paused) ALERT else MID) { store.togglePause() }
             var voiceOn by remember { mutableStateOf(Voice.enabled) }
             SmallButton(if (voiceOn) "VOICE ON" else "VOICE OFF", if (voiceOn) MID else DIM) { store.setVoice(!Voice.enabled); voiceOn = Voice.enabled }
             for (v in listOf(1, 2, 4)) SmallButton("${v}x", if (s.speed == v) SEL else DIM) { store.speed(v) }
 
+        }
+        s.timeLeftS?.takeIf { s.running }?.let { Text("TIME LEFT %d:%02d".fmt((it / 60).toInt(), (it % 60).toInt()), color = if (it < 120) EMERG else MID) }
+        // scenario picker: replaces the plain Start
+        if (!s.running) Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Text("CHOOSE A SCENARIO", color = DIM, fontSize = 11.sp)
+            for (sc in store.static?.scenarios.orEmpty()) Column(
+                Modifier.fillMaxWidth().border(1.dp, MID).clickable { store.start(sc.id) }.padding(6.dp),
+            ) {
+                Row {
+                    Text(sc.name, fontWeight = FontWeight.Medium)
+                    Spacer(Modifier.weight(1f))
+                    bestScore(sc.id)?.let { Text("best $it", color = DIM, fontSize = 11.sp) }
+                    sc.timeLimitMin?.let { Text("  ${it.roundToInt()} min", color = DIM, fontSize = 11.sp) }
+                }
+                Text(sc.description, color = DIM, fontSize = 11.sp)
+            }
         }
         // alerts
         s.gameOver?.let { Text("$it — GAME OVER", color = ALERT, fontWeight = FontWeight.Medium) }
@@ -200,4 +221,33 @@ private fun RadioLine(m: RadioMsg, highlight: Boolean, onClick: () -> Unit) {
         fontSize = 12.sp,
         modifier = Modifier.fillMaxWidth().background(if (highlight) Color(0xFF0E2A1C) else Color.Transparent).clickable(onClick = onClick),
     )
+}
+
+@Composable
+private fun SummaryCard(m: SummaryMsg, previousBest: Int?, modifier: Modifier, onClose: () -> Unit) {
+    Column(
+        modifier.width(380.dp).background(PANEL).border(1.dp, MID).padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
+        Row {
+            Text(m.scenarioName.uppercase(), fontWeight = FontWeight.Medium, fontSize = 15.sp)
+            Spacer(Modifier.weight(1f))
+            Text(m.grade, fontWeight = FontWeight.Medium, fontSize = 28.sp, color = if (m.grade in setOf("S", "A")) GREEN else if (m.grade == "D") ALERT else EMERG)
+        }
+        Text(m.reason, color = DIM)
+        Text("Duration      %d:%02d".fmt((m.durationS / 60).toInt(), (m.durationS % 60).toInt()))
+        Text("Landed        ${m.landed}")
+        Text("Final spacing " + (m.avgSpacingNm?.let { "%s NM (target %s)".fmt((it * 10).roundToInt() / 10.0, ((m.targetSpacingNm ?: 0.0) * 10).roundToInt() / 10.0) } ?: "-"))
+        Text("Sep. losses   ${m.sepLosses}", color = if (m.sepLosses > 0) ALERT else GREEN)
+        Text("Go-arounds    ${m.goArounds}", color = if (m.goArounds > 0) EMERG else GREEN)
+        Text("No handoff    ${m.missingHandoffs}", color = if (m.missingHandoffs > 0) EMERG else GREEN)
+        Text("Score         ${m.score}", fontWeight = FontWeight.Medium)
+        Text(when {
+            previousBest == null -> "First result for this scenario"
+            m.score > previousBest -> "New personal best (was $previousBest)"
+            else -> "Personal best $previousBest"
+        }, color = if (previousBest == null || m.score > previousBest) GREEN else DIM)
+        Spacer(Modifier.height(6.dp))
+        SmallButton("CLOSE", MID, onClose)
+    }
 }
