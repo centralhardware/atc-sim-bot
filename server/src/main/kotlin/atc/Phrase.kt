@@ -86,7 +86,7 @@ fun normalisePhrase(text: String): String {
 private val KEYWORDS = listOf(
     "climb", "descend", "maintain", "heading", "speed", "direct", "proceed", "cleared", "approach", "runway",
     "contact", "tower", "resume", "reduce", "increase", "knots", "level", "flight", "around", "report", "confirm",
-    "height", "altitude", "position", "distance", "intentions", "established", "expect", "vectors", "deviation", "approved", "expedite", "published", "holding", "orbit", "orbits", "advised", "roger", "affirm", "negative",
+    "height", "altitude", "position", "distance", "intentions", "established", "expect", "vectors", "deviation", "approved", "expedite", "published", "holding", "orbit", "orbits", "advised", "roger", "affirm", "negative", "via", "except",
 )
 
 private fun editDistance(a: String, b: String): Int {
@@ -132,6 +132,12 @@ private val PHRASE_RULES = listOf(
         Cmd.Deviation(true, m.groupValues[1].toIntOrNull(), m.groupValues[2].firstOrNull()?.uppercaseChar())
     },
     PhraseRule(Regex("""(?:unable|negative) deviation|deviation (?:not approved|unable|denied)""")) { Cmd.Deviation(false) },
+    PhraseRule(Regex("""descend via (?:the )?(?:star|standard arrival|(?!to\b|except\b)[a-z]{5}(?: \d)?(?: (?!to\b|except\b|arrival\b)[a-z]+)?)(?: arrival)?""" +
+        """(?:,? to (?:flight level |fl )?(\d{2,5})(?: feet| ft)?)?""" +
+        """(?:,? except (?:maintain )?(?:(\d{3}) (?:knots|kt)|(?:not below |level |altitude )?(?:flight level |fl )?(\d{2,5})(?: feet| ft)?))?""")) { m ->
+        fun ft(s: String) = s.toIntOrNull()?.let { if (it < 1000) it * 100 else it }
+        Cmd.DescendVia(ft(m.groupValues[1]) ?: ft(m.groupValues[3]), m.groupValues[2].toIntOrNull())
+    },
     PhraseRule(Regex("""\b(?:roger|copied|copy)\b""")) { Cmd.Ack(AckKind.ROGER) },
     PhraseRule(Regex("""\baffirm(?:ative)?\b""")) { Cmd.Ack(AckKind.AFFIRM) },
     PhraseRule(Regex("""\bnegative\b(?! deviation)""")) { Cmd.Ack(AckKind.NEGATIVE) },

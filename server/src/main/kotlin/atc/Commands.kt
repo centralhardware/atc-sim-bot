@@ -29,6 +29,8 @@ sealed interface Cmd {
     data class Deviation(val approved: Boolean, val deg: Int? = null, val dir: Char? = null) : Cmd
     /** Roger / affirm / negative / correct: no clearance, no readback (negative + an instruction corrects a readback). */
     data class Ack(val kind: AckKind) : Cmd
+    /** Descend via the STAR's published altitude and speed constraints; [floorFt] = "to/not below", [speedKt] = "except maintain". */
+    data class DescendVia(val floorFt: Int? = null, val speedKt: Int? = null) : Cmd
 }
 
 enum class AckKind { ROGER, AFFIRM, NEGATIVE, CORRECT }
@@ -43,7 +45,7 @@ private val SPD = Regex("S(\\d{3})")
 private val ILS = Regex("ILS(\\w+)")
 private val ORB = Regex("([LR])(\\d|\\*)?")
 private val FIX_TOKEN = Regex("[A-Z]{2,5}\\d{0,3}")
-private val KEYWORD_TOKENS = setOf("DCT", "ILS", "EXP", "GA", "HO", "RS", "FL", "HOLD", "VIA", "DEV", "EXD", "EXC", "R", "ROG", "AFF", "NEG")
+private val KEYWORD_TOKENS = setOf("DCT", "ILS", "EXP", "GA", "HO", "RS", "FL", "HOLD", "VIA", "DEV", "EXD", "EXC", "R", "ROG", "AFF", "NEG", "DVS")
 
 /** Parses "H270 A50 S210", "DCT VKL", "ILS 32L", "GA", "HO". Returns null if any token is invalid. */
 fun parseCommands(line: String): List<Cmd>? {
@@ -81,6 +83,18 @@ fun parseCommands(line: String): List<Cmd>? {
             }
             tok == "HOLD" && i + 1 < t.size -> { out += Cmd.Hold(t[i + 1]); i += 2 }
             tok == "GA" -> { out += Cmd.GoAround; i++ }
+            tok == "DVS" -> {
+                // "DVS S250 A70": modifiers right after DVS belong to it
+                var floor: Int? = null; var spd: Int? = null; i++
+                while (i < t.size) {
+                    val a = FL.matchEntire(t[i]) ?: ALT.matchEntire(t[i]); val sp = SPD.matchEntire(t[i])
+                    if (a != null && floor == null) floor = a.groupValues[1].toInt() * 100
+                    else if (sp != null && spd == null) spd = sp.groupValues[1].toInt()
+                    else break
+                    i++
+                }
+                out += Cmd.DescendVia(floor, spd)
+            }
             tok == "R" || tok == "ROG" || tok == "ROGER" -> { out += Cmd.Ack(AckKind.ROGER); i++ }
             tok == "AFF" || tok == "AFFIRM" -> { out += Cmd.Ack(AckKind.AFFIRM); i++ }
             tok == "NEG" || tok == "NEGATIVE" -> { out += Cmd.Ack(AckKind.NEGATIVE); i++ }
@@ -134,6 +148,16 @@ fun Sim.apply(p: Plane, cmds: List<Cmd>): Pair<String, Event?> {
     if (negative) p.misheard = null
     for (c in cmds) {
         if (c is Cmd.Ack) continue
+        if (c is Cmd.DescendVia) {
+            if (p.phase != Phase.ON_STAR) { refusal = "descend via STAR, not on the STAR"; break }
+            p.viaStar = true; p.altAssigned = false; p.levelReported = false
+            p.viaFloor = c.floorFt?.toDouble(); p.viaSpeed = c.speedKt?.toDouble()
+            if (c.speedKt != null) { p.cmdIas = c.speedKt.toDouble() }
+            parts += "descending via ${spokenStar(p)}" +
+                (c.floorFt?.let { if (c.speedKt == null && cmds.size == 1) " to ${Phrase.level(it.toDouble())}" else ", not below ${Phrase.level(it.toDouble())}" } ?: "") +
+                (c.speedKt?.let { ", except maintain ${Phrase.speed(it.toDouble())}" } ?: "")
+            continue
+        }
         if (c is Cmd.Report) { parts += report(p, c.kind); continue }
         if (c is Cmd.Deviation && !c.approved) {
             p.devRequest = null
@@ -186,7 +210,10 @@ fun Sim.apply(p: Plane, cmds: List<Cmd>): Pair<String, Event?> {
             }.also { if (it == null) refusal = "unknown fix ${c.fix}" }
             Cmd.GoAround -> GoAroundEvent
             Cmd.Handoff -> HandoffEvent
-            Cmd.ResumeStar -> ResumeStarEvent(rejoinLeg(p))
+            Cmd.ResumeStar -> ResumeStarEvent(rejoinLeg(p)).also {
+                // lateral only: the vertical needs "descend via STAR" again
+                p.viaStar = false; p.cmdAlt = p.alt; p.altAssigned = false
+            }
             is Cmd.Deviation -> {
                 val req = p.devRequest
                 val dir = c.dir ?: req?.second
@@ -195,7 +222,7 @@ fun Sim.apply(p: Plane, cmds: List<Cmd>): Pair<String, Event?> {
                 else { p.devHdg = norm360(p.hdg + if (dir == 'L') -deg.toDouble() else deg.toDouble()); p.devDeg = deg; p.devDir = dir; DeviationEvent }
             }
             is Cmd.Orbit -> { p.orbitDir = c.dir; p.orbitCount = c.count; p.orbitTurned = 0.0; OrbitEvent }
-            is Cmd.Report, is Cmd.Expect, is Cmd.Ack -> null
+            is Cmd.Report, is Cmd.Expect, is Cmd.Ack, is Cmd.DescendVia -> null
         } ?: break
         val phaseBefore = p.phase
         if (p.fsm.process(ev) != ProcessingResult.PROCESSED) { refusal = refusal(p.phase, c); break }
@@ -214,6 +241,7 @@ fun Sim.apply(p: Plane, cmds: List<Cmd>): Pair<String, Event?> {
                 val ft = if (misheard) c.ft + (if (rnd.nextBoolean()) 1000 else -1000) else c.ft
                 val verb = if (ft > p.alt) "climb" else "descend"
                 p.cmdAlt = ft.toDouble(); p.altAssigned = true; p.levelReported = false
+                p.viaStar = false   // an explicit level cancels the STAR's altitude constraints
                 "$verb ${Phrase.level(ft.toDouble())}"
             }
             is Cmd.Speed -> { p.cmdIas = c.kt.toDouble(); p.speedAssigned = true; "speed ${Phrase.speed(c.kt.toDouble())}" }
@@ -245,7 +273,7 @@ fun Sim.apply(p: Plane, cmds: List<Cmd>): Pair<String, Event?> {
                 p.devStart = simTime; p.devRequest = null; p.route.clear()
                 "deviating ${Phrase.digits(p.devDeg.toString())} degrees ${if (p.devDir == 'L') "left" else "right"}, will report clear of weather"
             }
-            is Cmd.Report, is Cmd.Expect, is Cmd.Ack -> ""
+            is Cmd.Report, is Cmd.Expect, is Cmd.Ack, is Cmd.DescendVia -> ""
             Cmd.ResumeStar -> "resuming ${p.fsm.star.name.let { n -> n.substringBefore(' ') + " " + Phrase.digits(n.substringAfter(' ')) + " " + n.last().let(::phonetic) }} arrival, next ${p.fsm.legFix.name}"
         }
     }
@@ -309,4 +337,9 @@ fun spokenFix(name: String): String {
     val letters = name.takeWhile { it.isLetter() }
     val digits = name.drop(letters.length)
     return if (digits.isEmpty()) name else "$letters ${Phrase.digits(digits)}"
+}
+
+/** "the PUGER three juliett arrival" */
+fun spokenStar(p: Plane): String = p.fsm.star.name.let { n ->
+    "the ${n.substringBefore(' ')} ${Phrase.digits(n.substringAfter(' '))} ${phonetic(n.last()).lowercase()} arrival"
 }

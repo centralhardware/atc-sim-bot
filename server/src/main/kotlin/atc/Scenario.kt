@@ -65,6 +65,8 @@ data class Scenario(
     /** Score below which the session fails (endless mode). */
     val failScore: Int? = null,
     val tips: Boolean = false,
+    /** Arrivals start cleared "descend via STAR" (beginners); else the controller must give it. */
+    val autoDescendViaStar: Boolean = false,
     /** Points lost when a pilot call goes unanswered for over a minute (0 = off). */
     val unackedReportPenalty: Int = 1,
     /** Seconds between generated departures when departures are switched on. */
@@ -109,7 +111,7 @@ data class Scenario(
         fun byId(id: String?) = all.firstOrNull { it.id == id } ?: all.first { it.id == "quiet" }
 
         /** The classic sim settings, for tests and as a fallback. */
-        val CLASSIC = Scenario("classic", "Classic", "", spawnIntervalStartS = 180.0, spawnJitter = 0.33)
+        val CLASSIC = Scenario("classic", "Classic", "", spawnIntervalStartS = 180.0, spawnJitter = 0.33, autoDescendViaStar = true)
     }
 }
 

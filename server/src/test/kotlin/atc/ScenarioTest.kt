@@ -147,4 +147,45 @@ class ScenarioTest {
         fun spawned(seed: Long) = Sim(air, Random(1), sc, seed = seed).apply { pilotCalls = false }.also { s -> repeat(900) { s.tick(1.0) } }.planes.map { it.callsign }
         assertEquals(spawned(7), spawned(7))
     }
+
+    @Test fun descendViaStar() {
+        assertEquals(listOf(Cmd.DescendVia()), parseCommands("DVS"))
+        assertEquals(listOf(Cmd.DescendVia(7000, 250)), parseCommands("DVS S250 A70"))
+        assertEquals(listOf(Cmd.DescendVia(), Cmd.Heading(270, null)), parseCommands("DVS H270"))
+        assertEquals(listOf(Cmd.DescendVia()), parseLine("descend via star", air))
+        assertEquals(listOf(Cmd.DescendVia()), parseLine("descend via puger 3 juliett arrival", air))
+        assertEquals(listOf(Cmd.DescendVia(7000)), parseLine("descend via star to 7000", air))
+        assertEquals(listOf(Cmd.DescendVia(null, 250)), parseLine("descend via star, except maintain 250 knots", air))
+        assertEquals(listOf(Cmd.DescendVia(7000)), parseLine("descend via star except not below 7000 feet", air))
+
+        val sc = Scenario("v", "v", "", spawnIntervalStartS = 9999.0, weatherCells = 0)
+        val sim = Sim(air, Random(4), sc).apply { pilotCalls = false; readbackErrorRate = 0.0 }
+        sim.tick(1.0)
+        val p = sim.planes.first()
+        val entryAlt = p.alt
+        repeat(240) { sim.tick(1.0) }
+        assertEquals(entryAlt, p.alt, 1.0)   // no descent before the clearance
+        assertEquals(entryAlt, p.cmdAlt, 1.0)
+        val (r, _) = sim.apply(p, listOf(Cmd.DescendVia(floorFt = 15000)))
+        assertTrue(r.startsWith("Descending via the "), r)
+        repeat(900) { sim.tick(1.0) }
+        val firstConstraint = p.fsm.star.legs.mapNotNull { it.altFt }.first().toDouble()
+        assertTrue(p.alt < entryAlt - 1000 || entryAlt <= firstConstraint, "alt ${p.alt}")
+        assertTrue(p.alt >= 15000 - 50, "below floor ${p.alt}")
+        // an explicit level cancels it; resume STAR is lateral only
+        sim.apply(p, listOf(Cmd.Altitude(16000)))
+        assertTrue(!p.viaStar)
+        // the training scenario issues it automatically
+        val t = Sim(air, Random(4), Scenario.byId("training")).apply { pilotCalls = false }
+        t.tick(1.0)
+        assertTrue(t.planes.first().viaStar)
+    }
+
+    @Test fun pilotsAskForDescentOnTheStar() {
+        val sc = Scenario("v", "v", "", spawnIntervalStartS = 9999.0, weatherCells = 0)
+        val sim = Sim(air, Random(4), sc).apply { readbackErrorRate = 0.0 }
+        val calls = mutableListOf<String>()
+        repeat(1500) { sim.tick(1.0).filterIsInstance<Event.PilotCall>().forEach { calls += it.text } }
+        assertTrue(calls.any { it.endsWith("request descent") }, calls.toString())
+    }
 }

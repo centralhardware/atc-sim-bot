@@ -75,6 +75,10 @@ class Plane(
     var orbitComplete = false
     /** A departure: scored on leaving the sector high, not on landing. */
     var departure = false
+    /** Cleared to descend via the STAR (published altitudes and speeds), with an optional floor and fixed speed. */
+    var viaStar = false
+    var viaFloor: Double? = null
+    var viaSpeed: Double? = null
     /** When the last pilot report went out unacknowledged. */
     var pendingReportAt: Double? = null
     /** The instruction the pilot misheard (and is flying wrongly) until corrected. */
@@ -188,6 +192,7 @@ class Sim(val air: Airspace, val rnd: Random = Random.Default, val scenario: Sce
         p.cmdAlt = 5000.0; p.cmdHdg = rwy.course; p.cmdIas = 250.0
         p.fsm.process(DepartEvent)
         p.lastAtcAt = simTime; p.lastRequestAt = simTime
+        p.viaStar = scenario.autoDescendViaStar
         planes += p; spawned++
         return p
     }
@@ -237,6 +242,7 @@ class Sim(val air: Airspace, val rnd: Random = Random.Default, val scenario: Sce
         }
         planes += p
         spawned++
+        p.viaStar = scenario.autoDescendViaStar
         return p
     }
 
@@ -293,6 +299,16 @@ class Sim(val air: Airspace, val rnd: Random = Random.Default, val scenario: Sce
             weatherAhead(p)?.let { (deg, dir) ->
                 p.askedDeviation = true; p.lastRequestAt = simTime; p.devRequest = deg to dir
                 return "$cs, request deviation ${Phrase.digits(deg.toString())} degrees ${if (dir == 'L') "left" else "right"} of track due weather"
+            }
+        }
+        // on the STAR without a descent clearance: ask near the top of descent (3° path to the next lower constraint)
+        if (ph == Phase.ON_STAR && !p.viaStar && !p.altAssigned && !p.askedDescent && !p.departure) {
+            val legs = p.fsm.star.legs.drop(p.fsm.leg)
+            val k = legs.indexOfFirst { (it.altFt ?: Int.MAX_VALUE) < p.alt - 500 }
+            if (k >= 0) {
+                var d = (legs[0].fix.pos - p.pos).len()
+                for (j in 1..k) d += (legs[j].fix.pos - legs[j - 1].fix.pos).len()
+                if (d < (p.alt - legs[k].altFt!!) / 318.0 + 8) { p.askedDescent = true; p.lastRequestAt = simTime; return "$cs, request descent" }
             }
         }
         if (ph in setOf(Phase.VECTORED, Phase.DIRECT) && !p.askedDescent && p.alt > 10000 && p.pos.len() < 35 && abs(p.vs) < 100) {
@@ -625,8 +641,12 @@ class Sim(val air: Airspace, val rnd: Random = Random.Default, val scenario: Sce
                 val legs = p.fsm.star.legs.drop(p.fsm.leg)
                 // descend via the STAR: towards the next altitude constraint, never climbing for it
                 // a constraint above the present altitude means "maintain": an arrival never climbs for its STAR
-                if (!p.altAssigned) { tgtAlt = legs.firstNotNullOfOrNull { it.altFt }?.toDouble()?.coerceAtMost(p.alt) ?: p.alt; p.cmdAlt = tgtAlt }
-                if (!p.speedAssigned) tgtIas = legs.firstNotNullOfOrNull { it.speedKt }?.toDouble() ?: p.cmdIas
+                // only once cleared "descend via STAR"; until then it keeps its level and speed
+                if (p.viaStar && !p.altAssigned) {
+                    val next = legs.firstNotNullOfOrNull { it.altFt }?.toDouble() ?: p.fsm.star.legs.mapNotNull { it.altFt }.minOrNull()?.toDouble() ?: p.alt
+                    tgtAlt = next.coerceAtMost(p.alt).coerceAtLeast(p.viaFloor ?: 0.0); p.cmdAlt = tgtAlt
+                }
+                if (p.viaStar && !p.speedAssigned) tgtIas = p.viaSpeed ?: legs.firstNotNullOfOrNull { it.speedKt }?.toDouble() ?: p.cmdIas
             }
             ph == Phase.DIRECT && fix != null -> { tgtHdg = (fix.pos - p.pos).bearing(); turnDir = null }
             ph == Phase.DEVIATING -> { tgtHdg = p.devHdg; turnDir = null }

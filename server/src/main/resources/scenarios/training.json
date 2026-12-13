@@ -15,5 +15,6 @@
  "pilotInitiative": 0.3,
  "scoreMultiplier": 0.5,
  "tips": true,
- "unackedReportPenalty": 0
+ "unackedReportPenalty": 0,
+ "autoDescendViaStar": true
 }

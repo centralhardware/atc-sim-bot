@@ -281,6 +281,22 @@ def c_star(s, sloppy):
         if P(0.6): s.o(R.choice(["arrival", "star", "arrival"]))
 
 
+def c_descend_via(s, sloppy):
+    # "descend via STAR", "descend via KAKAK three juliett arrival [to FL120 | except maintain 250 knots]" (DVS); not yet trained
+    s.intents.add("descend_via")
+    if sloppy: s.o(R.choice(["dvs", "descend via star", "desc via star", "via star"]))
+    else:
+        s.o("descend via")
+        if STARS and P(0.5):
+            name, num = R.choice(STARS).lower().split()
+            s.slot([name], "FIX"); s.o(" ".join(spoken(num[:-1]) + [ALPHA[num[-1]]]) if P(0.6) else num)
+            if P(0.6): s.o("arrival")
+        else: s.o(R.choice(["star", "the star", "standard arrival"]))
+    r = R.random()
+    if r < 0.25: s.o(R.choice(["to", "to flight level"])).slot([str(R.randrange(70, 200, 10))], "LEVEL")
+    elif r < 0.45: s.o(R.choice(["except maintain", "except"])).slot([str(R.choice([250, 230, 280]))], "SPEED").o(R.choice(["knots", "kt", ""]) or "knots")
+
+
 def c_ils(s, sloppy):
     s.intents.add("ils")
     rw = R.choice(RUNWAYS)
