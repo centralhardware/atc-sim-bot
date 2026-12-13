@@ -378,13 +378,15 @@ class PlaneFsm(val star: Star) {
         val flightRegion = addState(DefaultState("flight"))
         with(flightRegion) {
         // the lateral modes an orbit can interrupt share a parent with a history state, so the orbit resumes the last one
-        val nav = addInitialState(DefaultState("NAV"))
+        // every non-terminal phase sits under AIRBORNE, which owns collision / leaving the sector / TCAS RA once
+        val airborne = addInitialState(DefaultState("AIRBORNE"))
+        val nav = airborne.addInitialState(DefaultState("NAV"))
         val s = Phase.entries.associateWith { p ->
             val st = when {
                 p.terminal -> addFinalState(DefaultFinalState(p.name))
                 p == Phase.ON_STAR -> nav.addInitialState(DefaultState(p.name))
                 p in NAV_PHASES -> nav.addState(DefaultState(p.name))
-                else -> addState(DefaultState(p.name))
+                else -> airborne.addState(DefaultState(p.name))
             }
             st.onEntry { currentPhase = p }
             st as State
@@ -392,19 +394,16 @@ class PlaneFsm(val star: Star) {
         fun st(p: Phase) = s.getValue(p)
         val navHistory = nav.historyState("NAV_HISTORY")
 
-        /** Normal sensed transition: collision, leaving the sector and TCAS take precedence, so they are excluded here. */
-        fun State.sensed(target: Phase, guard: (Facts) -> Boolean, effect: (Facts) -> Unit = {}) =
-            transition<Sensed> {
-                this.guard = { event.facts.let { f -> !f.collided && !f.outOfSector && f.raSense == 0 && guard(f) } }
-                targetState = st(target)
-            }.onTriggered { effect(it.event.facts) }
+        /** Facts with no collision, sector exit or RA: those belong to AIRBORNE, so phase transitions leave them alone. */
+        fun Facts.normal() = !collided && !outOfSector && raSense == 0
 
-        /** A sensed transition to any state (sub-states included). */
+        /** A normal sensed transition to any state (sub-states included). */
         fun State.sensed0(target: State, guard: (Facts) -> Boolean, effect: (Facts) -> Unit = {}) =
             transition<Sensed> {
-                this.guard = { event.facts.let { f -> !f.collided && !f.outOfSector && f.raSense == 0 && guard(f) } }
+                this.guard = { event.facts.let { f -> f.normal() && guard(f) } }
                 targetState = target
             }.onTriggered { effect(it.event.facts) }
+        fun State.sensed(target: Phase, guard: (Facts) -> Boolean, effect: (Facts) -> Unit = {}) = sensed0(st(target), guard, effect)
 
         fun State.goAroundWhenNeeded() =
             sensed(Phase.GO_AROUND, { it.goAround != null }) { goAroundReason = it.goAround!! }
@@ -427,24 +426,27 @@ class PlaneFsm(val star: Star) {
         fun State.atcGoAround() = transition<GoAroundEvent> { targetState = st(Phase.GO_AROUND) }
             .onTriggered { goAroundReason = "ATC instruction" }
 
-        // Every airborne phase: collision, leaving the sector, TCAS RA
-        for ((p, state) in s) if (!p.terminal) {
-            state.transition<Sensed> { guard = { event.facts.collided }; targetState = st(Phase.COLLIDED) }
-            state.transition<Sensed> {
-                guard = { !event.facts.collided && event.facts.outOfSector }
-                targetState = st(Phase.LEFT_SECTOR)
-            }
-            if (p != Phase.TCAS_RA) state.transition<Sensed> {
-                guard = { event.facts.let { !it.collided && !it.outOfSector && it.raSense != 0 } }
+        // Every airborne phase, once on the parent (the phases' own sensed transitions exclude these facts)
+        with(airborne) {
+            transition<Sensed> { guard = { event.facts.collided }; targetState = st(Phase.COLLIDED) }
+            transition<Sensed> { guard = { !event.facts.collided && event.facts.outOfSector }; targetState = st(Phase.LEFT_SECTOR) }
+            transition<Sensed> {
+                guard = { event.facts.let { !it.collided && !it.outOfSector && it.raSense != 0 } && currentPhase != Phase.TCAS_RA }
                 targetState = st(Phase.TCAS_RA)
-            }.onTriggered { raSense = it.event.facts.raSense; beforeRa = p }
+            }.onTriggered { raSense = it.event.facts.raSense; beforeRa = currentPhase }
+        }
+        // Every lateral mode: level and speed changes, orbits, direct-to, vectors and approach clearances;
+        // a mode with its own handling of one of these overrides it (a child's transition wins over its parent's)
+        with(nav) {
+            accepts(AltitudeEvent, SpeedEvent)
+            transition<OrbitEvent> { targetState = st(Phase.ORBITING) }.onTriggered { beforeOrbit = currentPhase }
         }
 
         fun State.resumeStar() = transition<ResumeStarEvent> { targetState = st(Phase.ON_STAR) }
             .onTriggered { leg = it.event.leg; fix = null }
 
+        with(nav) { vectors(); directTo(); clearedIls() }
         with(st(Phase.ON_STAR)) {
-            vectors(); accepts(AltitudeEvent, SpeedEvent)
             // direct to a fix further down the STAR keeps the STAR, anything else leaves it
             transition<DirectEvent> { guard = { event.starLeg != null } }.onTriggered { leg = it.event.starLeg!! }
             transition<DirectEvent> { guard = { event.starLeg == null }; targetState = st(Phase.DIRECT) }
@@ -456,10 +458,10 @@ class PlaneFsm(val star: Star) {
             transition<IlsEvent> { guard = { event.legs.isNotEmpty() && !onStarAhead(event.legs.first().fix) }; targetState = st(Phase.APPROACH_TRANSITION) }
                 .onTriggered { e -> e.event.let { rwy = it.rwy; procLegs = it.legs; procLeg = 0; missedFix = it.missed; missedInbound = it.missedInbound } }
             hold()
-            transition<Sensed> { guard = { event.facts.let { !it.collided && !it.outOfSector && it.raSense == 0 && it.fixReached } && !lastLeg } }
+            transition<Sensed> { guard = { event.facts.let { it.normal() && it.fixReached } && !lastLeg } }
                 .onTriggered { leg++ }
             transitionOn<Sensed> {
-                guard = { event.facts.let { !it.collided && !it.outOfSector && it.raSense == 0 && it.fixReached } && lastLeg }
+                guard = { event.facts.let { it.normal() && it.fixReached } && lastLeg }
                 // cleared: on along the procedure (or straight to the localiser); not cleared: hold at the clearance limit
                 targetState = { when {
                     rwy == null -> st(Phase.HOLDING)
@@ -476,25 +478,20 @@ class PlaneFsm(val star: Star) {
         }
         fun State.deviation() = transition<DeviationEvent> { targetState = st(Phase.DEVIATING) }.onTriggered { fix = null }
         with(st(Phase.APPROACH_TRANSITION)) {
-            vectors(); accepts(AltitudeEvent, SpeedEvent); directTo(); clearedIls(); hold()
-            transition<Sensed> { guard = { event.facts.let { !it.collided && !it.outOfSector && it.raSense == 0 && it.fixReached } && !lastProcLeg } }
+            hold()
+            transition<Sensed> { guard = { event.facts.let { it.normal() && it.fixReached } && !lastProcLeg } }
                 .onTriggered { procLeg++ }
             sensed(Phase.CLEARED, { it.fixReached && lastProcLeg })
         }
-        with(st(Phase.HOLDING)) { vectors(); accepts(AltitudeEvent, SpeedEvent); directTo(); clearedIls(); resumeStar(); hold() }
-        with(st(Phase.VECTORED)) { hold() }
-        with(st(Phase.DIRECT)) { hold() }
-        with(st(Phase.CLEARED)) { hold() }
-        // orbits: from any lateral mode except the localiser; back to that mode when done
-        for (p in NAV_PHASES)
-            st(p).transition<OrbitEvent> { targetState = st(Phase.ORBITING) }.onTriggered { beforeOrbit = p }
+        for (p in listOf(Phase.HOLDING, Phase.VECTORED, Phase.DIRECT, Phase.CLEARED)) st(p).hold()
+        for (p in listOf(Phase.HOLDING, Phase.VECTORED, Phase.DIRECT, Phase.CLEARED, Phase.DEVIATING)) st(p).resumeStar()
         with(st(Phase.ORBITING)) {
             vectors(); accepts(AltitudeEvent, SpeedEvent); directTo(); clearedIls(); resumeStar(); hold()
             transition<OrbitEvent>() // a new orbit instruction while orbiting
             // done: back into the lateral mode the orbit interrupted, through the NAV history state
             transitionConditionally<Sensed> {
                 direction = {
-                    if (event.facts.let { !it.collided && !it.outOfSector && it.raSense == 0 && it.orbitDone }) targetState(navHistory) else noTransition()
+                    if (event.facts.let { it.normal() && it.orbitDone }) targetState(navHistory) else noTransition()
                 }
             }
         }
@@ -511,20 +508,16 @@ class PlaneFsm(val star: Star) {
         st(Phase.ON_STAR).transition<DepartEvent> { targetState = st(Phase.DEPARTING) }
         with(st(Phase.DEPARTING)) { vectors(); accepts(AltitudeEvent, SpeedEvent); directTo() }
         with(st(Phase.DEVIATING)) {
-            vectors(); accepts(AltitudeEvent, SpeedEvent); directTo(); clearedIls(); resumeStar()
             sensed(Phase.VECTORED, { it.weatherClear })
         }
-        with(st(Phase.VECTORED)) { deviation() }
-        with(st(Phase.DIRECT)) { deviation() }
-        with(st(Phase.ON_STAR)) { deviation() }
-        with(st(Phase.VECTORED)) { accepts(HeadingEvent, AltitudeEvent, SpeedEvent); directTo(); clearedIls(); resumeStar() }
+        for (p in listOf(Phase.VECTORED, Phase.DIRECT, Phase.ON_STAR)) st(p).deviation()
+        st(Phase.VECTORED).accepts(HeadingEvent)
         with(st(Phase.DIRECT)) {
-            vectors(); accepts(AltitudeEvent, SpeedEvent); directTo(); clearedIls(); resumeStar()
             sensed(Phase.VECTORED, { it.fixReached }) { fix = null }
         }
         with(st(Phase.CLEARED)) {
             // a vector while cleared keeps the clearance (vector to intercept)
-            accepts(HeadingEvent, AltitudeEvent, SpeedEvent); directTo(); clearedIls(); resumeStar()
+            accepts(HeadingEvent)
             sensed(Phase.ESTABLISHED, { it.locCapture })
             sensed(Phase.INTERCEPTING, { !it.locCapture && it.inInterceptZone })
         }
@@ -557,7 +550,7 @@ class PlaneFsm(val star: Star) {
             vectors(); accepts(AltitudeEvent, SpeedEvent); directTo(); clearedIls(); resumeStar(); hold()
             // missed approach altitude: on to the published hold, or vectors if there is none
             transitionOn<Sensed> {
-                guard = { event.facts.let { !it.collided && !it.outOfSector && it.raSense == 0 && it.missedApproachAltReached } }
+                guard = { event.facts.let { it.normal() && it.missedApproachAltReached } }
                 targetState = { if (missedFix != null) st(Phase.HOLDING) else st(Phase.VECTORED) }
             }.onTriggered { holdFix = missedFix; holdInbound = missedInbound }
             onEntry { onGs = false }
