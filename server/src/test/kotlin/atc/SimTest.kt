@@ -948,4 +948,34 @@ class SimTest {
         repeat(1200) { sim.tick(1.0); most = maxOf(most, sim.active().count { it.departure }) }
         assertEquals(2, most, "capped at maxDepartures")
     }
+
+    @Test fun noSpeedRestrictionAndResumeNormalSpeed() {
+        assertEquals(listOf(Cmd.NoSpeedRestriction), parseCommands("NSR"))
+        assertEquals(listOf(Cmd.ResumeNormalSpeed), parseCommands("RNS"))
+        for (t in listOf("no speed restriction", "high speed approved", "speed your discretion"))
+            assertEquals(listOf(Cmd.NoSpeedRestriction), parseLine(t, air), t)
+        for (t in listOf("resume normal speed", "comply with published speed restrictions"))
+            assertEquals(listOf(Cmd.ResumeNormalSpeed), parseLine(t, air), t)
+        val sim = sim()
+        // below FL100 a plane on its own speed keeps to 250 kt; "no speed restriction" lifts that
+        val norm = plane(sim, "THA360", Vec(0.0, -40.0), 9000.0, 360.0).apply { cmdIas = 280.0; ias = 280.0 }
+        val free = plane(sim, "THA361", Vec(10.0, -40.0), 9000.0, 360.0).apply { cmdIas = 280.0; ias = 280.0 }
+        sim.apply(norm, parseCommands("H360")!!)
+        sim.apply(free, parseCommands("H360")!!)
+        assertTrue(sim.apply(free, parseCommands("NSR")!!).first.contains("no speed restriction", ignoreCase = true))
+        repeat(90) { sim.tick(1.0) }
+        assertEquals(250.0, norm.ias, 1.0)
+        assertTrue(free.ias > 280, "free ${free.ias}")
+        assertEquals(true, free.fsm.speedUnrestricted)
+        // a second NSR is refused by the machine; RNS goes back to published speeds
+        assertTrue(sim.apply(free, parseCommands("NSR")!!).first.contains("unable", ignoreCase = true))
+        sim.apply(free, parseCommands("RNS")!!)
+        assertEquals(false, free.fsm.speedUnrestricted)
+        repeat(120) { sim.tick(1.0) }
+        assertEquals(250.0, free.ias, 1.0)
+        // an explicit speed above 250 below FL100 is flown
+        sim.apply(norm, parseCommands("S300")!!)
+        repeat(90) { sim.tick(1.0) }
+        assertEquals(300.0, norm.ias, 1.0)
+    }
 }

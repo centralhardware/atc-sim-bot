@@ -88,7 +88,7 @@ fun normalisePhrase(text: String): String {
 private val KEYWORDS = listOf(
     "climb", "descend", "maintain", "heading", "speed", "direct", "proceed", "cleared", "approach", "runway",
     "contact", "tower", "resume", "reduce", "increase", "knots", "level", "flight", "around", "report", "confirm",
-    "height", "altitude", "position", "distance", "intentions", "established", "expect", "vectors", "deviation", "approved", "expedite", "published", "holding", "orbit", "orbits", "advised", "roger", "affirm", "negative", "via", "except",
+    "height", "altitude", "position", "distance", "intentions", "established", "expect", "vectors", "deviation", "approved", "expedite", "published", "holding", "orbit", "orbits", "advised", "roger", "affirm", "negative", "via", "except", "restriction", "discretion", "normal", "comply", "restrictions",
 )
 
 private fun editDistance(a: String, b: String): Int {
@@ -147,6 +147,8 @@ private val PHRASE_RULES = listOf(
         val n = m.groupValues[1].toInt()
         if (m.groupValues[2].startsWith("min")) Cmd.Refuse(inMin = n) else Cmd.Refuse(inNm = n)
     },
+    PhraseRule(Regex("""no speed restrictions?|high speed approved|speed (?:at )?your discretion""")) { Cmd.NoSpeedRestriction },
+    PhraseRule(Regex("""resume normal speed|comply with (?:the )?published speed restrictions?""")) { Cmd.ResumeNormalSpeed },
     PhraseRule(Regex("""\bunable\b(?! deviation)""")) { Cmd.Refuse() },
     PhraseRule(Regex("""\b(?:roger|copied|copy)\b""")) { Cmd.Ack(AckKind.ROGER) },
     PhraseRule(Regex("""\baffirm(?:ative)?\b""")) { Cmd.Ack(AckKind.AFFIRM) },

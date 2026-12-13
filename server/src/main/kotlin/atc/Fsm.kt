@@ -124,6 +124,10 @@ object ViaStarEvent : ModeEvent
 object ReleaseViaEvent : ModeEvent
 object AssignSpeedEvent : ModeEvent
 object ReleaseSpeedEvent : ModeEvent
+/** "No speed restriction": ATC, STAR and 250-below-FL100 limits lifted until a speed or "resume normal speed". */
+object NoSpeedRestrictionEvent : ModeEvent
+/** "Resume normal speed": back to published speeds (from an assigned or unrestricted speed). */
+object ResumeNormalSpeedEvent : ModeEvent
 
 /** The racetrack leg being flown, a sub-state of HOLDING. */
 enum class HoldLeg { ENTRY, OUTBOUND, INBOUND }
@@ -201,6 +205,7 @@ class PlaneFsm(val star: Star) {
     private var currentVertical = VerticalMode.INIT
     val vertical: VerticalMode get() = currentVertical
     var speedAssigned = false; private set
+    var speedUnrestricted = false; private set
 
     // ---- radio region data (each value belongs to the sub-state that holds it) ----
     var requestState = "REQ_IDLE"; private set
@@ -250,10 +255,20 @@ class PlaneFsm(val star: Star) {
         // ---- speed mode region ----
         with(addState(DefaultState("speed"))) {
             val own = addInitialState(DefaultState("SPEED_OWN")); val assigned = addState(DefaultState("SPEED_ASSIGNED"))
-            own.onEntry { speedAssigned = false }; assigned.onEntry { speedAssigned = true }
+            val free = addState(DefaultState("SPEED_UNRESTRICTED"))
+            own.onEntry { speedAssigned = false; speedUnrestricted = false }
+            assigned.onEntry { speedAssigned = true; speedUnrestricted = false }
+            free.onEntry { speedAssigned = false; speedUnrestricted = true }
             own.transition<AssignSpeedEvent> { targetState = assigned }
             assigned.transition<AssignSpeedEvent>()
             assigned.transition<ReleaseSpeedEvent> { targetState = own }
+            free.transition<AssignSpeedEvent> { targetState = assigned }
+            own.transition<NoSpeedRestrictionEvent> { targetState = free }
+            assigned.transition<NoSpeedRestrictionEvent> { targetState = free }
+            assigned.transition<ResumeNormalSpeedEvent> { targetState = own }
+            free.transition<ResumeNormalSpeedEvent> { targetState = own }
+            // an approach clearance's release of the assigned speed leaves an unrestricted one alone
+            free.transition<ReleaseSpeedEvent>()
         }
 
         // ---- radio region: parallel sub-regions, each driven by its own events ----

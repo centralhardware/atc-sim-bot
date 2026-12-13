@@ -36,6 +36,10 @@ sealed interface Cmd {
     data class Refuse(val inMin: Int? = null, val inNm: Int? = null) : Cmd
     /** Climb via the SID: its lateral path and minimum altitudes, to [levelFt] if given. */
     data class ClimbVia(val levelFt: Int? = null) : Cmd
+    /** "No speed restriction" / "high speed approved": no ATC, STAR or 250-below-FL100 limit until the approach. */
+    data object NoSpeedRestriction : Cmd
+    /** "Resume normal speed": back to the published speed restrictions. */
+    data object ResumeNormalSpeed : Cmd
 }
 
 enum class AckKind { ROGER, AFFIRM, NEGATIVE, CORRECT }
@@ -50,7 +54,7 @@ private val SPD = Regex("S(\\d{3})")
 private val ILS = Regex("ILS(\\w+)")
 private val ORB = Regex("([LR])(\\d|\\*)?")
 private val FIX_TOKEN = Regex("[A-Z]{2,5}\\d{0,3}")
-private val KEYWORD_TOKENS = setOf("DCT", "ILS", "EXP", "GA", "HO", "RS", "FL", "HOLD", "VIA", "DEV", "EXD", "EXC", "R", "ROG", "AFF", "NEG", "DVS", "CVS", "UNABLE", "UNA")
+private val KEYWORD_TOKENS = setOf("DCT", "ILS", "EXP", "GA", "HO", "RS", "FL", "HOLD", "VIA", "DEV", "EXD", "EXC", "R", "ROG", "AFF", "NEG", "DVS", "CVS", "UNABLE", "UNA", "NSR", "RNS")
 
 /** Parses "H270 A50 S210", "DCT VKL", "ILS 32L", "GA", "HO". Returns null if any token is invalid. */
 fun parseCommands(line: String): List<Cmd>? {
@@ -109,6 +113,8 @@ fun parseCommands(line: String): List<Cmd>? {
             tok == "AFF" || tok == "AFFIRM" -> { out += Cmd.Ack(AckKind.AFFIRM); i++ }
             tok == "NEG" || tok == "NEGATIVE" -> { out += Cmd.Ack(AckKind.NEGATIVE); i++ }
             tok == "UNABLE" || tok == "UNA" -> { out += Cmd.Refuse(); i++ }
+            tok == "NSR" -> { out += Cmd.NoSpeedRestriction; i++ }
+            tok == "RNS" -> { out += Cmd.ResumeNormalSpeed; i++ }
             tok == "CORRECT" -> { out += Cmd.Ack(AckKind.CORRECT); i++ }
             tok == "HO" -> { out += Cmd.Handoff; i++ }
             tok == "RS" -> { out += Cmd.ResumeStar; i++ }
@@ -204,6 +210,16 @@ fun Sim.apply(p: Plane, cmds: List<Cmd>): Pair<String, Event?> {
                 (c.fpm?.let { " at ${Phrase.digits(it.toString())} feet per minute or greater" } ?: "")
             continue
         }
+        if (c is Cmd.NoSpeedRestriction || c is Cmd.ResumeNormalSpeed) {
+            if (p.phase.terminal || p.phase.onLocaliser) { refusal = refusal(p.phase, c); break }
+            val free = c is Cmd.NoSpeedRestriction
+            if (p.fsm.process(if (free) NoSpeedRestrictionEvent else ResumeNormalSpeedEvent) != ProcessingResult.PROCESSED) {
+                refusal = if (free) "already no speed restriction" else "already on published speeds"; break
+            }
+            if (!free) p.viaSpeed = null
+            parts += if (free) "no speed restriction" else "resuming normal speed"
+            continue
+        }
         if (c is Cmd.Expect) {
             val r = air.runway(c.runway)
             if (r == null) { refusal = "${Phrase.runway(c.runway)} not available"; break }
@@ -263,7 +279,7 @@ fun Sim.apply(p: Plane, cmds: List<Cmd>): Pair<String, Event?> {
                 else { p.devHdg = norm360(p.hdg + if (dir == 'L') -deg.toDouble() else deg.toDouble()); p.devDeg = deg; p.devDir = dir; DeviationEvent }
             }
             is Cmd.Orbit -> { p.orbitDir = c.dir; p.orbitCount = c.count; p.orbitTurned = 0.0; OrbitEvent }
-            is Cmd.Report, is Cmd.Expect, is Cmd.Ack, is Cmd.DescendVia, is Cmd.ClimbVia, is Cmd.Refuse -> null
+            is Cmd.Report, is Cmd.Expect, is Cmd.Ack, is Cmd.DescendVia, is Cmd.ClimbVia, is Cmd.Refuse, Cmd.NoSpeedRestriction, Cmd.ResumeNormalSpeed -> null
         } ?: break
         val phaseBefore = p.phase
         if (p.fsm.process(ev) != ProcessingResult.PROCESSED) { refusal = refusal(p.phase, c); break }
@@ -326,7 +342,7 @@ fun Sim.apply(p: Plane, cmds: List<Cmd>): Pair<String, Event?> {
                 p.devStart = simTime; p.devRequest = null; p.route.clear()
                 "deviating ${Phrase.digits(p.devDeg.toString())} degrees ${if (p.devDir == 'L') "left" else "right"}, will report clear of weather"
             }
-            is Cmd.Report, is Cmd.Expect, is Cmd.Ack, is Cmd.DescendVia, is Cmd.ClimbVia, is Cmd.Refuse -> ""
+            is Cmd.Report, is Cmd.Expect, is Cmd.Ack, is Cmd.DescendVia, is Cmd.ClimbVia, is Cmd.Refuse, Cmd.NoSpeedRestriction, Cmd.ResumeNormalSpeed -> ""
             Cmd.ResumeStar -> "resuming ${p.fsm.star.name.let { n -> n.substringBefore(' ') + " " + Phrase.digits(n.substringAfter(' ')) + " " + n.last().let(::phonetic) }} arrival, next ${p.fsm.legFix.name}"
         }
     }

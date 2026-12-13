@@ -994,6 +994,12 @@ class Sim(val air: Airspace, val rnd: Random = Random.Default, val scenario: Sce
             }
             else -> {}
         }
+        // speed limits: 250 kt below FL100 unless a speed was assigned or restrictions were lifted;
+        // "no speed restriction" flies the type's high descent speed until cleared for the approach
+        if (p.fsm.speedUnrestricted && !ph.onLocaliser && ph != Phase.HOLDING) {
+            tgtIas = if (ph == Phase.CLEARED || ph == Phase.INTERCEPTING) min(highSpeed(p), 220.0) else highSpeed(p)
+            p.cmdIas = tgtIas
+        } else if (!p.speedAssigned && !ph.onLocaliser && p.alt < 10000 && tgtIas > 250) tgtIas = 250.0
         // turn: 3°/s standard rate, in the commanded direction if any
         val step = 3.0 * dt
         val remaining = when (turnDir) {
@@ -1099,3 +1105,6 @@ class WeatherCell(var centre: Vec, val radius: Double, val shape: List<Double>) 
         val u = unit(i * 360.0 / shape.size); Vec(centre.x + u.x * radius * k, centre.y + u.y * radius * k)
     }
 }
+
+/** A type's high-speed descent: well inside its maximum, never above 320 kt. */
+fun highSpeed(p: Plane) = min(p.type.vmax - 20.0, 320.0)
