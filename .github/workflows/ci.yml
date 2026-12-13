@@ -22,6 +22,11 @@ jobs:
       - uses: gradle/actions/setup-gradle@v6
       - name: Test
         run: ./gradlew --no-daemon test
+      - name: Check the FSM diagrams render with Mermaid
+        run: |
+          echo '{"args":["--no-sandbox"]}' > /tmp/pp.json
+          npx -y @mermaid-js/mermaid-cli@11 -p /tmp/pp.json -i docs/fsm.mmd -o /tmp/fsm.svg
+          npx -y @mermaid-js/mermaid-cli@11 -p /tmp/pp.json -i docs/fsm.md -o /tmp/fsm-out.md
       - name: Upload the FSM diagram export
         if: always()
         uses: actions/upload-artifact@v4
