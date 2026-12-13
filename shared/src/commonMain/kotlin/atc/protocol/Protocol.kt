@@ -54,6 +54,8 @@ data class SummaryMsg(
     val sepLosses: Int, val goArounds: Int, val missingHandoffs: Int, val score: Int, val grade: String,
     /** The traffic seed (real-traffic scenarios): start with it again for the same session; 0 = exact recording. */
     val seed: Long? = null,
+    /** Timed (score) run: only these set a "best". */
+    val timed: Boolean = true,
 ) : ServerMsg
 
 /** An instrument approach for the scope: fix-name paths from each IAF to the FAF, altitudes, missed approach hold. */
@@ -111,7 +113,9 @@ data class ErrorMsg(val text: String) : ServerMsg
 
 /** action: start | stop | speed (value 1, 2 or 4). */
 @Serializable @SerialName("control")
-data class ControlMsg(val action: String, val value: Int? = null, val scenario: String? = null, val seed: Long? = null) : ClientMsg
+data class ControlMsg(val action: String, val value: Int? = null, val scenario: String? = null, val seed: Long? = null,
+    /** start: run to the scenario's time limit (a score run); false = until stopped. */
+    val timed: Boolean = false) : ClientMsg
 
 /** A controller transmission. Without callsign the text must begin with one ("MAS123 H270", "Malaysian one two tree, …"). */
 /** Freeze the sim (no movement, spawns, timers or weather); commands are still applied. */

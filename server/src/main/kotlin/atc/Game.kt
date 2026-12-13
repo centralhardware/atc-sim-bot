@@ -77,7 +77,7 @@ class Game(
             ground = s.planes.mapNotNull { p -> p.ground?.takeIf { it.stage != GroundStage.GONE }?.let { m ->
                 GroundAcDto(p.callsign, p.type.code, p.pos.x, p.pos.y, p.hdg, m.stage.name, m.stand.ref) } },
             live = if (s.isLive) "LIVE %s · %s".format(java.time.LocalTime.now(java.time.ZoneOffset.UTC).withNano(0).toString().take(5) + "Z", s.liveStatus ?: "connecting") else null,
-            scenario = s.scenario.id, timeLeftS = s.scenario.timeLimitMin?.let { (it * 60 - s.simTime).coerceAtLeast(0.0) },
+            scenario = s.scenario.id, timeLeftS = s.scenario.timeLimitMin?.takeIf { s.timed }?.let { (it * 60 - s.simTime).coerceAtLeast(0.0) },
             time = s.simTime, score = s.score, landed = s.landed, info = info,
             windFrom = s.windFrom.roundToInt(), windKt = s.windKt.roundToInt(), qnh = s.qnh,
             gameOver = s.gameOver,
@@ -127,7 +127,7 @@ class Game(
             ?: return error("bad message")
         when (msg) {
             is ControlMsg -> when (msg.action) {
-                "start" -> start(msg.scenario, if (msg.value == 1) Position.DEPARTURE else Position.APPROACH, seed = msg.seed)
+                "start" -> start(msg.scenario, if (msg.value == 1) Position.DEPARTURE else Position.APPROACH, seed = msg.seed, timed = msg.timed)
                 "stop" -> stop()
                 "speed" -> setSpeed(msg.value ?: 1)
                 "voice" -> voiceOn = (msg.value ?: 0) != 0
@@ -144,12 +144,12 @@ class Game(
     private fun error(text: String) { _out.tryEmit(encode(ErrorMsg(text))) }
 
     /** Starts a session at [position]; the other position's traffic is flown by the AI controller. */
-    suspend fun start(scenarioId: String? = null, position: Position = Position.APPROACH, seed: Long? = null) = lock.withLock {
+    suspend fun start(scenarioId: String? = null, position: Position = Position.APPROACH, seed: Long? = null, timed: Boolean = true) = lock.withLock {
         if (job?.isActive == true) return@withLock
         val sc = if (scenarioId == null) Scenario.CLASSIC else Scenario.byId(scenarioId)
         val r = rnd()
         val s = Sim(air, r, sc, departures = true, seed = seed ?: (r.nextLong(1, 1_000_000_000L)),
-            live = if (sc.source == "live") liveSource ?: LiveFeed.shared(air) else null, position = position, aiOthers = true).apply { variedReadbacks = true }.apply(configure)
+            live = if (sc.source == "live") liveSource ?: LiveFeed.shared(air) else null, position = position, aiOthers = true, timed = timed).apply { variedReadbacks = true }.apply(configure)
         sim = s
         radio.clear()
         info = listOf("Alpha", "Bravo", "Charlie", "Delta").random(s.rnd)
@@ -271,7 +271,7 @@ fun summary(s: Sim, reason: String): SummaryMsg {
     return SummaryMsg(
         s.scenario.id, s.scenario.name, reason, s.simTime, s.landed, avg, target,
         s.sepLosses, s.goArounds, s.missingHandoffs, s.score, grade(s),
-        seed = s.seed.takeIf { s.scenario.timetable.isNotEmpty() },
+        seed = s.seed.takeIf { s.scenario.timetable.isNotEmpty() }, timed = s.timed,
     )
 }
 

@@ -978,4 +978,22 @@ class SimTest {
         repeat(90) { sim.tick(1.0) }
         assertEquals(300.0, norm.ias, 1.0)
     }
+
+    @Test fun untimedRunsOutlastTheTimeLimitAndTheReplay() {
+        val peak = Scenario.byId("peak")
+        val timed = Sim(air, Random(1), peak, timed = true).apply { pilotCalls = false }
+        val untimed = Sim(air, Random(1), peak, timed = false).apply { pilotCalls = false }
+        repeat((peak.timeLimitMin!! * 60).toInt() + 30) { timed.tick(1.0); untimed.tick(1.0) }
+        assertEquals("Time is up", timed.finished)
+        assertEquals(null, untimed.finished)
+        // the real replay: past its last recorded arrival, an untimed run keeps spawning at the recorded rate
+        val real = Scenario.all.first { it.timetable.isNotEmpty() }
+        val r = Sim(air, Random(2), real, timed = false).apply { pilotCalls = false }
+        val last = real.timetable.maxOf { it.atS }
+        repeat(last.toInt() + 5) { r.tick(1.0) }
+        val before = r.spawned
+        repeat(1800) { r.tick(1.0) }
+        assertTrue(r.spawned > before, "generated arrivals after the replay: ${r.spawned - before}")
+        assertEquals(null, r.finished)
+    }
 }

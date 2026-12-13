@@ -132,6 +132,18 @@ private fun SidePanel(store: Store, modifier: Modifier) {
                     }
                 }
             }
+            Text("RUN", color = DIM, fontSize = 11.sp, modifier = Modifier.padding(top = 4.dp))
+            Row(Modifier.fillMaxWidth().border(1.dp, SEL, MaterialTheme.shapes.small)) {
+                for ((t, label) in listOf(true to "TIMED", false to "UNTIMED")) {
+                    val on = store.timed == t
+                    Box(Modifier.weight(1f).background(if (on) SEL else Color.Transparent).clickable { store.setTimedRun(t) }.padding(vertical = 7.dp),
+                        contentAlignment = Alignment.Center) {
+                        Text(label, color = if (on) Color.Black else SEL, fontWeight = FontWeight.Medium)
+                    }
+                }
+            }
+            Text(if (store.timed) "Score run: each scenario's time limit applies and a best score is kept."
+                else "Runs until you stop it; scored, but no best is saved.", color = DIM, fontSize = 11.sp)
             Text(if (store.departures) "You work departures from takeoff to the SID end; Approach (AI) works the arrivals, shown dimmed."
                 else "You work arrivals from the STAR to tower; Departure (AI) works the departures, shown dimmed.", color = DIM, fontSize = 11.sp)
             Text("CHOOSE A SCENARIO", color = DIM, fontSize = 11.sp, modifier = Modifier.padding(top = 6.dp))
@@ -146,7 +158,7 @@ private fun SidePanel(store: Store, modifier: Modifier) {
                     Text(sc.name, fontWeight = FontWeight.Medium)
                     Spacer(Modifier.weight(1f))
                     bestScore(sc.id)?.let { Text("best $it", color = DIM, fontSize = 11.sp) }
-                    sc.timeLimitMin?.let { Text("  ${it.roundToInt()} min", color = DIM, fontSize = 11.sp) }
+                    sc.timeLimitMin?.takeIf { store.timed }?.let { Text("  ${it.roundToInt()} min", color = DIM, fontSize = 11.sp) }
                 }
                 Text(sc.description, color = DIM, fontSize = 11.sp)
             }

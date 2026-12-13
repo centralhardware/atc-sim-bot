@@ -169,7 +169,9 @@ class Sim(val air: Airspace, val rnd: Random = Random.Default, val scenario: Sce
           /** Real traffic for a live scenario (source "live"); null or down = the generated flow. */
           val live: LiveSource? = null,
           /** The player's position; with [aiOthers] the other side's traffic is flown by the AI controller. */
-          val position: Position = Position.APPROACH, val aiOthers: Boolean = false) {
+          val position: Position = Position.APPROACH, val aiOthers: Boolean = false,
+          /** Timed: the scenario's time limit ends the session (score runs). Untimed: it runs until stopped. */
+          val timed: Boolean = true) {
     val isLive get() = scenario.source == "live"
     /** Feed state for the UI: "ok" or why the generated flow is running instead. */
     var liveStatus: String? = null
@@ -546,23 +548,25 @@ class Sim(val air: Airspace, val rnd: Random = Random.Default, val scenario: Sce
         driftWind(dt)
         driftWeather(dt)
         if (departures) {
-            if (scenario.departures.isNotEmpty()) {
+            if (scenario.departures.isNotEmpty() && (timed || depNext < scenario.departures.size)) {
                 while (depNext < scenario.departures.size && simTime >= scenario.departures[depNext].atS) {
                     val d = scenario.departures[depNext++]
                     spawnDeparture(d.callsign, d.type, d.runway, d.exitBearing)?.let { ev += Event.Spawned(it, "") }
                 }
             } else if (simTime >= nextDeparture && active().count { it.departure } < scenario.maxDepartures) {
                 spawnDeparture()?.let { ev += Event.Spawned(it, "") }
-                nextDeparture = simTime + scenario.departureIntervalAt(simTime) * (1 + 0.3 * (rnd.nextDouble() * 2 - 1))
+                // after a replayed list (untimed): on at the list's own average rate
+                val interval = averageGap(scenario.departures.map { it.atS }) ?: scenario.departureIntervalAt(simTime)
+                nextDeparture = simTime + interval * (1 + 0.3 * (rnd.nextDouble() * 2 - 1))
             }
         }
         // a real timetable replaces the generated flow
-        if (timetable.isNotEmpty()) {
+        if (timetable.isNotEmpty() && (timed || timetableNext < timetable.size)) {
             while (timetableNext < timetable.size && simTime >= timetable[timetableNext].atS) {
                 spawnReal(timetable[timetableNext++])?.let { ev += Event.Spawned(it, it.fsm.star.entry.name) }
             }
-            nextSpawn = Double.MAX_VALUE
-            if (timetableNext >= timetable.size && active().isEmpty() && finished == null && spawned > 0) finished = "All arrivals handled"
+            nextSpawn = if (timed || timetableNext < timetable.size) Double.MAX_VALUE else simTime + (averageGap(timetable.map { it.atS }) ?: 120.0)
+            if (timed && timetableNext >= timetable.size && active().isEmpty() && finished == null && spawned > 0) finished = "All arrivals handled"
         }
         val feedUp = isLive && liveTick(ev)
         if (feedUp) nextSpawn = simTime + 60
@@ -570,10 +574,10 @@ class Sim(val air: Airspace, val rnd: Random = Random.Default, val scenario: Sce
         if (simTime >= nextSpawn) {
             spawn()?.let { ev += Event.Spawned(it, air.fixes.minBy { f -> (f.pos - it.pos).len() }.name) }
             nextSpawn = if (waveLeft > 0) { waveLeft--; simTime + 25 }
-                else simTime + scenario.intervalAt(simTime) * (1 + scenario.spawnJitter * (rnd.nextDouble() * 2 - 1))
+                else simTime + (averageGap(timetable.map { it.atS }) ?: scenario.intervalAt(simTime)) * (1 + scenario.spawnJitter * (rnd.nextDouble() * 2 - 1))
         }
-        scenario.timeLimitMin?.let { if (simTime >= it * 60 && finished == null) finished = "Time is up" }
-        scenario.totalArrivals?.let { if (spawned >= it && active().isEmpty() && finished == null) finished = "All arrivals handled" }
+        if (timed) scenario.timeLimitMin?.let { if (simTime >= it * 60 && finished == null) finished = "Time is up" }
+        if (timed) scenario.totalArrivals?.let { if (spawned >= it && active().isEmpty() && finished == null) finished = "All arrivals handled" }
         scenario.failScore?.let { if (score < it && gameOver == null) gameOver = "Score below $it" }
         for (p in active()) if (!p.viaStarInit) p.fsm.process(VerticalInitEvent(scenario.autoDescendViaStar && !p.departure))
         for (p in active()) { p.fsm.process(RequestClockEvent(simTime)); if (p.ai) aiControl(p) }
@@ -1108,3 +1112,6 @@ class WeatherCell(var centre: Vec, val radius: Double, val shape: List<Double>) 
 
 /** A type's high-speed descent: well inside its maximum, never above 320 kt. */
 fun highSpeed(p: Plane) = min(p.type.vmax - 20.0, 320.0)
+
+/** Mean seconds between recorded spawn times (null for fewer than two). */
+fun averageGap(times: List<Double>): Double? = if (times.size < 2) null else (times.max() - times.min()) / (times.size - 1)

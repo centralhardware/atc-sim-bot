@@ -1,4 +1,4 @@
-{"id": "peak", "name": "Evening peak", "description": "Dense arrivals in waves of 3 every 4 minutes on top of a steady stream. 20 minutes.",
+{"id": "peak", "name": "Evening peak", "description": "Dense arrivals in waves of 3 every 4 minutes on top of a steady stream, holding at peak density until you stop (20 minutes when timed).",
  "spawnIntervalStartS": 120, "spawnIntervalEndS": 75, "rampMinutes": 10, "spawnJitter": 0.25, "wavePeriodS": 240, "waveSize": 3,
  "maxTraffic": 12, "heavyShare": 0.35, "windKtMin": 6, "windKtMax": 16, "weatherCells": 1,
  "readbackErrorRate": 0.05, "emergencyRate": 0.03, "pilotInitiative": 1.0, "scoreMultiplier": 1.5, "timeLimitMin": 20, "departureIntervalS": 150, "departureIntervalEndS": 90, "maxDepartures": 5

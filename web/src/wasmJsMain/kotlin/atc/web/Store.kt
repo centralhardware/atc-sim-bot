@@ -77,7 +77,7 @@ class Store(private val scope: CoroutineScope) {
             }
             is SummaryMsg -> {
                 previousBest = bestScore(m.scenario)
-                if (previousBest == null || m.score > previousBest!!) saveBest(m.scenario, m.score)
+                if (m.timed && (previousBest == null || m.score > previousBest!!)) saveBest(m.scenario, m.score)
                 summary = m
             }
             is StateMsg -> {
@@ -110,7 +110,10 @@ class Store(private val scope: CoroutineScope) {
     var departures by mutableStateOf(storedDepartures())
     fun toggleDepartures() = setPosition(!departures)
     fun setPosition(departure: Boolean) { departures = departure; storeDepartures(departure) }
-    fun start(scenario: String, seed: Long? = null) { summary = null; send(ControlMsg("start", value = if (departures) 1 else 0, scenario = scenario, seed = seed)) }
+    /** Timed score runs end at the scenario's limit and set a best; untimed (default) runs until stopped. */
+    var timed by mutableStateOf(storedTimed())
+    fun setTimedRun(on: Boolean) { timed = on; storeTimed(on) }
+    fun start(scenario: String, seed: Long? = null) { summary = null; send(ControlMsg("start", value = if (departures) 1 else 0, scenario = scenario, seed = seed, timed = timed)) }
     fun stop() = send(ControlMsg("stop"))
     fun togglePause() = send(if (state.paused) ResumeMsg else PauseMsg)
     fun setVoice(on: Boolean) { Voice.enabled = on; send(ControlMsg("voice", if (on) 1 else 0)) }
@@ -129,6 +132,8 @@ class Store(private val scope: CoroutineScope) {
 fun bestScore(scenario: String): Int? = bestRaw(scenario).toIntOrNull()
 private fun bestRaw(scenario: String): String = js("localStorage.getItem('atc-best-' + scenario) || ''")
 private fun saveBest(scenario: String, score: Int): Unit = js("localStorage.setItem('atc-best-' + scenario, String(score))")
+private fun storedTimed(): Boolean = js("localStorage.getItem('atc-timed') === 'timed'")
+private fun storeTimed(on: Boolean): Unit = js("localStorage.setItem('atc-timed', on ? 'timed' : 'untimed')")
 private fun storedDepartures(): Boolean = js("localStorage.getItem('atc-position') === 'departure'")
 private fun storeDepartures(on: Boolean): Unit = js("localStorage.setItem('atc-position', on ? 'departure' : 'approach')")
 
