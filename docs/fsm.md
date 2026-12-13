@@ -34,11 +34,18 @@ stateDiagram-v2
 state speed {
     SPEED_OWN
     SPEED_ASSIGNED
+    SPEED_UNRESTRICTED
     
     [*] --> SPEED_OWN
     SPEED_OWN --> SPEED_ASSIGNED : AssignSpeedEvent
+    SPEED_OWN --> SPEED_UNRESTRICTED : NoSpeedRestrictionEvent
     SPEED_ASSIGNED --> SPEED_ASSIGNED : AssignSpeedEvent
     SPEED_ASSIGNED --> SPEED_OWN : ReleaseSpeedEvent
+    SPEED_ASSIGNED --> SPEED_UNRESTRICTED : NoSpeedRestrictionEvent
+    SPEED_ASSIGNED --> SPEED_OWN : ResumeNormalSpeedEvent
+    SPEED_UNRESTRICTED --> SPEED_ASSIGNED : AssignSpeedEvent
+    SPEED_UNRESTRICTED --> SPEED_OWN : ResumeNormalSpeedEvent
+    SPEED_UNRESTRICTED --> SPEED_UNRESTRICTED : ReleaseSpeedEvent
 }
 ```
 
