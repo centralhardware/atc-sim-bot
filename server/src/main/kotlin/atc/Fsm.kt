@@ -378,8 +378,8 @@ class PlaneFsm(val star: Star) {
         val flightRegion = addState(DefaultState("flight"))
         with(flightRegion) {
         // the lateral modes an orbit can interrupt share a parent with a history state, so the orbit resumes the last one
-        // every non-terminal phase sits under AIRBORNE, which owns collision / leaving the sector / TCAS RA once
-        val airborne = addInitialState(DefaultState("AIRBORNE"))
+        // every non-terminal phase sits under IN_FLIGHT, which owns collision / leaving the sector / TCAS RA once
+        val airborne = addInitialState(DefaultState("IN_FLIGHT"))
         val nav = airborne.addInitialState(DefaultState("NAV"))
         val s = Phase.entries.associateWith { p ->
             val st = when {
@@ -394,7 +394,7 @@ class PlaneFsm(val star: Star) {
         fun st(p: Phase) = s.getValue(p)
         val navHistory = nav.historyState("NAV_HISTORY")
 
-        /** Facts with no collision, sector exit or RA: those belong to AIRBORNE, so phase transitions leave them alone. */
+        /** Facts with no collision, sector exit or RA: those belong to IN_FLIGHT, so phase transitions leave them alone. */
         fun Facts.normal() = !collided && !outOfSector && raSense == 0
 
         /** A normal sensed transition to any state (sub-states included). */
