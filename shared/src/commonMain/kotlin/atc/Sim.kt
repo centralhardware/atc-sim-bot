@@ -868,8 +868,8 @@ class Sim(val air: Airspace, val rnd: Random = Random.Default, val scenario: Sce
                 p.alt != q.alt -> p.alt > q.alt
                 else -> p.callsign < q.callsign
             }
-            sense.putIfAbsent(p.callsign, if (pUp) 1 else -1)
-            sense.putIfAbsent(q.callsign, if (pUp) -1 else 1)
+            sense.getOrPut(p.callsign) { if (pUp) 1 else -1 }
+            sense.getOrPut(q.callsign) { if (pUp) -1 else 1 }
         }
         return sense
     }
