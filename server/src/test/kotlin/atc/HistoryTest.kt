@@ -1,0 +1,157 @@
+package atc
+
+import atc.protocol.*
+import io.ktor.client.request.*
+import io.ktor.client.statement.*
+import io.ktor.http.*
+import io.ktor.server.testing.*
+import kotlinx.serialization.builtins.ListSerializer
+import java.io.ByteArrayOutputStream
+import java.util.zip.GZIPOutputStream
+import kotlin.random.Random
+import kotlin.test.*
+
+/** Session history: recording, the upload and its limits, the read side, and the size budget. */
+class HistoryTest {
+    private val air = Airspace.load()
+    private val sid = "browser-aaaa1111"
+    private val id = "0f8fad5b-d9cb-469f-a165-70867728950e"
+
+    private fun gzip(s: String) = ByteArrayOutputStream().also { o -> GZIPOutputStream(o).use { it.write(s.toByteArray()) } }.toByteArray()
+
+    /** A recorded session: the uploads, and what the scope showed at each sample time. */
+    private fun record(scenario: String, seconds: Int, uploadEvery: Int = 60, seed: Int = 3): Pair<List<UploadDto>, Map<Double, List<PlaneDto>>> {
+        val g = GameCore(air, out = {})
+        g.start(g.newSpec(scenario, Position.APPROACH, null, timed = false, Random(seed)))
+        val rec = Recorder(g, id, 1_700_000_000_000)
+        val shown = mutableMapOf<Double, List<PlaneDto>>()
+        val ups = mutableListOf<UploadDto>()
+        rec.afterStep(); shown[0.0] = g.planeDtos(g.sim!!)
+        for (i in 1..seconds) {
+            if (!g.running) break
+            g.step(1.0); rec.afterStep()
+            val t = g.sim!!.simTime
+            if (t % TRACK_EVERY_S == 0.0) shown[t] = g.planeDtos(g.sim!!)
+            if (i % uploadEvery == 0) rec.take("{}")?.let { ups += it }
+        }
+        if (g.running) g.stop()
+        rec.afterStep()
+        rec.take("{}", force = true)?.let { ups += it }
+        return ups to shown
+    }
+
+    private fun ApplicationTestBuilder.app(store: HistoryStore) = application {
+        module(air, speech = { null }, history = { store }, build = BUILD_ID)
+    }
+
+    @Test fun uploadListAndViewBack() = testApplication {
+        val store = MemoryHistory(); app(store)
+        val (ups, shown) = record("peak", 900)
+        for ((i, u) in ups.withIndex()) {
+            val body = HistoryJson.encodeToString(UploadDto.serializer(), u)
+            val r = if (i % 2 == 0) client.post("/sessions/$id?sid=$sid") { setBody(gzip(body)); header("X-Body-Encoding", "gzip") }
+                else client.post("/sessions/$id?sid=$sid") { setBody(body) }
+            assertEquals(HttpStatusCode.NoContent, r.status, r.bodyAsText())
+        }
+        val list = HistoryJson.decodeFromString(ListSerializer(SessionMetaDto.serializer()), client.get("/sessions?sid=$sid").bodyAsText())
+        assertEquals(id, list.single().sessionId)
+        assertTrue(list.single().ended)
+        val d = HistoryJson.decodeFromString(SessionDetailDto.serializer(), client.get("/sessions/$id?sid=$sid").bodyAsText())
+        // the viewer's frames are what the scope showed then
+        val frames = d.track.groupBy { it.t }
+        for ((t, planes) in shown) {
+            val rows = frames[t].orEmpty().associateBy { it.cs }
+            assertEquals(planes.map { it.cs }.toSet(), rows.keys, "t=$t")
+            for (p in planes) { val r = rows.getValue(p.cs); assertEquals(p.x, r.x, 0.001); assertEquals(p.y, r.y, 0.001); assertEquals(p.alt.toInt(), r.alt, 1); assertEquals(p.phase, r.phase) }
+        }
+        assertTrue(d.events.any { it.kind == "radio" && it.source == "pilot" })
+        assertTrue(d.events.any { it.kind == "weather" })
+        // no row twice
+        assertEquals(d.track.size, d.track.map { it.t to it.cs }.toSet().size)
+        assertEquals(d.meta.score, d.events.filter { it.kind == "score" }.sumOf { it.delta })
+    }
+
+    @Test fun anotherBrowserSeesNothing() = testApplication {
+        val store = MemoryHistory(); app(store)
+        val up = record("quiet", 120).first.last()
+        assertEquals(HttpStatusCode.NoContent, client.post("/sessions/$id?sid=$sid") { setBody(HistoryJson.encodeToString(UploadDto.serializer(), up)) }.status)
+        val other = "browser-bbbb2222"
+        assertEquals("[]", client.get("/sessions?sid=$other").bodyAsText())
+        assertEquals(HttpStatusCode.NotFound, client.get("/sessions/$id?sid=$other").status)
+        // nor write into it
+        assertEquals(HttpStatusCode.Forbidden, client.post("/sessions/$id?sid=$other") { setBody(HistoryJson.encodeToString(UploadDto.serializer(), up)) }.status)
+    }
+
+    @Test fun badUploadsAreRefused() = testApplication {
+        val store = MemoryHistory(); app(store)
+        val up = record("quiet", 120).first.last()
+        fun body(u: UploadDto) = HistoryJson.encodeToString(UploadDto.serializer(), u)
+        assertEquals(HttpStatusCode.BadRequest, client.post("/sessions/$id?sid=$sid") { setBody(body(up.copy(meta = up.meta.copy(build = "someoldbuild")))) }.status, "unknown build")
+        assertEquals(HttpStatusCode.BadRequest, client.post("/sessions/$id?sid=$sid") { setBody("{not json") }.status)
+        assertEquals(HttpStatusCode.BadRequest, client.post("/sessions/$id?sid=x") { setBody(body(up)) }.status, "bad sid")
+        assertEquals(HttpStatusCode.BadRequest, client.post("/sessions/0f8fad5b-d9cb-469f-a165-000000000000?sid=$sid") { setBody(body(up)) }.status, "id mismatch")
+        assertEquals(HttpStatusCode.PayloadTooLarge, client.post("/sessions/$id?sid=$sid") { setBody(ByteArray(HistoryLimits.MAX_BODY + 10)) }.status)
+        // a gzip bomb: small packed, too big unpacked
+        assertEquals(HttpStatusCode.PayloadTooLarge, client.post("/sessions/$id?sid=$sid") { setBody(gzip(" ".repeat(HistoryLimits.MAX_JSON + 10))); header("X-Body-Encoding", "gzip") }.status)
+        assertTrue(store.list(sid).isEmpty())
+    }
+
+    @Test fun valuesAreClampedAndJunkDropped() {
+        val up = UploadDto(SessionMetaDto(id, BUILD_ID, "x".repeat(500), "weird", true, startedAt = 1, score = Int.MAX_VALUE),
+            track = listOf(
+                TrackRowDto(10.0, "MAS1", "A320", 9e9, -9e9, 999_999, 9999, 99999, 0, 0, 0, 0, "VECTORED", "H270"),
+                TrackRowDto(10.0, "<script>", "A320", 0.0, 0.0, 0, 0, 0, 0, 0, 0, 0, "VECTORED", ""),
+            ),
+            events = listOf(EventRowDto(1.0, "radio", "pilot", text = "y".repeat(5000)), EventRowDto(1.0, "evil", text = "z")))
+        val s = sanitize(up, BUILD_ID)!!
+        assertEquals(32, s.meta.scenario.length); assertEquals("approach", s.meta.position); assertEquals(1_000_000, s.meta.score)
+        assertEquals(listOf("MAS1"), s.track.map { it.cs })
+        with(s.track.single()) { assertEquals(500.0, x); assertEquals(-500.0, y); assertEquals(70_000, alt); assertEquals(360, hdg); assertEquals(1500, gs) }
+        assertEquals(listOf("radio"), s.events.map { it.kind }); assertEquals(500, s.events.single().text.length)
+        assertNull(sanitize(up.copy(meta = up.meta.copy(sessionId = "../../x")), BUILD_ID))
+    }
+
+    @Test fun rateLimitAndRowCap() = testApplication {
+        val store = object : HistoryStore by MemoryHistory() {
+            override fun trackRows(id: String) = HistoryLimits.MAX_TRACK_ROWS - 5L
+        }
+        app(store)
+        val up = record("quiet", 120).first.last()
+        val body = HistoryJson.encodeToString(UploadDto.serializer(), up)
+        assertTrue(up.track.size > 5)
+        assertEquals(HttpStatusCode.PayloadTooLarge, client.post("/sessions/$id?sid=$sid") { setBody(body) }.status, "row cap")
+        // 12 a minute per browser
+        var last = HttpStatusCode.OK
+        repeat(HistoryLimits.UPLOADS_PER_MIN_SID + 2) { last = client.post("/sessions/$id?sid=$sid") { setBody(body) }.status }
+        assertEquals(HttpStatusCode.TooManyRequests, last)
+    }
+
+    @Test fun aRebuiltSessionRecordsOnlyWhatCameAfterTheUpload() {
+        val g = GameCore(air, out = {}); val log = mutableListOf<LogEntry>(); g.record = { log += it }
+        val spec = g.newSpec("peak", Position.APPROACH, null, timed = false, Random(2))
+        g.start(spec)
+        val rec = Recorder(g, id, 1)
+        repeat(300) { g.step(1.0); rec.afterStep() }
+        val first = rec.take("{}")!!
+        repeat(100) { g.step(1.0); rec.afterStep() }
+        val second = rec.take("{}")!!
+        // a reload after the first upload: rebuilt from the log, recording from where the upload stopped
+        val b = GameCore(air, out = {}); b.replaying = true; b.start(spec)
+        val rec2 = Recorder(b, id, 1, uploadedUntil = first.meta.durationS)
+        for (e in log) if (e is LogEntry.Ticks) repeat(e.n) { b.step(e.dt); rec2.afterStep() } else if (e is LogEntry.Command) b.command(e.callsign, e.text, e.nlu)
+        b.replaying = false
+        val again = rec2.take("{}")!!
+        assertEquals(second.track, again.track)
+        assertEquals(second.events.filter { it.kind != "atis" }.map { it.t to it.text }, again.events.filter { it.kind != "atis" }.map { it.t to it.text })
+    }
+
+    /** Busy traffic for an hour, as uploaded (gzip JSON): within the 1–2 MB/hour budget. */
+    @Test fun anHourFitsTheSizeBudget() {
+        val (ups, _) = record("endless", 3600, seed = 6)
+        val bytes = ups.sumOf { gzip(HistoryJson.encodeToString(UploadDto.serializer(), it)).size }
+        val rows = ups.sumOf { it.track.size }
+        println("HISTORY 1h endless: $rows track rows, ${ups.sumOf { it.events.size }} events, ${bytes / 1024} KB gzip in ${ups.size} uploads")
+        assertTrue(bytes < 2 * 1024 * 1024, "$bytes bytes")
+        assertTrue(ups.all { gzip(HistoryJson.encodeToString(UploadDto.serializer(), it)).size < HistoryLimits.MAX_BODY })
+    }
+}

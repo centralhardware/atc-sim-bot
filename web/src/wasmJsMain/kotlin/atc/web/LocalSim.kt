@@ -27,11 +27,35 @@ private fun onLeave(cb: () -> Unit): Unit = js("""{
     document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'hidden') cb(); });
 }""")
 private fun perfNow(): Double = js("performance.now()")
+private fun newUuid(): String = js("(crypto.randomUUID ? crypto.randomUUID() : 'xxxxxxxx-xxxx-4xxx-8xxx-xxxxxxxxxxxx'.replace(/x/g, function () { return (Math.random() * 16 | 0).toString(16); }))")
+/** This browser's id for the history (kept in localStorage; its sessions are listed for it only). */
+fun browserSid(): String = js("""(function () {
+  var k = 'atc-sid', v = null;
+  try { v = localStorage.getItem(k); } catch (e) {}
+  if (!v) { v = (crypto.randomUUID ? crypto.randomUUID() : String(Math.random()).slice(2) + Date.now()).replace(/[^A-Za-z0-9_-]/g, ''); try { localStorage.setItem(k, v); } catch (e) {} }
+  return v;
+})()""")
+/** Gzips [body] in the browser and POSTs it; fire and forget ([keepalive] for a page that is going away). */
+private fun postGzip(url: String, body: String, keepalive: Boolean): Unit = js("""{
+    try {
+        var send = function (data, gz) {
+            var h = { 'Content-Type': 'application/json' }; if (gz) h['X-Body-Encoding'] = 'gzip';
+            fetch(url, { method: 'POST', body: data, headers: h, keepalive: keepalive && data.byteLength < 60000 }).catch(function (e) { console.log('[atc] upload', e); });
+        };
+        if (typeof CompressionStream !== 'undefined') {
+            new Response(new Blob([body]).stream().pipeThrough(new CompressionStream('gzip'))).arrayBuffer().then(function (b) { send(b, true); });
+        } else send(new TextEncoder().encode(body), false);
+    } catch (e) { console.log('[atc] upload', e); }
+}""")
 private fun consoleLog(s: String): Unit = js("console.log(s)")
 
 /** The open session as kept in localStorage: replaying [log] from [spec] on the same build rebuilds it exactly. */
 @Serializable
-private data class SavedRun(val spec: RunSpec, val log: List<LogEntry>)
+private data class SavedRun(
+    val spec: RunSpec, val log: List<LogEntry>,
+    /** The history recording: its id, start time, and how far it was uploaded. */
+    val sessionId: String = "", val startedAt: Long = 0, val uploadedUntil: Double = -1.0,
+)
 
 /** Fetches the sim's data files (airspace, ground, coastline, scenarios) before the sim is touched. */
 suspend fun loadDataFiles(client: HttpClient) = coroutineScope {
@@ -54,6 +78,17 @@ class LocalSim(private val scope: CoroutineScope, private val client: HttpClient
     /** Rebuilding a saved session: input waits. */
     var restoring = false; private set
     private var dirty = false
+    private var recorder: Recorder? = null
+    private val sid = browserSid()
+
+    /** Sends what the recorder has (all of it, with the summary, when [final]). */
+    private fun upload(final: Boolean = false, leaving: Boolean = false) {
+        val r = recorder ?: return
+        val up = r.take(spec?.let { json.encodeToString(SavedRun.serializer(), SavedRun(it, log.toList())) }.orEmpty(), force = final) ?: return
+        postGzip("${origin()}/sessions/${r.sessionId}?sid=$sid", HistoryJson.encodeToString(UploadDto.serializer(), up), leaving)
+        dirty = true
+    }
+    private fun step(dt: Double) { core.step(dt); recorder?.afterStep() }
 
     suspend fun init(onProgress: (String?) -> Unit) {
         loadDataFiles(client)
@@ -63,7 +98,11 @@ class LocalSim(private val scope: CoroutineScope, private val client: HttpClient
             if (e is LogEntry.Ticks && last is LogEntry.Ticks && last.dt == e.dt) log[log.lastIndex] = last.copy(n = last.n + e.n) else log += e
             dirty = true
         }
-        core.onEnd = { spec = null; log.clear(); clearSaved(); loop?.cancel(); loop = null }
+        core.onEnd = {
+            if (!core.replaying) { recorder?.afterStep(); upload(final = true) }
+            recorder = null
+            spec = null; log.clear(); clearSaved(); loop?.cancel(); loop = null
+        }
         core.onRadio = { m ->
             if ((m.from == "pilot" || m.from == "emergency") && Voice.enabled)
                 Voice.play("${origin()}/say?v=${pilotVoice(m.cs ?: m.text).voiceSeed}&t=${encodeUri(m.text)}")
@@ -71,14 +110,16 @@ class LocalSim(private val scope: CoroutineScope, private val client: HttpClient
         core.hello().forEach(deliver)
         consoleLog("[atc] sim ready")
         restore(onProgress)
-        onLeave { save() }
+        onLeave { upload(leaving = true); save() }
         scope.launch { while (isActive) { delay(5000); if (dirty) save() } }
+        scope.launch { while (isActive) { delay(30_000); if (core.running) upload() } }
     }
 
     private fun save() {
         val sp = spec ?: return
         dirty = false
-        storeSaved(json.encodeToString(SavedRun.serializer(), SavedRun(sp, log.toList())))
+        val r = recorder
+        storeSaved(json.encodeToString(SavedRun.serializer(), SavedRun(sp, log.toList(), r?.sessionId.orEmpty(), r?.startedAt ?: 0, r?.uploadedUntil ?: -1.0)))
     }
 
     private suspend fun restore(onProgress: (String?) -> Unit) {
@@ -94,12 +135,14 @@ class LocalSim(private val scope: CoroutineScope, private val client: HttpClient
         try {
             core.replaying = true
             core.start(saved.spec)
+            // the recording goes on: what was uploaded already is not recorded again
+            recorder = saved.sessionId.takeIf { it.isNotEmpty() }?.let { Recorder(core, it, saved.startedAt, saved.uploadedUntil) }
             val total = saved.log.sumOf { if (it is LogEntry.Ticks) it.n else 1 }.coerceAtLeast(1)
             var done = 0
             for (e in saved.log) {
                 when (e) {
                     is LogEntry.Ticks -> repeat(e.n) {
-                        core.step(e.dt)
+                        step(e.dt)
                         // let the page paint now and then
                         if (++done % 200 == 0) { onProgress("Restoring session… ${done * 100 / total}%"); yield() }
                     }
@@ -127,7 +170,7 @@ class LocalSim(private val scope: CoroutineScope, private val client: HttpClient
             while (isActive) {
                 delay(1000)
                 if (!core.running) break
-                if (!core.paused) core.step(core.speed.toDouble())
+                if (!core.paused) step(core.speed.toDouble())
             }
         }
     }
@@ -157,6 +200,7 @@ class LocalSim(private val scope: CoroutineScope, private val client: HttpClient
         // live traffic can't be replayed: those sessions aren't saved
         spec = sp.takeIf { Scenario.byId(sp.scenario).source != "live" }
         core.start(sp)
+        recorder = Recorder(core, newUuid(), nowMs()).also { it.afterStep() }
         save()
         startLoop()
     }

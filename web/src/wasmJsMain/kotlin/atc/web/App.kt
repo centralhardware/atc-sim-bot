@@ -122,7 +122,8 @@ private fun SidePanel(store: Store, modifier: Modifier) {
         s.live?.takeIf { s.running }?.let { Text(it, color = if (it.endsWith("ok")) GREEN else ALERT, fontWeight = FontWeight.Medium) }
         s.timeLeftS?.takeIf { s.running }?.let { Text("TIME LEFT %d:%02d".fmt((it / 60).toInt(), (it % 60).toInt()), color = if (it < 120) EMERG else MID) }
         // scenario picker: replaces the plain Start
-        if (!s.running) Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        store.viewer?.let { ViewerControls(store, it) }
+        if (!s.running && store.viewer == null) Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
             // the controller position: its own row, a two-way segmented control
             Text("YOUR POSITION", color = DIM, fontSize = 11.sp)
             Row(Modifier.fillMaxWidth().border(1.dp, SEL, MaterialTheme.shapes.small)) {
@@ -164,6 +165,7 @@ private fun SidePanel(store: Store, modifier: Modifier) {
                 }
                 Text(sc.description, color = DIM, fontSize = 11.sp)
             }
+            HistoryList(store)
         }
         // alerts
         s.gameOver?.let { Text("$it — GAME OVER", color = ALERT, fontWeight = FontWeight.Medium) }
@@ -280,13 +282,57 @@ private fun ScoreLog(store: Store, modifier: Modifier) {
         items(ev.size) { i ->
             val e = ev[i]
             val sel = e.cs.any { it == store.selected }
-            Row(Modifier.fillMaxWidth().background(if (sel) Color(0x22FFFFFF) else Color.Transparent).clickable { e.cs.firstOrNull()?.let { store.selected = it } }) {
+            Row(Modifier.fillMaxWidth().background(if (sel) Color(0x22FFFFFF) else Color.Transparent).clickable {
+                e.cs.firstOrNull()?.let { store.selected = it }
+                // in a recording: jump to that moment
+                if (store.viewer != null) store.seek(e.t)
+            }) {
                 Text("%02d:%02d ".fmt((e.t / 60).toInt(), (e.t % 60).toInt()), color = DIM, fontSize = 11.sp)
                 Text((if (e.delta > 0) "+${e.delta}" else "−${-e.delta}").padStart(5) + " ", color = if (e.delta > 0) GREEN else ALERT, fontSize = 11.sp, fontWeight = FontWeight.Medium)
                 Text(e.text, fontSize = 11.sp, modifier = Modifier.weight(1f))
                 Text(" ${totals[i]}", color = DIM, fontSize = 11.sp)
             }
         }
+    }
+}
+
+/** This browser's recorded sessions; a click opens one in the viewer. */
+@Composable
+private fun HistoryList(store: Store) {
+    LaunchedEffect(Unit) { store.loadHistory() }
+    val list = store.history ?: return
+    if (list.isEmpty()) return
+    Text("HISTORY", color = DIM, fontSize = 11.sp, modifier = Modifier.padding(top = 6.dp))
+    for (m in list.take(50)) Row(Modifier.fillMaxWidth().border(1.dp, DIM).clickable { store.openHistory(m.sessionId) }.padding(5.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Text(dateTime(m.startedAt), color = DIM, fontSize = 11.sp)
+        Text(m.scenario, fontSize = 11.sp, modifier = Modifier.weight(1f))
+        Text("%d:%02d".fmt((m.durationS / 60).toInt(), (m.durationS % 60).toInt()), color = DIM, fontSize = 11.sp)
+        Text("${m.score}", fontSize = 11.sp)
+        Text(if (m.ended) m.grade else "…", color = MID, fontSize = 11.sp)
+    }
+}
+
+/** Playback of a recorded session: play/pause, speed, scrubber. */
+@Composable
+private fun ViewerControls(store: Store, v: Viewer) {
+    Column(Modifier.fillMaxWidth().border(1.dp, SEL).padding(6.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Row {
+            Text("REPLAY  ${v.detail.meta.scenario}  ${dateTime(v.detail.meta.startedAt)}", color = SEL, fontWeight = FontWeight.Medium, fontSize = 12.sp)
+            Spacer(Modifier.weight(1f))
+            SmallButton("CLOSE", MID) { store.closeViewer() }
+        }
+        Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+            SmallButton(if (v.playing) "PAUSE" else "PLAY", if (v.playing) MID else SEL) {
+                if (!v.playing && v.t >= v.end) store.seek(0.0)
+                v.playing = !v.playing
+            }
+            for (x in listOf(1, 2, 4, 8, 16)) SmallButton("${x}x", if (v.speed == x) SEL else DIM) { v.speed = x }
+            Text("%d:%02d / %d:%02d".fmt((v.t / 60).toInt(), (v.t % 60).toInt(), (v.end / 60).toInt(), (v.end % 60).toInt()), color = MID, fontSize = 11.sp)
+        }
+        Slider(value = v.t.toFloat(), onValueChange = { store.seek(it.toDouble()) }, valueRange = 0f..v.end.toFloat().coerceAtLeast(1f))
+        Text("Final score ${v.detail.meta.score} · ${v.detail.meta.landed} landed" + (v.detail.meta.endReason.takeIf { it.isNotEmpty() }?.let { " · $it" } ?: ""),
+            color = DIM, fontSize = 11.sp)
     }
 }
 

@@ -44,6 +44,8 @@ class GameCore(
     /** A session is open (started and not ended). */
     var running = false; private set
     var spec: RunSpec? = null; private set
+    /** Why the last session ended (null: still open, or closed by the controller). */
+    var endReason: String? = null; private set
     /** While true nothing goes out (a log being replayed). */
     var replaying = false
     /** Sees every tick and command of the open session, in order. */
@@ -103,8 +105,13 @@ class GameCore(
             conflicts = s.conflicts.map { listOf(it.first, it.second) },
             runwayBusy = s.runwayBusyUntil.filter { it.value > s.simTime }.mapValues { it.value - s.simTime },
             notes = s.log.toList(),
-            weather = WxLevel.entries.flatMap { lv -> s.weather.mapNotNull { c -> c.contour(lv)?.let { pts -> WxContourDto(lv.ordinal + 1, pts.map { listOf(it.x, it.y) }) } } },
-            planes = s.active().map { p ->
+            weather = weatherDtos(s),
+            planes = planeDtos(s),
+        )
+    }
+
+    /** The planes as the scope shows them. */
+    fun planeDtos(s: Sim): List<PlaneDto> = s.active().map { p ->
                 PlaneDto(
                     cs = p.callsign, spoken = Phrase.callsign(p), type = p.type.code, heavy = p.type.heavy,
                     x = p.pos.x, y = p.pos.y, alt = p.alt, hdg = p.hdg, ias = p.ias, gs = p.vel.len() * 3600, vs = p.vs,
@@ -112,9 +119,11 @@ class GameCore(
                     cmdHdg = p.cmdHdg, cmdAlt = p.cmdAlt, cmdIas = p.cmdIas,
                     star = if (p.departure) p.sid?.name ?: "" else p.fsm.star.name, origin = route(p), rwy = p.fsm.rwy?.id ?: p.expectedRunway, approach = p.approachName, departure = p.departure, ai = p.ai, emergency = p.emergency?.label,
                 )
-            },
-        )
-    }
+            }
+
+    /** The weather radar contours. */
+    fun weatherDtos(s: Sim): List<WxContourDto> =
+        WxLevel.entries.flatMap { lv -> s.weather.mapNotNull { c -> c.contour(lv)?.let { pts -> WxContourDto(lv.ordinal + 1, pts.map { listOf(it.x, it.y) }) } } }
 
     /** "HH:MMZ" now (the live feed's clock). */
     private fun utcClock(): String {
@@ -170,7 +179,7 @@ class GameCore(
         val s = Sim(air, r, sc, departures = true, seed = spec.seed ?: (r.nextLong(1, 1_000_000_000L)),
             live = if (sc.source == "live") live() else null, position = position, aiOthers = true, timed = spec.timed)
             .apply { variedReadbacks = true }.apply(configure)
-        sim = s; this.spec = spec; running = true; paused = false; scoreSent = 0
+        sim = s; this.spec = spec; running = true; paused = false; scoreSent = 0; endReason = null
         radio.clear()
         s.atisIdx = s.rnd.nextInt(4)
         emit(null, "system", if (position == Position.DEPARTURE) "Kuala Lumpur Departure open. Departures off 32L and 32R on their SIDs; arrivals are worked by Approach (dimmed)."
@@ -196,6 +205,7 @@ class GameCore(
     fun end(reason: String?, failed: Boolean = true) {
         val s = sim ?: return
         if (!running) return
+        endReason = reason ?: "Closed by the controller"
         emit(null, "system", (reason?.let { if (failed) "$it. GAME OVER. " else "$it. " } ?: "") + "Approach closed. Final score ${s.score}, ${s.landed} landed.")
         if (!replaying) { pushScore(); out(summary(s, reason ?: "Closed by the controller")) }
         running = false

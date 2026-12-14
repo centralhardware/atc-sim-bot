@@ -26,6 +26,55 @@ class Store(private val scope: CoroutineScope) {
     val scoreEvents = mutableStateListOf<ScoreEventDto>()
     /** The latest score change, shown as a toast and next to the plane for a few seconds (wall-clock ms it arrived). */
     var lastScore by mutableStateOf<Pair<ScoreEventDto, Double>?>(null)
+    /** This browser's recorded sessions (null: not loaded, or history is off on the server). */
+    var history by mutableStateOf<List<atc.SessionMetaDto>?>(null)
+    /** A recorded session being played back (the scope shows it instead of the sim). */
+    var viewer by mutableStateOf<Viewer?>(null)
+    private var viewerJob: Job? = null
+
+    fun loadHistory() = scope.launch {
+        history = runCatching {
+            val r = client.get("${pageOrigin()}/sessions?sid=${browserSid()}")
+            if (r.status.value != 200) null
+            else atc.HistoryJson.decodeFromString(kotlinx.serialization.builtins.ListSerializer(atc.SessionMetaDto.serializer()), r.bodyAsText())
+        }.getOrNull()
+    }
+
+    fun openHistory(id: String) = scope.launch {
+        busy = "Loading the recording…"
+        val d = runCatching {
+            atc.HistoryJson.decodeFromString(atc.SessionDetailDto.serializer(), client.get("${pageOrigin()}/sessions/$id?sid=${browserSid()}").bodyAsText())
+        }.getOrNull()
+        busy = null
+        if (d == null) { error = "could not load that session"; return@launch }
+        val v = Viewer(d)
+        viewer = v; summary = null; selected = null; trails.clear(); lastTrailTime = -1.0
+        seek(0.0)
+        viewerJob?.cancel()
+        viewerJob = scope.launch {
+            while (isActive) {
+                delay(250)
+                if (v.playing) { seek((v.t + 0.25 * v.speed).coerceAtMost(v.end)); if (v.t >= v.end) v.playing = false }
+            }
+        }
+    }
+
+    /** Moves the playback to [t]: scope, radio and score log as they were then. */
+    fun seek(t: Double) {
+        val v = viewer ?: return
+        v.t = t.coerceIn(0.0, v.end)
+        receive(v.stateAt(v.t))
+        radio.clear(); radio += v.radioAt(v.t)
+        scoreEvents.clear(); scoreEvents += v.scoreAt(v.t)
+    }
+
+    fun closeViewer() {
+        viewerJob?.cancel(); viewer = null
+        radio.clear(); scoreEvents.clear(); trails.clear(); lastTrailTime = -1.0
+        state = StateMsg(running = false, speed = 1)
+        loadHistory()
+    }
+
     /** The side panel shows the score log instead of the radio. */
     var showScore by mutableStateOf(false)
     var selected by mutableStateOf<String?>(null)
