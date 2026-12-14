@@ -32,7 +32,6 @@ class Game(
     var sim: Sim? = null; private set
     var speed = 1; private set
     private var job: Job? = null
-    private var info = "Alpha"
     private val radio = ArrayDeque<RadioMsg>()
 
     // ---- protocol: server → client ----
@@ -78,7 +77,7 @@ class Game(
                 GroundAcDto(p.callsign, p.type.code, p.pos.x, p.pos.y, p.hdg, m.stage.name, m.stand.ref) } },
             live = if (s.isLive) "LIVE %s · %s".format(java.time.LocalTime.now(java.time.ZoneOffset.UTC).withNano(0).toString().take(5) + "Z", s.liveStatus ?: "connecting") else null,
             scenario = s.scenario.id, timeLeftS = s.scenario.timeLimitMin?.takeIf { s.timed }?.let { (it * 60 - s.simTime).coerceAtLeast(0.0) },
-            time = s.simTime, score = s.score, landed = s.landed, info = info,
+            time = s.simTime, score = s.score, landed = s.landed, info = s.atis, windGust = s.windGustKt?.roundToInt(), visibility = s.fieldVisibilityM(), ceiling = s.fieldCeilingFt(),
             windFrom = s.windFrom.roundToInt(), windKt = s.windKt.roundToInt(), qnh = s.qnh,
             gameOver = s.gameOver,
             conflicts = s.conflicts.map { listOf(it.first, it.second) },
@@ -152,9 +151,9 @@ class Game(
             live = if (sc.source == "live") liveSource ?: LiveFeed.shared(air) else null, position = position, aiOthers = true, timed = timed).apply { variedReadbacks = true }.apply(configure)
         sim = s
         radio.clear()
-        info = listOf("Alpha", "Bravo", "Charlie", "Delta").random(s.rnd)
+        s.atisIdx = s.rnd.nextInt(4)
         emit(null, "system", if (position == Position.DEPARTURE) "Kuala Lumpur Departure open. Departures off 32L and 32R on their SIDs; arrivals are worked by Approach (dimmed)."
-            else "Kuala Lumpur Approach open. Runways 32L and 32R, information $info. Departures are worked by Departure (dimmed).")
+            else "Kuala Lumpur Approach open. Runways 32L and 32R, information ${s.atis}. Departures are worked by Departure (dimmed).")
         job = scope.launch { loop(s) }
         pushState()
     }
@@ -199,6 +198,7 @@ class Game(
                 for (e in s.tick(speed.toDouble())) onEvent(s, e)
                 pushState()
                 s.metarNote?.let { emit(null, "system", it); s.metarNote = null }
+                s.systemNotes.forEach { emit(null, "system", it) }; s.systemNotes.clear()
                 s.gameOver?.let { end(it) }
                 s.finished?.let { end(it, failed = false) }
             }
@@ -233,7 +233,7 @@ class Game(
         val cs = Phrase.callsign(p)
         when (e) {
             is Event.Spawned -> {
-                emit(p.callsign, "pilot", s.initialCall(p, info))
+                emit(p.callsign, "pilot", s.initialCall(p, s.atis))
                 if (s.scenario.tips && s.spawned <= 3) emit(null, "system",
                     "Tip: ${p.callsign} flies the ${p.fsm.star.name}. Vector it (${p.callsign} H270 A40), clear it for the ILS " +
                         "(ILS ${p.expectedRunway}), and hand it to tower (HO) once it is established.")

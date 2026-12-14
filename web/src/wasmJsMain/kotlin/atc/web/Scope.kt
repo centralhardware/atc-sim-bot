@@ -65,6 +65,7 @@ private val STCA = Color(0xFFFF4040)
 private val EMERGENCY = Color(0xFFFFA040)
 private val TOOL = Color(0xFFFFE066)
 private val INFO = Color(0xFFB0C0D0)
+private val ALERT_WX = Color(0xFFE0A030)
 /** Weather radar levels on the dark scope (muted, TopSky-like): light, moderate, heavy, extreme. */
 private val WX_LEVELS = listOf(Color(0xFF2F5F7A), Color(0xFF3F8A5A), Color(0xFFB09A35), Color(0xFFB0485A))
 private val APPROACH = Color(0xFF4A6A5E)
@@ -261,7 +262,8 @@ fun Scope(store: Store, mono: FontFamily, modifier: Modifier) {
         val s = store.state
         Column(Modifier.align(androidx.compose.ui.Alignment.TopStart).padding(10.dp)) {
             Text("$clock UTC", color = INFO, fontSize = 14.sp)
-            Text("QNH ${s.qnh}  WIND %03d/%02d".fmt(s.windFrom.let { if (it == 0) 360 else it }, s.windKt), color = INFO, fontSize = 12.sp)
+            Text("QNH ${s.qnh}  WIND %03d/%02d".fmt(s.windFrom.let { if (it == 0) 360 else it }, s.windKt) + (s.windGust?.let { "G$it" } ?: ""), color = INFO, fontSize = 12.sp)
+            Text("VIS ${if (s.visibility >= 9999) "10KM+" else "${s.visibility}M"}  CLG ${s.ceiling}FT", color = if (s.visibility < 5000 || s.ceiling < 1500) ALERT_WX else INFO, fontSize = 12.sp)
             Text("RWY 32L 32R  ATIS ${s.info.ifEmpty { "-" }}  SIM ${s.speed}x", color = INFO, fontSize = 12.sp)
             Row(Modifier.padding(top = 4.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                 Text("VECTOR", color = UNCONCERNED, fontSize = 11.sp)

@@ -142,4 +142,55 @@ class WeatherTest {
         }
         assertTrue(windshear >= 3, "windshear go-arounds: $windshear of 4")
     }
+
+    // ---- wind and ATIS ----
+
+    @Test fun atisChangesOnSignificantWindAndCrewsReportIt() {
+        val s = sim().apply { windFrom = 300.0; windKt = 8.0 }
+        val p = plane(s, "AT1", Vec(0.0, -30.0), 9000.0, 360.0)
+        p.fsm.process(InitialCallEvent)
+        repeat(5) { s.tick(1.0) }
+        val first = s.atis
+        assertTrue(s.systemNotes.isEmpty())
+        // small drift: same letter
+        s.windFrom = 310.0; s.windKt = 12.0
+        repeat(5) { s.tick(1.0) }
+        assertEquals(first, s.atis)
+        // a 40° shift at 12 kt: new letter, announced, and the crew reports it within two minutes
+        s.windFrom = 350.0
+        val calls = mutableListOf<String>()
+        repeat(150) { s.tick(1.0).filterIsInstance<Event.PilotCall>().forEach { calls += it.text } }
+        assertNotEquals(first, s.atis)
+        assertTrue(s.systemNotes.any { it.startsWith("ATIS information ${s.atis} now current: wind 350 degrees 12 knots") }, s.systemNotes.toString())
+        assertTrue(calls.any { it.endsWith("we have information ${s.atis}") }, calls.toString())
+        // a cell over the field: visibility band changes, another letter
+        val before = s.atis
+        s.weather += staticCell(Vec(0.0, 0.0), 1.0)
+        s.tick(1.0)
+        assertNotEquals(before, s.atis)
+        assertTrue(s.atisText().contains("thunderstorm in the vicinity"))
+    }
+
+    @Test fun gustsAndTailwindNote() {
+        val s = sim().apply { windFrom = 300.0; windKt = 8.0 }
+        s.tick(1.0)
+        assertNull(s.windGustKt)
+        // a strong cell near the field: outflow gusts
+        s.weather += staticCell(Vec(6.0, 0.0), 1.0)
+        s.tick(1.0)
+        assertTrue((s.windGustKt ?: 0.0) >= 18, "gust ${s.windGustKt}")
+        // wind from behind the 32s: a tailwind note, once
+        val t = sim().apply { windFrom = 150.0; windKt = 14.0 }
+        repeat(3) { t.tick(1.0) }
+        assertTrue(t.tailwind32() > 10)
+        assertEquals(1, t.systemNotes.count { it.startsWith("Tailwind") }, t.systemNotes.toString())
+    }
+
+    @Test fun windShiftsOverASession() {
+        val s = Sim(air, Random(3)).apply { nextSpawn = 1e9; weatherEnabled = false; pilotCalls = false; windFrom = 300.0 }
+        val dirs = mutableListOf<Double>()
+        repeat(4 * 3600) { s.tick(1.0); if (it % 60 == 0) dirs += s.windFrom }
+        val spread = dirs.maxOf { d -> dirs.maxOf { kotlin.math.abs(angleDiff(d, it)) } }
+        assertTrue(spread >= 20, "wind spread $spread over 4 h")
+    }
 }

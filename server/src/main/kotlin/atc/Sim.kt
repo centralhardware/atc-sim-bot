@@ -9,6 +9,9 @@ const val VISUAL_RANGE_NM = 20.0
 const val VISUAL_JOIN_MIN_NM = 3.0
 const val VISUAL_JOIN_NM = 4.0
 const val VISUAL_JOIN_MAX_NM = 5.0
+/** Mean time between spontaneous wind shifts; the published tailwind limit on the 32s. */
+const val WIND_SHIFT_MEAN_S = 1800.0
+const val TAILWIND_LIMIT_KT = 10.0
 const val SECTOR_NM = 100.0 // real STAR entry fixes lie up to ~93 NM out
 const val LATERAL_SEP_NM = 3.0
 const val VERTICAL_SEP_FT = 1000.0
@@ -137,6 +140,8 @@ class Plane(
     var expectRwy: String? = null
     /** The crew has reported the field in sight (a visual approach may be cleared), or owes that report. */
     var fieldInSight = false
+    /** A new ATIS is out: the crew reports having it at this sim time. */
+    var atisReportAt: Double? = null
     var fieldReportDue = false
     val expectedRunway get() = expectRwy ?: fsm.star.runway
 
@@ -482,6 +487,9 @@ class Sim(val air: Airspace, val rnd: Random = Random.Default, val scenario: Sce
             p.runwayInSight = true
             return "$cs, runway in sight"
         }
+        p.atisReportAt?.let { at ->
+            if (simTime >= at) { p.atisReportAt = null; p.lastRequestAt = simTime; return "$cs, we have information $atis" }
+        }
         if (p.fieldReportDue && !p.fieldInSight && fieldVisible(p)) {
             p.fieldReportDue = false; p.fieldInSight = true; p.lastRequestAt = simTime
             return "$cs, field in sight"
@@ -702,9 +710,79 @@ class Sim(val air: Airspace, val rnd: Random = Random.Default, val scenario: Sce
 
     private fun driftWind(dt: Double) {
         windFrom = norm360(windFrom + scenario.windShiftDegPerMin * dt / 60)
-        if (!windDrifts) return
-        windFrom = norm360(windFrom + (rnd.nextDouble() - 0.5) * 0.1 * dt)
-        windKt = (windKt + (rnd.nextDouble() - 0.5) * 0.05 * dt).coerceIn(0.0, 30.0)
+        if (windDrifts) {
+            windFrom = norm360(windFrom + (rnd.nextDouble() - 0.5) * 0.1 * dt)
+            windKt = (windKt + (rnd.nextDouble() - 0.5) * 0.05 * dt).coerceIn(0.0, 30.0)
+            // now and then a real shift: 20-45° over a few minutes (a front, a sea breeze setting in)
+            if (shiftTo == null && rnd.nextDouble() < dt / WIND_SHIFT_MEAN_S) shiftTo = norm360(windFrom + rnd.nextDouble(20.0, 45.0) * (if (rnd.nextBoolean()) 1 else -1))
+            shiftTo?.let { t ->
+                val d = angleDiff(windFrom, t)
+                if (abs(d) <= 10.0 * dt / 60) { windFrom = t; shiftTo = null } else windFrom = norm360(windFrom + sign(d) * 10.0 * dt / 60)
+            }
+        }
+        windGustKt = gustNow()
+        checkAtis()
+    }
+    private var shiftTo: Double? = null
+
+    /** Gusts: a strong wind is gusty; a cell near the field adds its outflow. Reported (as METAR) only 10 kt above the mean. */
+    var windGustKt: Double? = null
+    private fun gustNow(): Double? {
+        val base = if (windKt >= 15) 8.0 else 0.0
+        val outflow = weather.maxOfOrNull { c ->
+            val near = (1 - ((c.centre.len() - c.radiusOf(WxLevel.LIGHT)) / 15).coerceIn(0.0, 1.0))
+            c.intensity * near * 25
+        } ?: 0.0
+        val extra = max(base, outflow)
+        return if (extra >= 10) windKt + extra else null
+    }
+
+    /** Tailwind on the 32s (gusts included), knots; negative is a headwind. */
+    fun tailwind32(): Double = -(windGustKt ?: windKt) * cos(Math.toRadians(windFrom - 326.0))
+    private var tailwindNoted = false
+
+    // ---- ATIS ----
+
+    /** The current ATIS letter (index into the alphabet). */
+    var atisIdx = 0
+    val atis: String get() = phonetic('A' + atisIdx)
+    /** System lines for the game to show (ATIS changes, tailwind), drained by it. */
+    val systemNotes = mutableListOf<String>()
+
+    private data class AtisWx(val windFrom: Double, val windKt: Double, val gust: Double?, val vis: Int, val ceiling: Int, val qnh: Int)
+    private var atisWx: AtisWx? = null
+    private fun visBand(m: Int) = when { m >= 5000 -> 2; m >= 1500 -> 1; else -> 0 }
+    private fun ceilBand(ft: Int) = when { ft >= 1500 -> 2; ft >= 1000 -> 1; else -> 0 }
+
+    /** A significant change (wind 30°+ at 10 kt+, speed or gust 10 kt, visibility or ceiling band, QNH): next letter. */
+    private fun checkAtis() {
+        val now = AtisWx(windFrom, windKt, windGustKt, fieldVisibilityM(), fieldCeilingFt(), qnh)
+        val was = atisWx ?: run { atisWx = now; return }
+        val significant = abs(angleDiff(was.windFrom, now.windFrom)) >= 30 && max(was.windKt, now.windKt) >= 10 ||
+            abs(was.windKt - now.windKt) >= 10 ||
+            (was.gust == null) != (now.gust == null) || was.gust != null && now.gust != null && abs(was.gust - now.gust) >= 10 ||
+            visBand(was.vis) != visBand(now.vis) || ceilBand(was.ceiling) != ceilBand(now.ceiling) || was.qnh != now.qnh
+        if (significant) {
+            atisWx = now
+            atisIdx = (atisIdx + 1) % 26
+            systemNotes += "ATIS information $atis now current: ${atisText()}"
+            // the crews on frequency pick it up and say so, each in its own time
+            for (p in active()) if (!p.ai && p.fsm.contacted && !p.phase.onLocaliser) p.atisReportAt = simTime + rnd.nextDouble(20.0, 120.0)
+        }
+        val tw = tailwind32()
+        if (tw > TAILWIND_LIMIT_KT && !tailwindNoted) {
+            tailwindNoted = true
+            systemNotes += "Tailwind %.0f kt on runways 32L/32R is over the %d kt limit: a change to runways 14 would be due (the 14s are not simulated)".format(tw, TAILWIND_LIMIT_KT.toInt())
+        } else if (tw < TAILWIND_LIMIT_KT - 3) tailwindNoted = false
+    }
+
+    /** The ATIS weather line: "wind 240 degrees 18 knots gusting 28, visibility 3000 metres, ceiling 1500 feet, QNH 1009". */
+    fun atisText(): String {
+        val w = "wind %03d degrees %d knots".format(windFrom.roundToInt().let { if (it == 0) 360 else it }, windKt.roundToInt()) +
+            (windGustKt?.let { " gusting ${it.roundToInt()}" } ?: "")
+        val vis = fieldVisibilityM().let { if (it >= 9999) "visibility 10 kilometres or more" else "visibility $it metres" }
+        val cb = if (WeatherSystem.levelAt(weather, Vec(0.0, 0.0)) != null || weather.any { it.centre.len() < 15 && it.intensity > WxLevel.HEAVY.threshold }) ", thunderstorm in the vicinity" else ""
+        return "$w, $vis, ceiling ${fieldCeilingFt()} feet$cb, QNH $qnh"
     }
 
     /** Wind velocity in NM/s (blowing towards windFrom + 180). */

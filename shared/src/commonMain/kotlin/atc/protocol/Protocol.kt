@@ -90,6 +90,8 @@ data class StateMsg(
     val live: String? = null,
     val time: Double = 0.0, val score: Int = 0, val landed: Int = 0, val info: String = "",
     val windFrom: Int = 0, val windKt: Int = 0, val qnh: Int = 1013,
+    /** Gust (METAR style: only when 10 kt+ above the mean), field visibility (m) and ceiling (ft). */
+    val windGust: Int? = null, val visibility: Int = 9999, val ceiling: Int = 3000,
     val gameOver: String? = null,
     val conflicts: List<List<String>> = emptyList(),
     val runwayBusy: Map<String, Double> = emptyMap(),
