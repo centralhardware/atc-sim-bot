@@ -25,6 +25,8 @@ class Game(
     private val store: SessionStore? = null,
     private val sid: String? = null,
     private val flushMs: Long = 5000,
+    /** This server's build (tests override it). */
+    private val buildId: String = BUILD_ID,
     private val configure: Sim.() -> Unit = {},
 ) {
     private val lock = Mutex()
@@ -140,6 +142,8 @@ class Game(
 
     /** Writes the pending log now (tests; normally every [flushMs]). */
     internal suspend fun flush() = lock.withLock { flushLocked() }
+    /** One tick now, paused or not (tests). */
+    internal suspend fun stepNow() = lock.withLock { sim?.let { stepLocked(it, 1.0) } }
 
     /**
      * After a restart: if this browser had a session running, rebuild it by replaying its log (no radio, audio or
@@ -152,6 +156,14 @@ class Game(
         val saved = withContext(Dispatchers.IO) { runCatching { st.load(id) }.onFailure { System.err.println("session store load: ${it.message}") }.getOrNull() } ?: return
         lock.withLock {
             if (sim != null) return@withLock
+            // recorded by another build: replaying it on this code would rebuild a different session (other spawns,
+            // other STARs, commands landing on the wrong planes); say so and let the controller start afresh
+            if (saved.spec.build != buildId) {
+                storeCall("end") { s2, id2 -> s2.end(id2) }
+                emit(null, "system", "The server was updated while your session was running; a session from an older version can't be " +
+                    "restored exactly, so it was closed. Press Start for a new session.")
+                return@withLock
+            }
             val s = startLocked(saved.spec, fresh = false)
             seq = saved.log.size
             replaying = true
@@ -217,7 +229,7 @@ class Game(
     /** Starts a session at [position]; the other position's traffic is flown by the AI controller. */
     suspend fun start(scenarioId: String? = null, position: Position = Position.APPROACH, seed: Long? = null, timed: Boolean = true) = lock.withLock {
         if (job?.isActive == true) return@withLock
-        startLocked(RunSpec(scenarioId, position == Position.DEPARTURE, seed, rnd().nextLong(), timed), fresh = true)
+        startLocked(RunSpec(scenarioId, position == Position.DEPARTURE, seed, rnd().nextLong(), timed, buildId), fresh = true)
         Unit
     }
 
