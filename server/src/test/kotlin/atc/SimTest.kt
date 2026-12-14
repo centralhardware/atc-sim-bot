@@ -996,4 +996,100 @@ class SimTest {
         assertTrue(r.spawned > before, "generated arrivals after the replay: ${r.spawned - before}")
         assertEquals(null, r.finished)
     }
+
+    // ---- every way onto 32R: each must turn onto the localiser and land ----
+
+    private fun landsOn32R(sim: Sim, p: Plane, what: String, maxS: Int = 3600) {
+        val phases = mutableListOf(p.phase)
+        repeat(maxS) {
+            if (p.phase.terminal) return@repeat
+            sim.tick(1.0)
+            if (phases.last() != p.phase) phases += p.phase
+            if (p.phase == Phase.ON_GLIDESLOPE && !p.ai) sim.apply(p, parseCommands("HO")!!)
+        }
+        assertEquals(Phase.LANDED, p.phase, "$what: phases $phases, ${sim.renderScope(1)}")
+        assertSame(r32r, p.fsm.rwy, "$what: landed on ${p.fsm.rwy?.id}")
+    }
+
+    private fun wind(sim: Sim, kt: Double) = sim.apply { windKt = kt; windFrom = 240.0 }
+
+    /** Ten miles before the STAR's clearance limit, on the STAR's last leg, descending via the STAR. */
+    private fun onStarNearEnd(sim: Sim, cs: String, s: Star = star): Plane {
+        val end = s.legs.last().fix; val prev = s.legs[s.legs.lastIndex - 1].fix
+        val back = (prev.pos - end.pos).let { d -> Vec(d.x / d.len(), d.y / d.len()) }
+        return Plane(cs, "x", air.types.getValue("A320"), Vec(end.pos.x + back.x * 10, end.pos.y + back.y * 10), 7000.0,
+            (end.pos - prev.pos).bearing(), 230.0, s).also {
+            sim.planes += it; it.fsm.process(DirectEvent(end, s.legs.lastIndex)); it.viaStar = true
+        }
+    }
+
+    @Test fun path32rOnTheStar() {
+        for (kt in listOf(0.0, 15.0)) for (s in air.stars) {
+            val sim = wind(sim(), kt)
+            val p = onStarNearEnd(sim, "A${s.entry.name}", s)
+            sim.apply(p, parseCommands("ILS 32R")!!)
+            landsOn32R(sim, p, "(a) ${s.name} wind $kt")
+        }
+    }
+
+    @Test fun path32rViaMotka() {
+        for (kt in listOf(0.0, 15.0)) {
+            val sim = wind(sim(), kt)
+            val p = onStarNearEnd(sim, "B1")
+            assertTrue(sim.apply(p, parseCommands("ILS 32R VIA MOTKA")!!).first.contains("via MOTKA"))
+            landsOn32R(sim, p, "(b) on the STAR, wind $kt")
+            val m = air.fix("MOTKA")!!
+            val sim2 = wind(sim(), kt)
+            val v = plane(sim2, "B3", Vec(m.pos.x + 10, m.pos.y - 4), 6000.0, 290.0, ias = 230.0)
+            sim2.apply(v, parseCommands("ILS 32R VIA MOTKA")!!)
+            landsOn32R(sim2, v, "(b) vectored, wind $kt")
+        }
+    }
+
+    @Test fun path32rDirectMotkaThenIls() {
+        val m = air.fix("MOTKA")!!
+        for (kt in listOf(0.0, 15.0)) for (late in listOf(false, true)) {
+            val sim = wind(sim(), kt)
+            val p = plane(sim, "C1", Vec(m.pos.x + 12, m.pos.y - 3), 6000.0, 280.0, ias = 230.0)
+            sim.apply(p, parseCommands("DCT MOTKA")!!)
+            // cleared while still on the direct, or only once at MOTKA (then on its own heading)
+            if (late) repeat(600) { if (p.phase == Phase.DIRECT) sim.tick(1.0) }
+            sim.apply(p, parseCommands("ILS 32R")!!)
+            landsOn32R(sim, p, "(c) late=$late wind $kt")
+        }
+    }
+
+    @Test fun path32rVectorsToMotkaThenIls() {
+        val m = air.fix("MOTKA")!!
+        for (kt in listOf(0.0, 15.0)) for (off in listOf(-6.0, 6.0)) {
+            val sim = wind(sim(), kt)
+            val start = Vec(m.pos.x + off, m.pos.y - 8)
+            val p = plane(sim, "D1", start, 6000.0, (m.pos - start).bearing(), ias = 220.0)
+            sim.apply(p, parseCommands("ILS 32R")!!)
+            landsOn32R(sim, p, "(d) offset $off wind $kt")
+        }
+    }
+
+    @Test fun path32rFromTheHold() {
+        for (kt in listOf(0.0, 15.0)) for (fix in listOf("KARBO", "MOTKA")) {
+            val sim = wind(sim(), kt)
+            val f = air.fix(fix)!!
+            val p = plane(sim, "E1", Vec(f.pos.x + 5, f.pos.y + 2), 6000.0, 250.0, ias = 220.0)
+            sim.apply(p, parseCommands("HOLD $fix")!!)
+            repeat(400) { sim.tick(1.0) }
+            assertEquals(Phase.HOLDING, p.phase)
+            sim.apply(p, parseCommands("ILS 32R")!!)
+            landsOn32R(sim, p, "(e) hold $fix wind $kt")
+        }
+    }
+
+    @Test fun path32rAiApproach() {
+        for (kt in listOf(0.0, 15.0)) for (s in air.stars.filter { it.runway == "32R" }) {
+            val sim = wind(sim(), kt)
+            val p = onStarNearEnd(sim, "F${s.entry.name}", s)
+            p.fsm.process(AssignEvent(Owner.AI_APPROACH))
+            assertEquals("32R", p.expectedRunway)
+            landsOn32R(sim, p, "(f) ${s.name} wind $kt")
+        }
+    }
 }
