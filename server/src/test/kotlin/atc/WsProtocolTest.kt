@@ -17,7 +17,7 @@ class WsProtocolTest {
     private lateinit var sessions: Sessions
 
     private fun ApplicationTestBuilder.setup(max: Int = 20) = application {
-        sessions = Sessions(this, air, max = max, clock = { now }) { scope ->
+        sessions = Sessions(this, air, max = max, clock = { now }) { scope, _ ->
             Game(air, scope, tickMs = 30, rnd = { Random(7) }) { readbackErrorRate = 0.0; pilotCalls = false; windDrifts = false }
         }
         module(sessions)
@@ -64,7 +64,7 @@ class WsProtocolTest {
 
     @Test fun idleSessionsAreReaped() = kotlinx.coroutines.test.runTest {
         var t = 0L
-        val s = Sessions(this, air, max = 5, clock = { t }) { Game(air, it) }
+        val s = Sessions(this, air, max = 5, clock = { t }) { scope, _ -> Game(air, scope) }
         s.attach("aaaaaaaa1"); s.attach("bbbbbbbb2")
         s.detach("aaaaaaaa1") // b stays connected
         t += s.idleMs + 1

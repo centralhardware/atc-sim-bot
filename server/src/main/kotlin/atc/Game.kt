@@ -22,6 +22,10 @@ class Game(
     /** For tests: the live traffic source (default: the shared adsb.lol poller). */
     private val liveSource: LiveSource? = null,
     private val configure: Sim.() -> Unit = {},
+    /** Saves the running session so a server restart can rebuild it; [sid] is the browser's session id. */
+    private val store: SessionStore? = null,
+    private val sid: String? = null,
+    private val flushMs: Long = 5000,
 ) {
     private val lock = Mutex()
     private val _out = MutableSharedFlow<String>(extraBufferCapacity = 1024)
@@ -96,11 +100,73 @@ class Game(
         )
     }
 
-    private fun pushState() { _out.tryEmit(encode(stateMsg())) }
+    private fun pushState() { if (!replaying) _out.tryEmit(encode(stateMsg())) }
+
+    // ---- persistence: the start values and a log of ticks and commands; replaying the log rebuilds the session ----
+
+    private var persist = false
+    private var replaying = false
+    private var restoreTried = false
+    private val pending = mutableListOf<LogEntry>()
+    private var seq = 0
+    /** Store calls, one at a time and in order, off the tick. */
+    @OptIn(ExperimentalCoroutinesApi::class)
+    private val storeIo = Dispatchers.IO.limitedParallelism(1)
+    private fun storeCall(what: String, block: (SessionStore, String) -> Unit) {
+        val st = store ?: return; val id = sid ?: return
+        scope.launch(storeIo) { runCatching { block(st, id) }.onFailure { System.err.println("session store $what: ${it.message}") } }
+    }
+    private fun record(e: LogEntry) {
+        if (replaying || !persist) return
+        val last = pending.lastOrNull()
+        if (e is LogEntry.Ticks && last is LogEntry.Ticks && last.dt == e.dt) pending[pending.lastIndex] = last.copy(n = last.n + e.n) else pending += e
+    }
+    /** Must hold the lock. */
+    private fun flushLocked() {
+        if (!persist || pending.isEmpty()) return
+        val batch = pending.toList(); val first = seq
+        seq += batch.size; pending.clear()
+        storeCall("append") { st, id -> st.append(id, first, batch) }
+    }
+    init {
+        if (store != null && sid != null) scope.launch { while (isActive) { delay(flushMs); lock.withLock { flushLocked() } } }
+    }
+
+    /** Writes the pending log now (tests; normally every [flushMs]). */
+    internal suspend fun flush() = lock.withLock { flushLocked() }
+
+    /**
+     * After a restart: if this browser had a session running, rebuild it by replaying its log (no radio, audio or
+     * state goes out meanwhile) and leave it paused.
+     */
+    suspend fun restoreIfSaved() {
+        if (restoreTried) return
+        restoreTried = true
+        val st = store ?: return; val id = sid ?: return
+        val saved = withContext(Dispatchers.IO) { runCatching { st.load(id) }.onFailure { System.err.println("session store load: ${it.message}") }.getOrNull() } ?: return
+        lock.withLock {
+            if (sim != null) return@withLock
+            val s = startLocked(saved.spec, fresh = false)
+            seq = saved.log.size
+            replaying = true
+            try {
+                for (e in saved.log) when (e) {
+                    is LogEntry.Ticks -> repeat(e.n) { if (sim === s && job != null) stepLocked(s, e.dt) }
+                    is LogEntry.Command -> if (sim === s && job != null) commandLocked(e.callsign, e.text)
+                }
+            } finally { replaying = false }
+            if (job != null) {
+                paused = true
+                emit(null, "system", "Session restored after a server restart at T+%d:%02d. Paused: resume when ready.".format(s.simTime.toInt() / 60, s.simTime.toInt() % 60))
+            }
+            pushState()
+        }
+    }
 
     private fun emit(cs: String?, from: String, text: String) {
         val m = RadioMsg(sim?.simTime ?: 0.0, from, text, cs, id = nextId++)
         radio.addLast(m); while (radio.size > 500) radio.removeFirst()
+        if (replaying) return
         _out.tryEmit(encode(m))
         if ((from == "pilot" || from == "emergency") && voiceOn && speech != null) {
             val voice = atc.protocol.pilotVoice(cs ?: text).voiceSeed
@@ -140,22 +206,34 @@ class Game(
         }
     }
 
-    private fun error(text: String) { _out.tryEmit(encode(ErrorMsg(text))) }
+    private fun error(text: String) { if (!replaying) _out.tryEmit(encode(ErrorMsg(text))) }
 
     /** Starts a session at [position]; the other position's traffic is flown by the AI controller. */
     suspend fun start(scenarioId: String? = null, position: Position = Position.APPROACH, seed: Long? = null, timed: Boolean = true) = lock.withLock {
         if (job?.isActive == true) return@withLock
-        val sc = if (scenarioId == null) Scenario.CLASSIC else Scenario.byId(scenarioId)
-        val r = rnd()
-        val s = Sim(air, r, sc, departures = true, seed = seed ?: (r.nextLong(1, 1_000_000_000L)),
-            live = if (sc.source == "live") liveSource ?: LiveFeed.shared(air) else null, position = position, aiOthers = true, timed = timed).apply { variedReadbacks = true }.apply(configure)
+        startLocked(RunSpec(scenarioId, position == Position.DEPARTURE, seed, rnd().nextLong(), timed), fresh = true)
+        Unit
+    }
+
+    /** Must hold the lock. [fresh]: a new session (saved from the start); else one being restored. */
+    private fun startLocked(spec: RunSpec, fresh: Boolean): Sim {
+        val sc = if (spec.scenario == null) Scenario.CLASSIC else Scenario.byId(spec.scenario)
+        val position = if (spec.departure) Position.DEPARTURE else Position.APPROACH
+        val r = Random(spec.rngSeed)
+        val s = Sim(air, r, sc, departures = true, seed = spec.seed ?: (r.nextLong(1, 1_000_000_000L)),
+            live = if (sc.source == "live") liveSource ?: LiveFeed.shared(air) else null, position = position, aiOthers = true, timed = spec.timed).apply { variedReadbacks = true }.apply(configure)
         sim = s
+        // live traffic can't be replayed: those sessions aren't saved
+        persist = store != null && sid != null && sc.source != "live"
+        pending.clear()
+        if (fresh) { seq = 0; if (persist) storeCall("begin") { st, id -> st.begin(id, spec) } }
         radio.clear()
         s.atisIdx = s.rnd.nextInt(4)
         emit(null, "system", if (position == Position.DEPARTURE) "Kuala Lumpur Departure open. Departures off 32L and 32R on their SIDs; arrivals are worked by Approach (dimmed)."
             else "Kuala Lumpur Approach open. Runways 32L and 32R, information ${s.atis}. Departures are worked by Departure (dimmed).")
         job = scope.launch { loop(s) }
         pushState()
+        return s
     }
 
     suspend fun stop() = lock.withLock { end(null) }
@@ -166,6 +244,7 @@ class Game(
         if (job == null) return
         emit(null, "system", (reason?.let { if (failed) "$it. GAME OVER. " else "$it. " } ?: "") + "Approach closed. Final score ${s.score}, ${s.landed} landed.")
         _out.tryEmit(encode(summary(s, reason ?: "Closed by the controller")))
+        if (persist) { pending.clear(); persist = false; storeCall("end") { st, id -> st.end(id) } }
         val j = job
         job = null
         pushState()
@@ -195,23 +274,32 @@ class Game(
             lock.withLock {
                 if (sim !== s || job == null) return
                 if (paused) return@withLock
-                for (e in s.tick(speed.toDouble())) onEvent(s, e)
-                pushState()
-                s.metarNote?.let { emit(null, "system", it); s.metarNote = null }
-                s.systemNotes.forEach { emit(null, "system", it) }; s.systemNotes.clear()
-                s.gameOver?.let { end(it) }
-                s.finished?.let { end(it, failed = false) }
+                stepLocked(s, speed.toDouble())
             }
         }
     }
 
+    /** One tick: must hold the lock. */
+    private fun stepLocked(s: Sim, dt: Double) {
+        record(LogEntry.Ticks(dt, 1))
+        for (e in s.tick(dt)) onEvent(s, e)
+        pushState()
+        s.metarNote?.let { emit(null, "system", it); s.metarNote = null }
+        s.systemNotes.forEach { emit(null, "system", it) }; s.systemNotes.clear()
+        s.gameOver?.let { end(it) }
+        s.finished?.let { end(it, failed = false) }
+    }
+
     /** A controller transmission. [callsign] may be null: then the text must start with one. */
-    suspend fun command(callsign: String?, text: String) = lock.withLock {
-        val s = sim ?: return@withLock error("no session, press Start")
+    suspend fun command(callsign: String?, text: String) = lock.withLock { commandLocked(callsign, text) }
+
+    private fun commandLocked(callsign: String?, text: String) {
+        val s = sim ?: return error("no session, press Start")
+        record(LogEntry.Command(callsign, text))
         val split = splitCallsign(text, air)
         val cs = callsign ?: split?.first ?: text.substringBefore(' ')
-        val p = s.find(cs) ?: return@withLock error("unknown callsign $cs")
-        if (p.ai) return@withLock error("${p.callsign} is not on your frequency (${if (p.departure) "Departure" else "Approach"}; switch position before starting)")
+        val p = s.find(cs) ?: return error("unknown callsign $cs")
+        if (p.ai) return error("${p.callsign} is not on your frequency (${if (p.departure) "Departure" else "Approach"}; switch position before starting)")
         val line = when {
             callsign == null && split != null -> split.second
             callsign == null -> text.substringAfter(' ', "")
@@ -220,7 +308,7 @@ class Game(
         }
         emit(p.callsign, "atc", "${Phrase.callsign(p)}, ${line.trim()}")
         val cmds = parseLine(line, air)
-        if (cmds == null) { emit(p.callsign, "pilot", "Say again, ${Phrase.callsign(p)}"); return@withLock }
+        if (cmds == null) { emit(p.callsign, "pilot", "Say again, ${Phrase.callsign(p)}"); return }
         val (reply, _) = s.apply(p, cmds)
         if (reply.isNotEmpty()) emit(p.callsign, "pilot", reply)
         pushState()

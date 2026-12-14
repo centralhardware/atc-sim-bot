@@ -49,6 +49,7 @@ fun Application.module(sessions: Sessions) {
             val game = sessions.attach(sid)
                 ?: return@webSocket close(CloseReason(CloseReason.Codes.TRY_AGAIN_LATER, "server full, try again later"))
             try {
+                game.restoreIfSaved()
                 val pump = launch { game.out.collect { send(Frame.Text(it)) } }
                 for (m in game.hello()) send(Frame.Text(m))
                 try {
@@ -76,7 +77,7 @@ fun Application.module(sessions: Sessions) {
 fun main() {
     val port = System.getenv("PORT")?.toIntOrNull() ?: 8080
     embeddedServer(Netty, port = port) {
-        val sessions = Sessions(this, Airspace.load())
+        val sessions = Sessions(this, Airspace.load(), store = SessionStore.fromEnv())
         sessions.startReaper()
         module(sessions)
     }.start(wait = true)

@@ -13,7 +13,9 @@ class Sessions(
     val max: Int = 20,
     val idleMs: Long = 10 * 60_000,
     private val clock: () -> Long = System::currentTimeMillis,
-    private val newGame: (CoroutineScope) -> Game = { Game(air, it, speech = CachedSpeech.shared) },
+    /** Where running sessions are saved, so a restart doesn't lose them (null = not saved). */
+    private val store: SessionStore? = null,
+    private val newGame: (CoroutineScope, String) -> Game = { scope, sid -> Game(air, scope, speech = CachedSpeech.shared, store = store, sid = sid) },
 ) {
     private class Entry(val game: Game, val scope: CoroutineScope, var connections: Int = 0, var lastSeen: Long)
     private val entries = mutableMapOf<String, Entry>()
@@ -22,7 +24,7 @@ class Sessions(
         val e = entries[sid] ?: run {
             if (entries.size >= max) return null
             val scope = CoroutineScope(parent.coroutineContext + SupervisorJob(parent.coroutineContext[Job]))
-            Entry(newGame(scope), scope, lastSeen = clock()).also { entries[sid] = it }
+            Entry(newGame(scope, sid), scope, lastSeen = clock()).also { entries[sid] = it }
         }
         e.connections++
         e.lastSeen = clock()
