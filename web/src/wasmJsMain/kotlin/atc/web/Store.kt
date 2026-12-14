@@ -53,7 +53,7 @@ class Store(private val scope: CoroutineScope) {
     private val local: LocalSim? = if (useServerSim()) null else LocalSim(scope, client) { receive(it) }
 
     fun connect() {
-        val l = local ?: return connectWs()
+        val l = local ?: run { connectWs(); return }
         scope.launch {
             busy = "Loading…"
             try { l.init { busy = it }; connected = true } catch (e: CancellationException) { throw e } catch (e: Throwable) { error = "could not load the sim: ${e.message}" }
