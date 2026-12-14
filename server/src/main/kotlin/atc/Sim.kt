@@ -1251,12 +1251,6 @@ class Sim(val air: Airspace, val rnd: Random = Random.Default, val scenario: Sce
     }
 }
 
-/** A thunderstorm cell: an irregular polygon around [centre]; [shape] scales the radius per vertex. */
-class WeatherCell(var centre: Vec, val radius: Double, val shape: List<Double>) {
-    fun polygon(): List<Vec> = shape.mapIndexed { i, k ->
-        val u = unit(i * 360.0 / shape.size); Vec(centre.x + u.x * radius * k, centre.y + u.y * radius * k)
-    }
-}
 
 /** A type's high-speed descent: well inside its maximum, never above 320 kt. */
 fun highSpeed(p: Plane) = min(p.type.vmax - 20.0, 320.0)
