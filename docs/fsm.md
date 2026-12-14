@@ -224,6 +224,7 @@ state flight {
         DEPARTING
         ORBITING
         INTERCEPTING
+        VISUAL
         ESTABLISHED
         ON_GLIDESLOPE
         HANDED_OFF
@@ -234,14 +235,22 @@ state flight {
         NAV --> NAV : AltitudeEvent
         NAV --> NAV : SpeedEvent
         NAV --> ORBITING : OrbitEvent
+        NAV --> VISUAL : VisualEvent
         DEPARTING --> DEPARTING : AltitudeEvent
         DEPARTING --> DEPARTING : SpeedEvent
         ORBITING --> ORBITING : AltitudeEvent
         ORBITING --> ORBITING : SpeedEvent
+        ORBITING --> VISUAL : VisualEvent
         ORBITING --> ORBITING : OrbitEvent
         INTERCEPTING --> INTERCEPTING : AltitudeEvent
         INTERCEPTING --> INTERCEPTING : SpeedEvent
+        INTERCEPTING --> VISUAL : VisualEvent
         INTERCEPTING --> ESTABLISHED : Sensed
+        VISUAL --> VISUAL : SpeedEvent
+        VISUAL --> VISUAL : VisualEvent
+        VISUAL --> GO_AROUND : GoAroundEvent
+        VISUAL --> GO_AROUND : Sensed
+        VISUAL --> ON_GLIDESLOPE : Sensed
         ESTABLISHED --> ESTABLISHED : AltitudeEvent
         ESTABLISHED --> ESTABLISHED : SpeedEvent
         ESTABLISHED --> GO_AROUND : GoAroundEvent
@@ -256,6 +265,7 @@ state flight {
         HANDED_OFF --> HANDED_OFF : Sensed
         GO_AROUND --> GO_AROUND : AltitudeEvent
         GO_AROUND --> GO_AROUND : SpeedEvent
+        GO_AROUND --> VISUAL : VisualEvent
     }
     LANDED
     LEFT_SECTOR
@@ -283,6 +293,8 @@ ORBITING --> HOLDING : HoldEvent
 INTERCEPTING --> CLEARED : HeadingEvent
 INTERCEPTING --> DIRECT : DirectEvent
 INTERCEPTING --> CLEARED : Sensed
+VISUAL --> VECTORED : HeadingEvent
+VISUAL --> DIRECT : DirectEvent
 ESTABLISHED --> VECTORED : HeadingEvent
 ESTABLISHED --> DIRECT : DirectEvent
 ON_GLIDESLOPE --> VECTORED : HeadingEvent
