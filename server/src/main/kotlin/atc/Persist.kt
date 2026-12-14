@@ -5,20 +5,6 @@ import kotlinx.serialization.json.Json
 import java.sql.Connection
 import java.sql.DriverManager
 
-/** How a session was started: with the same values and the same log, a restart rebuilds it exactly. */
-@Serializable
-data class RunSpec(
-    val scenario: String?, val departure: Boolean, val seed: Long?, val rngSeed: Long, val timed: Boolean,
-    /** The server build that recorded it: a replay is exact only on the same code (a deploy changes spawns, physics…). */
-    val build: String = "",
-)
-
-/** One step of a session's log: [n] ticks of [dt] seconds, or a controller transmission. */
-sealed interface LogEntry {
-    data class Ticks(val dt: Double, val n: Int) : LogEntry
-    data class Command(val callsign: String?, val text: String) : LogEntry
-}
-
 data class SavedRun(val spec: RunSpec, val log: List<LogEntry>)
 
 /**
