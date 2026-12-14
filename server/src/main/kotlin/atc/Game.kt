@@ -58,7 +58,7 @@ class Game(
 
     private fun speak(m: RadioMsg) {
         if (!((m.from == "pilot" || m.from == "emergency") && voiceOn && speech != null)) return
-        val voice = pilotVoice(m.callsign ?: m.text).voiceSeed
+        val voice = pilotVoice(m.cs ?: m.text).voiceSeed
         // off the tick and the socket: the state keeps flowing; the client fetches the audio by URL when it's ready
         scope.launch(TtsDispatcher) {
             val key = AudioStore.key(m.text, voice)
