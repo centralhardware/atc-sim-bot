@@ -1,5 +1,7 @@
 package atc
 
+import kotlinx.serialization.Serializable
+
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.contentOrNull
@@ -14,17 +16,20 @@ import kotlin.math.cos
 import kotlin.math.hypot
 
 /** One aircraft from the ADS-B feed. [altFt] null = on the ground. */
+@Serializable
 data class LiveAc(
     val hex: String, val callsign: String, val type: String?, val reg: String?,
     val lat: Double, val lon: Double, val altFt: Double?, val gsKt: Double, val track: Double, val vsFpm: Double?,
 )
 
+@Serializable
 data class LiveSnapshot(val at: Long, val aircraft: List<LiveAc>)
 
 /**
  * The parts of a METAR the sim uses. [visM]/[ceilingFt] null = not reported (CAVOK / no BKN-OVC layer: fair weather);
  * [thunder]: TS at the station, [vicinity]: VCTS or CB/TCU clouds.
  */
+@Serializable
 data class Metar(
     val windFrom: Double?, val windKt: Double, val qnh: Int, val raw: String,
     val gustKt: Double? = null, val visM: Int? = null, val ceilingFt: Int? = null,
@@ -62,6 +67,17 @@ interface LiveSource {
 }
 
 const val LIVE_RADIUS_NM = 150
+
+/** GET /live: the feed for a browser's live session, with route data for the callsigns it asked about. */
+@Serializable
+data class LiveDto(
+    val snapshot: LiveSnapshot? = null, val metar: Metar? = null, val status: String? = null,
+    val endpoints: Map<String, List<String>> = emptyMap(), val origins: Map<String, String> = emptyMap(),
+)
+
+/** POST /nlu: the model's reading of a line the deterministic parsers could not read (null = say again). */
+@Serializable
+data class NluReply(val cmds: List<Cmd>? = null)
 
 object LiveParse {
     private val json = Json { ignoreUnknownKeys = true }

@@ -1,51 +1,56 @@
 package atc
 
+import kotlinx.serialization.Serializable
+
 import kotlin.math.abs
 import kotlin.math.roundToInt
 import kotlin.math.max
 import ru.nsk.kstatemachine.statemachine.ProcessingResult
 
+@Serializable
 sealed interface Cmd {
-    data class Heading(val hdg: Int, val dir: Char?) : Cmd
-    data class Altitude(val ft: Int) : Cmd
-    data class Speed(val kt: Int) : Cmd
+    @Serializable data class Heading(val hdg: Int, val dir: Char?) : Cmd
+    @Serializable data class Altitude(val ft: Int) : Cmd
+    @Serializable data class Speed(val kt: Int) : Cmd
     /** Direct to [fix], then on through [then] in order. */
-    data class Direct(val fix: String, val then: List<String> = emptyList()) : Cmd
+    @Serializable data class Direct(val fix: String, val then: List<String> = emptyList()) : Cmd
     /** ILS clearance; [via] names a transition (IAF) or procedure fix the plane then flies on its own. */
-    data class Ils(val runway: String, val via: String? = null) : Cmd
+    @Serializable data class Ils(val runway: String, val via: String? = null) : Cmd
     /** Visual approach clearance: only with the field in sight; the crew then flies itself to a short final. */
-    data class Visual(val runway: String) : Cmd
+    @Serializable data class Visual(val runway: String) : Cmd
     /** Hold over a fix as published. */
-    data class Hold(val fix: String) : Cmd
-    data object GoAround : Cmd
-    data object Handoff : Cmd
-    data object ResumeStar : Cmd
+    @Serializable data class Hold(val fix: String) : Cmd
+    @Serializable data object GoAround : Cmd
+    @Serializable data object Handoff : Cmd
+    @Serializable data object ResumeStar : Cmd
     /** An information request: the pilot answers with the current value, nothing changes. */
-    data class Report(val kind: ReportKind) : Cmd
+    @Serializable data class Report(val kind: ReportKind) : Cmd
     /** "Expect ILS approach runway 32L": changes the planned runway only; a STAR is kept until vectored. */
-    data class Expect(val runway: String) : Cmd
+    @Serializable data class Expect(val runway: String) : Cmd
     /** Expedite the climb/descent to the cleared level; [fpm] = "at N feet per minute or greater". */
-    data class Expedite(val fpm: Int? = null) : Cmd
+    @Serializable data class Expedite(val fpm: Int? = null) : Cmd
     /** Delaying 360° turns to [dir]; [count] null = until advised. */
-    data class Orbit(val dir: Char, val count: Int? = 1) : Cmd
+    @Serializable data class Orbit(val dir: Char, val count: Int? = 1) : Cmd
     /** Reply to a weather deviation request; [deg]/[dir] limit or set it ("up to 20 degrees left"). */
-    data class Deviation(val approved: Boolean, val deg: Int? = null, val dir: Char? = null) : Cmd
+    @Serializable data class Deviation(val approved: Boolean, val deg: Int? = null, val dir: Char? = null) : Cmd
     /** Roger / affirm / negative / correct: no clearance, no readback (negative + an instruction corrects a readback). */
-    data class Ack(val kind: AckKind) : Cmd
+    @Serializable data class Ack(val kind: AckKind) : Cmd
     /** Descend via the STAR's published altitude and speed constraints; [floorFt] = "to/not below", [speedKt] = "except maintain". */
-    data class DescendVia(val floorFt: Int? = null, val speedKt: Int? = null) : Cmd
+    @Serializable data class DescendVia(val floorFt: Int? = null, val speedKt: Int? = null) : Cmd
     /** "Unable" to the plane's pending request; "expect … in N miles/minutes" sets when it may ask again. */
-    data class Refuse(val inMin: Int? = null, val inNm: Int? = null) : Cmd
+    @Serializable data class Refuse(val inMin: Int? = null, val inNm: Int? = null) : Cmd
     /** Climb via the SID: its lateral path and minimum altitudes, to [levelFt] if given. */
-    data class ClimbVia(val levelFt: Int? = null) : Cmd
+    @Serializable data class ClimbVia(val levelFt: Int? = null) : Cmd
     /** "No speed restriction" / "high speed approved": no ATC, STAR or 250-below-FL100 limit until the approach. */
-    data object NoSpeedRestriction : Cmd
+    @Serializable data object NoSpeedRestriction : Cmd
     /** "Resume normal speed": back to the published speed restrictions. */
-    data object ResumeNormalSpeed : Cmd
+    @Serializable data object ResumeNormalSpeed : Cmd
 }
 
+@Serializable
 enum class AckKind { ROGER, AFFIRM, NEGATIVE, CORRECT }
 
+@Serializable
 enum class ReportKind { LEVEL, HEADING, SPEED, POSITION, INTENTIONS, ESTABLISHED, STAR, FIELD_IN_SIGHT }
 
 

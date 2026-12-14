@@ -8,6 +8,7 @@ import io.ktor.server.http.content.*
 import io.ktor.server.plugins.compression.*
 import io.ktor.server.plugins.autohead.*
 import io.ktor.server.netty.*
+import io.ktor.server.request.*
 import io.ktor.server.response.*
 import io.ktor.server.routing.*
 import io.ktor.server.websocket.*
@@ -24,8 +25,14 @@ private const val FAVICON_SVG =
 
 /** A sid is client-generated; keep it short and plain so it cannot be abused as a key. */
 private val SID = Regex("[A-Za-z0-9_-]{8,64}")
+private val CALLSIGN = Regex("[A-Z0-9]{2,8}")
 
-fun Application.module(sessions: Sessions) {
+/** The data files the browser's sim loads (everything else on the classpath stays private). */
+private val DATA = Regex("(airspace|coastline|wmkk_ground)\\.json|scenarios/[a-z0-9_]+\\.json")
+
+private val apiJson = kotlinx.serialization.json.Json { ignoreUnknownKeys = true; encodeDefaults = false }
+
+fun Application.module(sessions: Sessions, air: Airspace = Airspace.load(), live: () -> LiveSource = { LiveFeed.shared(air) }, speech: () -> Speech? = { CachedSpeech.shared }) {
     install(AutoHeadResponse)
     install(WebSockets) { pingPeriod = 15.seconds }
     // on-the-fly compression for what has no precompressed copy (static files are served from .gz below)
@@ -41,6 +48,41 @@ fun Application.module(sessions: Sessions) {
             val b = AudioStore.get(key) ?: return@get call.respond(HttpStatusCode.NotFound)
             call.response.header(HttpHeaders.CacheControl, "public, max-age=86400, immutable")
             call.respondBytes(b, ContentType("audio", "wav"))
+        }
+        // ---- the browser's sim: its data, and what only the server has (the NLU model, voices, the live feeds) ----
+        get("/data/{path...}") {
+            val path = call.parameters.getAll("path").orEmpty().joinToString("/")
+            if (!DATA.matches(path)) return@get call.respond(HttpStatusCode.NotFound)
+            val text = resourceText(path) ?: return@get call.respond(HttpStatusCode.NotFound)
+            call.response.header(HttpHeaders.CacheControl, "no-cache")
+            call.respondText(text, ContentType.Application.Json)
+        }
+        post("/nlu") {
+            val text = call.receiveText().take(300)
+            val cmds = (Nlu.Shared.get(air.def).parse(text) as? NluResult.Commands)?.cmds
+            call.respondText(apiJson.encodeToString(NluReply.serializer(), NluReply(cmds)), ContentType.Application.Json)
+        }
+        get("/live") {
+            val src = live()
+            val wanted = call.request.queryParameters["cs"].orEmpty().split(',').map { it.trim() }.filter { CALLSIGN.matches(it) }.take(60)
+            val dto = LiveDto(
+                snapshot = src.snapshot(), metar = src.metar(), status = (src as? LiveFeed)?.status,
+                endpoints = wanted.mapNotNull { cs -> src.routeEndpoints(cs)?.let { cs to it.toList() } }.toMap(),
+                origins = wanted.mapNotNull { cs -> src.routeOrigin(cs)?.let { cs to it } }.toMap(),
+            )
+            call.response.header(HttpHeaders.CacheControl, "no-store")
+            call.respondText(apiJson.encodeToString(LiveDto.serializer(), dto), ContentType.Application.Json)
+        }
+        // a pilot line spoken by voice v (pilotVoice(callsign).voiceSeed): synthesised once, then served from the cache
+        get("/say") {
+            val text = call.request.queryParameters["t"]?.take(300)?.takeIf { it.isNotBlank() } ?: return@get call.respond(HttpStatusCode.BadRequest)
+            val voice = call.request.queryParameters["v"]?.toIntOrNull() ?: 0
+            val sp = speech() ?: return@get call.respond(HttpStatusCode.ServiceUnavailable)
+            val key = AudioStore.key(text, voice)
+            val wav = AudioStore.get(key) ?: runCatching { sp.synth(text, voice) }.getOrNull()?.also { AudioStore.put(key, it) }
+                ?: return@get call.respond(HttpStatusCode.ServiceUnavailable)
+            call.response.header(HttpHeaders.CacheControl, "public, max-age=86400, immutable")
+            call.respondBytes(wav, ContentType("audio", "wav"))
         }
         get("/favicon.ico") { call.respondBytes(FAVICON_SVG.encodeToByteArray(), ContentType.Image.SVG) }
         webSocket("/ws") {
