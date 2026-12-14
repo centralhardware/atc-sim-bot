@@ -2,7 +2,6 @@ package atc
 
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
-import java.util.PriorityQueue
 import kotlin.math.abs
 
 @Serializable data class GroundRunwayDef(val ref: String? = null, val line: List<List<Double>>)
@@ -53,16 +52,16 @@ class Ground(val def: GroundDef, val air: Airspace) {
     fun path(from: String, to: String): List<String>? {
         val goal = pos[to] ?: return null
         val g = mutableMapOf(from to 0.0); val came = mutableMapOf<String, String>()
-        val open = PriorityQueue<Pair<String, Double>>(compareBy { it.second })
-        open += from to (pos.getValue(from) - goal).len()
+        val open = MinHeap<String>()
+        open.add(from, (pos.getValue(from) - goal).len())
         val closed = mutableSetOf<String>()
         while (open.isNotEmpty()) {
-            val (n, _) = open.poll()
+            val n = open.poll()
             if (n == to) return generateSequence(n) { came[it] }.toList().reversed()
             if (!closed.add(n)) continue
             for (m in adj[n].orEmpty()) {
                 val c = g.getValue(n) + (pos.getValue(m) - pos.getValue(n)).len()
-                if (c < (g[m] ?: Double.MAX_VALUE)) { g[m] = c; came[m] = n; open += m to c + (pos.getValue(m) - goal).len() }
+                if (c < (g[m] ?: Double.MAX_VALUE)) { g[m] = c; came[m] = n; open.add(m, c + (pos.getValue(m) - goal).len()) }
             }
         }
         return null
@@ -70,9 +69,8 @@ class Ground(val def: GroundDef, val air: Airspace) {
 
     companion object {
         private val json = Json { ignoreUnknownKeys = true }
-        private val cache = java.util.IdentityHashMap<Airspace, Ground?>()
-        @Synchronized fun shared(air: Airspace): Ground? = cache.getOrPut(air) { load(air) }
-        fun load(air: Airspace): Ground? = Ground::class.java.getResource("/wmkk_ground.json")?.readText()?.let { Ground(json.decodeFromString(it), air) }
+        fun shared(air: Airspace): Ground? = air.ground
+        fun load(air: Airspace): Ground? = resourceText("wmkk_ground.json")?.let { Ground(json.decodeFromString(it), air) }
     }
 }
 
@@ -83,4 +81,30 @@ class GroundMove(val fsm: PlaneFsm, val rwy: Runway, val exitAlong: Double, val 
     val stage get() = fsm.ground
     var parkedAt = 0.0
     var vacated = false
+}
+
+/** A small binary min-heap of keys by priority (A* open set). */
+internal class MinHeap<T> {
+    private val keys = ArrayList<T>(); private val pri = ArrayList<Double>()
+    fun isNotEmpty() = keys.isNotEmpty()
+    fun add(k: T, p: Double) {
+        keys += k; pri += p
+        var i = keys.lastIndex
+        while (i > 0) { val up = (i - 1) / 2; if (pri[up] <= pri[i]) break; swap(i, up); i = up }
+    }
+    fun poll(): T {
+        val top = keys[0]
+        val last = keys.lastIndex
+        swap(0, last); keys.removeAt(last); pri.removeAt(last)
+        var i = 0
+        while (true) {
+            val l = 2 * i + 1; val r = l + 1; var m = i
+            if (l < keys.size && pri[l] < pri[m]) m = l
+            if (r < keys.size && pri[r] < pri[m]) m = r
+            if (m == i) break
+            swap(i, m); i = m
+        }
+        return top
+    }
+    private fun swap(a: Int, b: Int) { val k = keys[a]; keys[a] = keys[b]; keys[b] = k; val p = pri[a]; pri[a] = pri[b]; pri[b] = p }
 }

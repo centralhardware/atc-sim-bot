@@ -293,3 +293,7 @@ object Normalize {
         return prev[y.length]
     }
 }
+
+/** The full resolution order on the server: short grammar → phrases → the NLU model. */
+fun parseLine(text: String, air: Airspace): List<Cmd>? =
+    parseLine(text) { (Nlu.Shared.get(air.def).parse(it) as? NluResult.Commands)?.cmds }

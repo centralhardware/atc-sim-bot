@@ -123,9 +123,9 @@ data class Scenario(
 
         /** All scenarios, in the order of scenarios/index.json. */
         val all: List<Scenario> by lazy {
-            val index = Scenario::class.java.getResource("/scenarios/index.json")!!.readText()
+            val index = (resourceText("scenarios/index.json") ?: error("scenarios/index.json not loaded"))
             json.decodeFromString<List<String>>(index).map { id ->
-                parse(Scenario::class.java.getResource("/scenarios/$id.json")!!.readText()).also { check(it.id == id) { "id mismatch $id" } }
+                parse(resourceText("scenarios/$id.json") ?: error("scenarios/$id.json not loaded")).also { check(it.id == id) { "id mismatch $id" } }
             }
         }
         fun byId(id: String?) = all.firstOrNull { it.id == id } ?: all.first { it.id == "quiet" }

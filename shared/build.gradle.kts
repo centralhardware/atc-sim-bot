@@ -27,6 +27,7 @@ kotlin {
         commonMain { kotlin.srcDir(genBuildInfo) }
         commonMain.dependencies {
             implementation("org.jetbrains.kotlinx:kotlinx-serialization-json:1.13.0")
+            api("io.github.nsk90:kstatemachine:0.40.0")
         }
         commonTest.dependencies { implementation(kotlin("test")) }
     }

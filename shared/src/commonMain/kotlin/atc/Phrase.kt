@@ -17,11 +17,11 @@ object Phrase {
     /** "370" → "tree seven zero", "68K" → "six eight kilo". */
     fun flightNumber(n: String) = n.map { if (it.isDigit()) DIGITS[it - '0'] else phonetic(it).lowercase() }.joinToString(" ")
 
-    fun heading(h: Double) = "heading ${digits("%03d".format(h.roundToInt().let { if (it == 0) 360 else it }))}"
+    fun heading(h: Double) = "heading ${digits("%03d".fmt(h.roundToInt().let { if (it == 0) 360 else it }))}"
 
     /** "flight level one two zero" above the transition altitude, else "four thousand five hundred feet". */
     fun level(ft: Double): String {
-        if (ft >= TRANSITION_ALT) return "flight level ${digits("%03d".format((ft / 100).roundToInt()))}"
+        if (ft >= TRANSITION_ALT) return "flight level ${digits("%03d".fmt((ft / 100).roundToInt()))}"
         val rounded = (ft / 100).roundToInt() * 100
         val thousands = rounded / 1000
         val hundreds = rounded % 1000 / 100
@@ -223,6 +223,6 @@ fun splitCallsign(text: String, air: Airspace): Pair<String, String>? {
     return null
 }
 
-/** Resolution order: short grammar → full phrases → (NLU hook) → null = "say again". */
-fun parseLine(text: String, air: Airspace): List<Cmd>? =
-    parseCommands(text) ?: parsePhrase(text) ?: (Nlu.Shared.get(air.def).parse(text) as? NluResult.Commands)?.cmds
+/** Resolution order: short grammar → full phrases → [fallback] (the server's NLU model) → null = "say again". */
+fun parseLine(text: String, fallback: (String) -> List<Cmd>? = { null }): List<Cmd>? =
+    parseCommands(text) ?: parsePhrase(text) ?: fallback(text)

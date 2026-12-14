@@ -48,13 +48,13 @@ data class Vec(val x: Double, val y: Double) {
     operator fun plus(o: Vec) = Vec(x + o.x, y + o.y)
     fun len() = hypot(x, y)
     /** True bearing of this vector, 0..360. */
-    fun bearing() = norm360(Math.toDegrees(atan2(x, y)))
+    fun bearing() = norm360(deg(atan2(x, y)))
 }
 
 fun norm360(d: Double) = ((d % 360) + 360) % 360
 /** Signed shortest difference to - from, in -180..180. */
 fun angleDiff(from: Double, to: Double): Double { val d = norm360(to - from); return if (d > 180) d - 360 else d }
-fun unit(bearing: Double) = Vec(sin(Math.toRadians(bearing)), cos(Math.toRadians(bearing)))
+fun unit(bearing: Double) = Vec(sin(rad(bearing)), cos(rad(bearing)))
 
 class Runway(val id: String, val thr: Vec, val course: Double, val elevationFt: Int, val active: Boolean)
 class Fix(val name: String, val pos: Vec, val entry: Boolean)
@@ -74,7 +74,7 @@ class Approach(
 }
 
 class Airspace(val def: AirspaceDef) {
-    private val cosLat = cos(Math.toRadians(def.arp.lat))
+    private val cosLat = cos(rad(def.arp.lat))
     fun toVec(lat: Double, lon: Double) = Vec((lon - def.arp.lon) * 60 * cosLat, (lat - def.arp.lat) * 60)
 
     val runways = def.runways.map {
@@ -99,6 +99,9 @@ class Airspace(val def: AirspaceDef) {
     fun runway(id: String) = runways.firstOrNull { it.id == id && it.active }
     fun fix(name: String) = fixes.firstOrNull { it.name == name }
 
+    /** The airport's ground layout (taxiways, exits, stands), loaded once; null without data. */
+    val ground: Ground? by lazy { Ground.load(this) }
+
     private val airports = def.airports.associateBy { it.icao }
     fun airport(icao: String) = airports[icao]
     /** "SIN" for WSSS; the ICAO code itself for an airport not in the table. */
@@ -112,20 +115,20 @@ class Airspace(val def: AirspaceDef) {
 
     companion object {
         fun greatCircleBearing(lat1: Double, lon1: Double, lat2: Double, lon2: Double): Double {
-            val p1 = Math.toRadians(lat1); val p2 = Math.toRadians(lat2); val dl = Math.toRadians(lon2 - lon1)
-            return norm360(Math.toDegrees(atan2(sin(dl) * cos(p2), cos(p1) * sin(p2) - sin(p1) * cos(p2) * cos(dl))))
+            val p1 = rad(lat1); val p2 = rad(lat2); val dl = rad(lon2 - lon1)
+            return norm360(deg(atan2(sin(dl) * cos(p2), cos(p1) * sin(p2) - sin(p1) * cos(p2) * cos(dl))))
         }
 
         private val json = Json { ignoreUnknownKeys = true }
 
         /** Video map coastline: polylines in NM around the ARP (see coastline.json for the source). */
         fun coastline(): List<List<List<Double>>> {
-            val text = Airspace::class.java.getResource("/coastline.json")?.readText() ?: return emptyList()
+            val text = resourceText("coastline.json") ?: return emptyList()
             return json.decodeFromString<CoastlineDef>(text).lines
         }
 
         fun load(): Airspace {
-            val text = Airspace::class.java.getResource("/airspace.json")!!.readText()
+            val text = resourceText("airspace.json") ?: error("airspace.json not loaded")
             return Airspace(json.decodeFromString(text))
         }
     }

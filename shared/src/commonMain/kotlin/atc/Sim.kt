@@ -164,7 +164,7 @@ enum class Emergency(val call: String, val label: String) {
 
 fun altLabel(ft: Double): String {
     val h = (ft / 100).roundToInt()
-    return if (ft >= TRANSITION_ALT) "FL%03d".format(h) else "A%03d".format(h)
+    return if (ft >= TRANSITION_ALT) "FL%03d".fmt(h) else "A%03d".fmt(h)
 }
 
 /** State changes the bot turns into Telegram messages. */
@@ -738,7 +738,7 @@ class Sim(val air: Airspace, val rnd: Random = Random.Default, val scenario: Sce
             if (along < 0 || along > ahead + rh) continue
             val cross = rel.x * u.y - rel.y * u.x // > 0: cell right of track
             if (abs(cross) > rh + margin - 0.5) continue
-            val need = Math.toDegrees(kotlin.math.atan2(rh + margin - abs(cross), along.coerceAtLeast(1.0)))
+            val need = deg(kotlin.math.atan2(rh + margin - abs(cross), along.coerceAtLeast(1.0)))
             val deg = (((need + 4) / 5).toInt() * 5).coerceIn(10, 40)
             return deg to if (cross > 0) 'L' else 'R'
         }
@@ -775,7 +775,7 @@ class Sim(val air: Airspace, val rnd: Random = Random.Default, val scenario: Sce
     }
 
     /** Tailwind on the 32s (gusts included), knots; negative is a headwind. */
-    fun tailwind32(): Double = -(windGustKt ?: windKt) * cos(Math.toRadians(windFrom - 326.0))
+    fun tailwind32(): Double = -(windGustKt ?: windKt) * cos(rad(windFrom - 326.0))
     private var tailwindNoted = false
 
     // ---- ATIS ----
@@ -809,13 +809,13 @@ class Sim(val air: Airspace, val rnd: Random = Random.Default, val scenario: Sce
         val tw = tailwind32()
         if (tw > TAILWIND_LIMIT_KT && !tailwindNoted) {
             tailwindNoted = true
-            systemNotes += "Tailwind %.0f kt on runways 32L/32R is over the %d kt limit: a change to runways 14 would be due (the 14s are not simulated)".format(tw, TAILWIND_LIMIT_KT.toInt())
+            systemNotes += "Tailwind %.0f kt on runways 32L/32R is over the %d kt limit: a change to runways 14 would be due (the 14s are not simulated)".fmt(tw, TAILWIND_LIMIT_KT.toInt())
         } else if (tw < TAILWIND_LIMIT_KT - 3) tailwindNoted = false
     }
 
     /** The ATIS weather line: "wind 240 degrees 18 knots gusting 28, visibility 3000 metres, ceiling 1500 feet, QNH 1009". */
     fun atisText(): String {
-        val w = "wind %03d degrees %d knots".format(windFrom.roundToInt().let { if (it == 0) 360 else it }, windKt.roundToInt()) +
+        val w = "wind %03d degrees %d knots".fmt(windFrom.roundToInt().let { if (it == 0) 360 else it }, windKt.roundToInt()) +
             (windGustKt?.let { " gusting ${it.roundToInt()}" } ?: "")
         val vis = fieldVisibilityM().let { if (it >= 9999) "visibility 10 kilometres or more" else "visibility $it metres" }
         val cb = if (WeatherSystem.levelAt(weather, Vec(0.0, 0.0)) != null || weather.any { it.centre.len() < 15 && it.intensity > WxLevel.HEAVY.threshold }) ", thunderstorm in the vicinity" else ""
@@ -900,7 +900,7 @@ class Sim(val air: Airspace, val rnd: Random = Random.Default, val scenario: Sce
                 now += key
                 if (key !in wakeConflicts) {
                     score -= 3
-                    note("WAKE ${follow.first.callsign} behind ${lead.first.callsign} %.1f/%.0f NM −3".format(gap, need))
+                    note("WAKE ${follow.first.callsign} behind ${lead.first.callsign} %.1f/%.0f NM −3".fmt(gap, need))
                     ev += Event.Wake(follow.first, lead.first, gap, need)
                 }
                 if (gap < need - WAKE_GA_MARGIN_NM && follow.second < 10) ga += follow.first.callsign
@@ -1148,7 +1148,7 @@ class Sim(val air: Airspace, val rnd: Random = Random.Default, val scenario: Sce
             // angle, then turns onto the course; any angle up to 90° is captured, not only shallow ones
             ph == Phase.INTERCEPTING && !p.ownIntercept && r != null -> {
                 val (_, xt) = p.ilsGeometry(r)
-                val angle = Math.toRadians(abs(angleDiff(p.hdg, r.course)))
+                val angle = rad(abs(angleDiff(p.hdg, r.course)))
                 val lead = p.ias / 188.5 * (1 - kotlin.math.cos(angle)) + 0.3   // standard-rate turn radius × (1 − cos θ)
                 if (abs(xt) <= lead) { tgtHdg = norm360(r.course - (xt * 45).coerceIn(-30.0, 30.0)); turnDir = null }
             }
@@ -1245,9 +1245,9 @@ class Sim(val air: Airspace, val rnd: Random = Random.Default, val scenario: Sce
 
     fun stateLabel(p: Plane): String = when (p.phase) {
         Phase.ON_STAR -> "*" + p.fsm.legFix.name
-        Phase.VECTORED -> "H%03d".format(p.cmdHdg.roundToInt())
+        Phase.VECTORED -> "H%03d".fmt(p.cmdHdg.roundToInt())
         Phase.DIRECT -> p.fsm.fix?.name ?: "DCT"
-        Phase.DEVIATING -> "WX%s%02d".format(p.devDir, p.devDeg)
+        Phase.DEVIATING -> "WX%s%02d".fmt(p.devDir, p.devDeg)
         Phase.APPROACH_TRANSITION -> "A${p.fsm.rwy?.id}>${p.fsm.procFix?.name}"
         Phase.HOLDING -> "HLD ${p.fsm.holdFix?.name}"
         Phase.DEPARTING -> "DEP"
@@ -1267,15 +1267,15 @@ class Sim(val air: Airspace, val rnd: Random = Random.Default, val scenario: Sce
 
     fun renderScope(speed: Int): String {
         val sb = StringBuilder()
-        sb.append("KUL APP  32L/32R  x$speed  T+${simTime.toInt() / 60}m  WIND %03d/%02d\n".format(windFrom.roundToInt().let { if (it == 0) 360 else it }, windKt.roundToInt()))
+        sb.append("KUL APP  32L/32R  x$speed  T+${simTime.toInt() / 60}m  WIND %03d/%02d\n".fmt(windFrom.roundToInt().let { if (it == 0) 360 else it }, windKt.roundToInt()))
         gameOver?.let { sb.append("\n$it — GAME OVER\n\n") }
-        runwayBusyUntil.filter { it.value > simTime }.forEach { (id, t) -> sb.append("RWY $id occupied %.0fs\n".format(t - simTime)) }
+        runwayBusyUntil.filter { it.value > simTime }.forEach { (id, t) -> sb.append("RWY $id occupied %.0fs\n".fmt(t - simTime)) }
         sb.append("CS       TYP  ALT   ↕ HDG SPD  DST/BRG  CLR\n")
         val conflicted = conflicts.flatMap { listOf(it.first, it.second) }.toSet()
         for (p in active().sortedBy { it.pos.len() }) {
             val trend = when { p.vs > 100 -> "↑"; p.vs < -100 -> "↓"; else -> " " }
             val mark = if (p.callsign in conflicted) "!" else if (p.emergency != null && p.callsign !in emergencyAt) "E" else " "
-            sb.append("%s%-7s %-4s %-5s %s %03d %3d %4.1f/%03d %s\n".format(
+            sb.append("%s%-7s %-4s %-5s %s %03d %3d %4.1f/%03d %s\n".fmt(
                 mark, p.callsign, p.type.code, altLabel(p.alt), trend,
                 p.hdg.roundToInt().let { if (it == 0) 360 else it }, p.ias.roundToInt(),
                 p.pos.len(), p.pos.bearing().roundToInt(), stateLabel(p)))
