@@ -27,6 +27,7 @@ private fun onLeave(cb: () -> Unit): Unit = js("""{
     document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'hidden') cb(); });
 }""")
 private fun perfNow(): Double = js("performance.now()")
+private fun consoleLog(s: String): Unit = js("console.log(s)")
 
 /** The open session as kept in localStorage: replaying [log] from [spec] on the same build rebuilds it exactly. */
 @Serializable
@@ -68,6 +69,7 @@ class LocalSim(private val scope: CoroutineScope, private val client: HttpClient
                 Voice.play("${origin()}/say?v=${pilotVoice(m.cs ?: m.text).voiceSeed}&t=${encodeUri(m.text)}")
         }
         core.hello().forEach(deliver)
+        consoleLog("[atc] sim ready")
         restore(onProgress)
         onLeave { save() }
         scope.launch { while (isActive) { delay(5000); if (dirty) save() } }
@@ -112,6 +114,7 @@ class LocalSim(private val scope: CoroutineScope, private val client: HttpClient
         core.radio.forEach(deliver)
         core.setPaused(true, announce = false)
         val s = core.sim!!
+        consoleLog("[atc] restored T+${s.simTime.toInt()}s in ${(perfNow() - t0).toInt()} ms")
         core.emit(null, "system", "Session restored at T+%d:%02d (%.1f s). Paused: resume when ready.".fmt(s.simTime.toInt() / 60, s.simTime.toInt() % 60, (perfNow() - t0) / 1000))
         core.pushState()
         startLoop()
