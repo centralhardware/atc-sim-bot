@@ -46,7 +46,7 @@ class HistoryTest {
 
     @Test fun uploadListAndViewBack() = testApplication {
         val store = MemoryHistory(); app(store)
-        val (ups, shown) = record("peak", 900)
+        val (ups, shown) = record("peak", 900, uploadEvery = 150)
         for ((i, u) in ups.withIndex()) {
             val body = HistoryJson.encodeToString(UploadDto.serializer(), u)
             val r = if (i % 2 == 0) client.post("/sessions/$id?sid=$sid") { setBody(gzip(body)); header("X-Body-Encoding", "gzip") }
@@ -73,7 +73,7 @@ class HistoryTest {
 
     @Test fun anotherBrowserSeesNothing() = testApplication {
         val store = MemoryHistory(); app(store)
-        val up = record("quiet", 120).first.last()
+        val up = record("quiet", 120, uploadEvery = 1000).first.last()
         assertEquals(HttpStatusCode.NoContent, client.post("/sessions/$id?sid=$sid") { setBody(HistoryJson.encodeToString(UploadDto.serializer(), up)) }.status)
         val other = "browser-bbbb2222"
         assertEquals("[]", client.get("/sessions?sid=$other").bodyAsText())
@@ -84,7 +84,7 @@ class HistoryTest {
 
     @Test fun badUploadsAreRefused() = testApplication {
         val store = MemoryHistory(); app(store)
-        val up = record("quiet", 120).first.last()
+        val up = record("quiet", 120, uploadEvery = 1000).first.last()
         fun body(u: UploadDto) = HistoryJson.encodeToString(UploadDto.serializer(), u)
         assertEquals(HttpStatusCode.BadRequest, client.post("/sessions/$id?sid=$sid") { setBody(body(up.copy(meta = up.meta.copy(build = "someoldbuild")))) }.status, "unknown build")
         assertEquals(HttpStatusCode.BadRequest, client.post("/sessions/$id?sid=$sid") { setBody("{not json") }.status)
@@ -116,7 +116,7 @@ class HistoryTest {
             override fun trackRows(id: String) = HistoryLimits.MAX_TRACK_ROWS - 5L
         }
         app(store)
-        val up = record("quiet", 120).first.last()
+        val up = record("quiet", 120, uploadEvery = 1000).first.last()
         val body = HistoryJson.encodeToString(UploadDto.serializer(), up)
         assertTrue(up.track.size > 5)
         assertEquals(HttpStatusCode.PayloadTooLarge, client.post("/sessions/$id?sid=$sid") { setBody(body) }.status, "row cap")
