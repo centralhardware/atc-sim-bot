@@ -611,6 +611,7 @@ class Sim(val air: Airspace, val rnd: Random = Random.Default, val scenario: Sce
                 else p.fsm.process(DirectEvent(next))
             } else if (before == Phase.DIRECT && p.phase == Phase.VECTORED) p.wantsRouting = true
             if (before == Phase.DEVIATING && p.phase == Phase.VECTORED) p.clearOfWeather = true
+            selfDeviate(p)?.let { ev += it }
             if (before == Phase.ORBITING && p.phase == p.fsm.beforeOrbit) { p.orbitComplete = true; if (p.phase == Phase.VECTORED) p.turnDir = null }
             // reaching the fix, the missed-approach altitude or clear of conflict: hold the present heading
             if (p.phase == Phase.VECTORED && before != Phase.VECTORED) { p.cmdHdg = p.hdg; p.turnDir = null }
@@ -662,17 +663,37 @@ class Sim(val air: Airspace, val rnd: Random = Random.Default, val scenario: Sce
         sys.tick(dt, windFrom, windKt)
     }
 
+    /**
+     * A heavy or extreme core about a minute and a half ahead with no deviation approved: the crew won't fly into it,
+     * turns away on its own and says so (the controller's "unable" or silence doesn't change that).
+     */
+    private fun selfDeviate(p: Plane): Event? {
+        if (p.phase !in setOf(Phase.VECTORED, Phase.DIRECT, Phase.ON_STAR)) return null
+        val (deg, dir) = weatherAhead(p, 1.5) ?: return null
+        p.devResumeFix = if (p.phase == Phase.ON_STAR) p.fsm.star.legs[p.fsm.leg].fix else p.fsm.fix ?: p.devResumeFix
+        p.devHdg = norm360(p.hdg + if (dir == 'L') -deg.toDouble() else deg.toDouble()); p.devDeg = deg; p.devDir = dir
+        if (p.fsm.process(DeviationEvent) != ru.nsk.kstatemachine.statemachine.ProcessingResult.PROCESSED) return null
+        p.devStart = simTime; p.devRequest = null; p.route.clear()
+        if (p.ai || !pilotCalls) return null
+        p.pendingReportAt = simTime
+        return Event.PilotCall(p, "${Phrase.callsign(p)}, unable to continue due weather, deviating ${Phrase.digits(deg.toString())} degrees " +
+            "${if (dir == 'L') "left" else "right"}, will report clear of weather")
+    }
+
     /** If the plane's next 4 minutes cross a cell: the deviation it would ask for (degrees, side). */
     fun weatherAhead(p: Plane, minutes: Double = 4.0): Pair<Int, Char>? {
         val ahead = p.vel.len() * 60 * minutes
         val u = unit(p.hdg)
+        // crews accept light and moderate returns; only the heavy core (and extreme, with a wider berth) is avoided
         for (c in weather) {
+            val rh = c.radiusOf(WxLevel.HEAVY).takeIf { it > 0 } ?: continue
+            val margin = if (c.radiusOf(WxLevel.EXTREME) > 0) 3.0 else 2.0
             val rel = c.centre - p.pos
             val along = rel.x * u.x + rel.y * u.y
-            if (along < 0 || along > ahead + c.radius) continue
+            if (along < 0 || along > ahead + rh) continue
             val cross = rel.x * u.y - rel.y * u.x // > 0: cell right of track
-            if (abs(cross) > c.radius + 1.5) continue
-            val need = Math.toDegrees(kotlin.math.atan2(c.radius + 2 - abs(cross), along.coerceAtLeast(1.0)))
+            if (abs(cross) > rh + margin - 0.5) continue
+            val need = Math.toDegrees(kotlin.math.atan2(rh + margin - abs(cross), along.coerceAtLeast(1.0)))
             val deg = (((need + 4) / 5).toInt() * 5).coerceIn(10, 40)
             return deg to if (cross > 0) 'L' else 'R'
         }
@@ -811,7 +832,18 @@ class Sim(val air: Airspace, val rnd: Random = Random.Default, val scenario: Sce
     }
 
     /** Visual conditions: no thunderstorm cell near the plane or the field. */
-    fun vmc(p: Plane) = weather.none { (it.centre - p.pos).len() < it.radius + 3 || it.centre.len() < it.radius + 3 }
+    fun vmc(p: Plane) = fieldVisibilityM() >= 5000 && fieldCeilingFt() >= 1500 &&
+        weather.none { (it.centre - p.pos).len() < it.radiusOf(WxLevel.MODERATE) + 3 }
+
+    /** Fair-weather visibility and ceiling (a METAR may set them); a cell over the field brings both down. */
+    var baseVisibilityM = 9999
+    var baseCeilingFt = 3000
+    fun fieldVisibilityM(): Int = min(baseVisibilityM, when (WeatherSystem.levelAt(weather, Vec(0.0, 0.0))) {
+        null -> 9999; WxLevel.LIGHT -> 6000; WxLevel.MODERATE -> 3000; WxLevel.HEAVY -> 1500; WxLevel.EXTREME -> 800
+    })
+    fun fieldCeilingFt(): Int = min(baseCeilingFt, when (WeatherSystem.levelAt(weather, Vec(0.0, 0.0))) {
+        null -> 9999; WxLevel.LIGHT -> 2500; WxLevel.MODERATE -> 1500; WxLevel.HEAVY -> 1000; WxLevel.EXTREME -> 600
+    })
 
     /** The crew can see the field: within ~20 NM in visual conditions. */
     fun fieldVisible(p: Plane) = p.pos.len() <= VISUAL_RANGE_NM && vmc(p)
@@ -891,7 +923,7 @@ class Sim(val air: Airspace, val rnd: Random = Random.Default, val scenario: Sce
             missedApproachAltReached = ph == Phase.GO_AROUND && p.alt >= MISSED_APPROACH_ALT - 50,
             orbitDone = ph == Phase.ORBITING && p.orbitCount?.let { p.orbitTurned >= 360.0 * it } == true,
             weatherClear = ph == Phase.DEVIATING && simTime - p.devStart > 60 &&
-                (simTime - p.devStart > 180 || weather.none { (it.centre - p.pos).len() < it.radius + 8 }),
+                (simTime - p.devStart > 180 || weather.none { (it.centre - p.pos).len() < it.radiusOf(WxLevel.HEAVY) + 8 }),
         )
         val (along, xt) = p.ilsGeometry(rwy)
         val gsAlt = rwy.elevationFt + along * GS_FT_PER_NM
@@ -909,6 +941,7 @@ class Sim(val air: Airspace, val rnd: Random = Random.Default, val scenario: Sce
         )
         val goAround = if (!ph.onLocaliser) null else when {
             wakeGa -> "wake turbulence"
+            along < 3 && windshear(p) -> "windshear"
             along < 1.0 && runwayBusy(rwy) -> "runway occupied"
             along < 3 && p.alt > gsAlt + 500 -> "unstable, too high"
             atThreshold && !(p.fsm.onGs && p.alt - rwy.elevationFt < 300) -> "not stabilised"
@@ -921,6 +954,13 @@ class Sim(val air: Airspace, val rnd: Random = Random.Default, val scenario: Sce
             atThreshold = atThreshold,
             goAround = goAround,
         )
+    }
+
+    /** Heavy rain / a downburst on short final: now and then the crew gets a windshear warning and goes around. */
+    private fun windshear(p: Plane): Boolean = when (WeatherSystem.levelAt(weather, p.pos)) {
+        WxLevel.EXTREME -> rnd.nextDouble() < 0.05
+        WxLevel.HEAVY -> rnd.nextDouble() < 0.015
+        else -> false
     }
 
     fun runwayBusy(r: Runway) = (runwayBusyUntil[r.id] ?: -1.0) > simTime
