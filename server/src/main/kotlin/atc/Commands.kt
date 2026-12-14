@@ -13,6 +13,8 @@ sealed interface Cmd {
     data class Direct(val fix: String, val then: List<String> = emptyList()) : Cmd
     /** ILS clearance; [via] names a transition (IAF) or procedure fix the plane then flies on its own. */
     data class Ils(val runway: String, val via: String? = null) : Cmd
+    /** Visual approach clearance: only with the field in sight; the crew then flies itself to a short final. */
+    data class Visual(val runway: String) : Cmd
     /** Hold over a fix as published. */
     data class Hold(val fix: String) : Cmd
     data object GoAround : Cmd
@@ -44,7 +46,7 @@ sealed interface Cmd {
 
 enum class AckKind { ROGER, AFFIRM, NEGATIVE, CORRECT }
 
-enum class ReportKind { LEVEL, HEADING, SPEED, POSITION, INTENTIONS, ESTABLISHED, STAR }
+enum class ReportKind { LEVEL, HEADING, SPEED, POSITION, INTENTIONS, ESTABLISHED, STAR, FIELD_IN_SIGHT }
 
 
 private val HDG = Regex("([HLR])(\\d{1,3})")
@@ -52,9 +54,10 @@ private val ALT = Regex("A(\\d{1,3})")
 private val FL = Regex("FL(\\d{2,3})")
 private val SPD = Regex("S(\\d{3})")
 private val ILS = Regex("ILS(\\w+)")
+private val VIS = Regex("VIS(\\d{2}[LRC]?)")
 private val ORB = Regex("([LR])(\\d|\\*)?")
 private val FIX_TOKEN = Regex("[A-Z]{2,5}\\d{0,3}")
-private val KEYWORD_TOKENS = setOf("DCT", "ILS", "EXP", "GA", "HO", "RS", "FL", "HOLD", "VIA", "DEV", "EXD", "EXC", "R", "ROG", "AFF", "NEG", "DVS", "CVS", "UNABLE", "UNA", "NSR", "RNS")
+private val KEYWORD_TOKENS = setOf("DCT", "ILS", "EXP", "GA", "HO", "RS", "FL", "HOLD", "VIA", "DEV", "EXD", "EXC", "VIS", "R", "ROG", "AFF", "NEG", "DVS", "CVS", "UNABLE", "UNA", "NSR", "RNS")
 
 /** Parses "H270 A50 S210", "DCT VKL", "ILS 32L", "GA", "HO". Returns null if any token is invalid. */
 fun parseCommands(line: String): List<Cmd>? {
@@ -90,6 +93,8 @@ fun parseCommands(line: String): List<Cmd>? {
                 val via = t.getOrNull(i + 2)?.takeIf { t.getOrNull(i + 1) == "VIA" }
                 out += Cmd.Ils(ILS.matchEntire(tok)!!.groupValues[1], via); i += if (via != null) 3 else 1
             }
+            tok == "VIS" && i + 1 < t.size -> { out += Cmd.Visual(t[i + 1]); i += 2 }
+            VIS.matchEntire(tok) != null -> { out += Cmd.Visual(VIS.matchEntire(tok)!!.groupValues[1]); i++ }
             tok == "HOLD" && i + 1 < t.size -> { out += Cmd.Hold(t[i + 1]); i += 2 }
             tok == "GA" -> { out += Cmd.GoAround; i++ }
             tok == "CVS" -> {
@@ -137,6 +142,7 @@ fun parseCommands(line: String): List<Cmd>? {
             tok == "?S" -> { out += Cmd.Report(ReportKind.SPEED); i++ }
             tok == "?P" -> { out += Cmd.Report(ReportKind.POSITION); i++ }
             tok == "?I" -> { out += Cmd.Report(ReportKind.INTENTIONS); i++ }
+            tok == "?F" -> { out += Cmd.Report(ReportKind.FIELD_IN_SIGHT); i++ }
             else -> return null
         }
     }
@@ -152,6 +158,8 @@ fun Sim.apply(p: Plane, cmds: List<Cmd>): Pair<String, Event?> {
     val before = p.phase
     val parts = mutableListOf<String>()
     var refusal: String? = null
+    /** A "negative …" answer in place of "unable …". */
+    var negativeReply: String? = null
     p.lastAtcAt = simTime
     p.pendingReportAt = null   // any transmission to the plane acknowledges its last report
     val negative = cmds.any { it == Cmd.Ack(AckKind.NEGATIVE) }
@@ -265,6 +273,10 @@ fun Sim.apply(p: Plane, cmds: List<Cmd>): Pair<String, Event?> {
                 }
                 HoldEvent(f, inbound)
             }.also { if (it == null) refusal = "unknown fix ${c.fix}" }
+            is Cmd.Visual -> air.runway(c.runway)?.let { r ->
+                // the crew must have the field: reported, or visual conditions within ~20 NM
+                if (!p.fieldInSight && !fieldVisible(p)) { negativeReply = "negative, field not in sight"; null } else VisualEvent(r)
+            }.also { if (it == null && refusal == null && negativeReply == null) refusal = "${Phrase.runway(c.runway)} not in use" }
             Cmd.GoAround -> GoAroundEvent
             Cmd.Handoff -> HandoffEvent
             Cmd.ResumeStar -> ResumeStarEvent(rejoinLeg(p)).also {
@@ -331,6 +343,11 @@ fun Sim.apply(p: Plane, cmds: List<Cmd>): Pair<String, Event?> {
                 "cleared ILS approach ${Phrase.runway(c.runway)}" + (if (c.via != null) " via ${spokenFix(c.via)}" else if (phaseBefore == Phase.ON_STAR) " via the STAR" else "") +
                     if (high) ", request descent" else ""
             }
+            is Cmd.Visual -> {
+                p.route.clear(); p.altAssigned = false; p.levelReported = true; p.fieldInSight = true
+                p.approachName = "Visual ${p.fsm.rwy!!.id}"
+                "cleared visual approach ${Phrase.runway(p.fsm.rwy!!.id)}"
+            }
             Cmd.GoAround -> "going around"
             Cmd.Handoff -> "contact Kuala Lumpur Tower one one eight decimal eight, good day"
             is Cmd.Orbit -> "orbit ${if (c.dir == 'L') "left" else "right"}" + when (c.count) {
@@ -347,10 +364,11 @@ fun Sim.apply(p: Plane, cmds: List<Cmd>): Pair<String, Event?> {
         }
     }
     // an instruction answers the plane's pending request
-    if (refusal == null && cmds.any { it !is Cmd.Ack && it !is Cmd.Report && it !is Cmd.Refuse }) p.fsm.process(RequestGrantedEvent)
+    if (refusal == null && negativeReply == null && cmds.any { it !is Cmd.Ack && it !is Cmd.Report && it !is Cmd.Refuse }) p.fsm.process(RequestGrantedEvent)
     val event = entered(p, before)
     if (p.phase == Phase.GO_AROUND && before != Phase.GO_AROUND) parts += "${Phrase.heading(p.cmdHdg)}, climb ${Phrase.level(p.cmdAlt)}"
     refusal?.let { parts += "unable $it" }
+    negativeReply?.let { parts += it }
     // a pure information request is answered callsign first: "Thai tree five zero, maintaining …"
     if (cmds.all { it is Cmd.Report }) return "${Phrase.callsign(p)}, ${parts.joinToString(", ")}" to event
     return parts.joinToString(", ").replaceFirstChar { it.uppercase() } + ", ${Phrase.callsign(p)}" to event
@@ -389,6 +407,8 @@ fun Sim.report(p: Plane, kind: ReportKind): String {
         }
         ReportKind.ESTABLISHED -> if (p.phase.onLocaliser) "established localiser ${Phrase.runway(p.fsm.rwy!!.id)}" else "negative, not established"
         ReportKind.STAR -> "$star, next ${p.fsm.legFix.name}"
+        ReportKind.FIELD_IN_SIGHT -> if (p.fieldInSight || fieldVisible(p)) { p.fieldInSight = true; "field in sight" }
+            else { p.fieldReportDue = true; "negative, field not in sight, will report" }
         ReportKind.INTENTIONS -> when (p.phase) {
             Phase.ON_STAR -> "continuing the $star, expecting ILS ${Phrase.runway(p.expectedRunway)}"
             Phase.GO_AROUND -> "request vectors for another ILS approach"

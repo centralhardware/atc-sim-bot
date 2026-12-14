@@ -4,6 +4,11 @@ import kotlin.math.*
 import kotlin.random.Random
 
 const val GS_FT_PER_NM = 318.4 // 3° glideslope
+/** Visual approach: field in sight within this range; final joined between MIN and MAX, aiming for JOIN. */
+const val VISUAL_RANGE_NM = 20.0
+const val VISUAL_JOIN_MIN_NM = 3.0
+const val VISUAL_JOIN_NM = 4.0
+const val VISUAL_JOIN_MAX_NM = 5.0
 const val SECTOR_NM = 100.0 // real STAR entry fixes lie up to ~93 NM out
 const val LATERAL_SEP_NM = 3.0
 const val VERTICAL_SEP_FT = 1000.0
@@ -130,6 +135,9 @@ class Plane(
     val ai get() = fsm.ai
     /** Runway from an "expect approach" instruction; until then the STAR's runway. */
     var expectRwy: String? = null
+    /** The crew has reported the field in sight (a visual approach may be cleared), or owes that report. */
+    var fieldInSight = false
+    var fieldReportDue = false
     val expectedRunway get() = expectRwy ?: fsm.star.runway
 
     /** Distance before the threshold along the approach course, and cross-track (positive = right of centreline). */
@@ -474,6 +482,10 @@ class Sim(val air: Airspace, val rnd: Random = Random.Default, val scenario: Sce
             p.runwayInSight = true
             return "$cs, runway in sight"
         }
+        if (p.fieldReportDue && !p.fieldInSight && fieldVisible(p)) {
+            p.fieldReportDue = false; p.fieldInSight = true; p.lastRequestAt = simTime
+            return "$cs, field in sight"
+        }
         if (p.wantsRouting) { p.wantsRouting = false; p.lastRequestAt = simTime; return "$cs, request further routing" }
         val idle = simTime - maxOf(p.lastAtcAt, p.lastRequestAt)
         if (ph == Phase.ON_STAR && simTime - lastOptionalCall >= OPTIONAL_GAP_S && simTime >= p.requestBlockedUntil && !p.askedDirect && !p.fsm.lastLeg && idle > 45 && rnd.nextDouble() < 0.01 * scenario.pilotInitiative) {
@@ -537,7 +549,9 @@ class Sim(val air: Airspace, val rnd: Random = Random.Default, val scenario: Sce
             p.lastRequestAt = simTime
             val rw = Phrase.runway(p.expectedRunway)
             return if (p.alt > 5000) "Approach, $cs, " + (if (rnd.nextBoolean()) "request further descent" else "request lower")
-                else "Approach, $cs, " + listOf("request vectors for the ILS", "request ILS approach $rw", "field in sight, request visual approach $rw").random(rnd)
+                else "Approach, $cs, " + (listOf("request vectors for the ILS", "request ILS approach $rw") +
+                    listOfNotNull("field in sight, request visual approach $rw".takeIf { fieldVisible(p) })).random(rnd)
+                    .also { if (it.startsWith("field")) p.fieldInSight = true }
         }
         return null
     }
@@ -817,8 +831,14 @@ class Sim(val air: Airspace, val rnd: Random = Random.Default, val scenario: Sce
         }
     }
 
+    /** Visual conditions: no thunderstorm cell near the plane or the field. */
+    fun vmc(p: Plane) = weather.none { (it.centre - p.pos).len() < it.radius + 3 || it.centre.len() < it.radius + 3 }
+
+    /** The crew can see the field: within ~20 NM in visual conditions. */
+    fun fieldVisible(p: Plane) = p.pos.len() <= VISUAL_RANGE_NM && vmc(p)
+
     private fun approachClear(r: Runway, me: Plane): Boolean = active().none { q ->
-        q !== me && q.fsm.rwy === r && (q.phase in setOf(Phase.APPROACH_TRANSITION, Phase.CLEARED, Phase.INTERCEPTING) ||
+        q !== me && q.fsm.rwy === r && (q.phase in setOf(Phase.APPROACH_TRANSITION, Phase.CLEARED, Phase.INTERCEPTING, Phase.VISUAL) ||
             q.phase.onLocaliser && q.ilsGeometry(r).first > 10)
     }
 
@@ -886,7 +906,7 @@ class Sim(val air: Airspace, val rnd: Random = Random.Default, val scenario: Sce
             Phase.APPROACH_TRANSITION -> p.fsm.procFix
             else -> p.fsm.fix.takeIf { ph == Phase.DIRECT }
         }
-        val rwy = p.fsm.rwy.takeIf { ph in setOf(Phase.CLEARED, Phase.INTERCEPTING) || ph.onLocaliser }
+        val rwy = p.fsm.rwy.takeIf { ph in setOf(Phase.CLEARED, Phase.INTERCEPTING, Phase.VISUAL) || ph.onLocaliser }
         if (rwy == null) return base.copy(
             fixReached = fix != null && (fix.pos - p.pos).len() < 1.5,
             missedApproachAltReached = ph == Phase.GO_AROUND && p.alt >= MISSED_APPROACH_ALT - 50,
@@ -899,6 +919,15 @@ class Sim(val air: Airspace, val rnd: Random = Random.Default, val scenario: Sce
         val converging = abs(angleDiff(p.hdg, rwy.course)) < 90 &&
             (xt == 0.0 || sign(angleDiff(rwy.course, p.hdg)) != sign(xt) || abs(xt) < 0.6)
         val atThreshold = ph.onLocaliser && along <= 0.05
+        // visual: lined up on a short final, the crew flies on as on the glide path; not lined up by a mile out, it goes around
+        if (ph == Phase.VISUAL) return base.copy(
+            locCapture = along in 1.5..VISUAL_JOIN_MAX_NM + 1 && abs(xt) < 0.4 && abs(angleDiff(p.hdg, rwy.course)) < 20,
+            goAround = when {
+                wakeGa -> "wake turbulence"
+                along in 0.0..1.5 && abs(xt) < 1.5 && abs(angleDiff(p.hdg, rwy.course)) < 90 -> "not stabilised"
+                else -> null
+            },
+        )
         val goAround = if (!ph.onLocaliser) null else when {
             wakeGa -> "wake turbulence"
             along < 1.0 && runwayBusy(rwy) -> "runway occupied"
@@ -981,9 +1010,30 @@ class Sim(val air: Airspace, val rnd: Random = Random.Default, val scenario: Sce
                 }
                 if (!p.speedAssigned) { tgtIas = min(p.cmdIas, 210.0); p.cmdIas = tgtIas }
             }
+            // vectored onto the localiser: the autopilot holds the heading until the turn-on point for its intercept
+            // angle, then turns onto the course; any angle up to 90° is captured, not only shallow ones
+            ph == Phase.INTERCEPTING && !p.ownIntercept && r != null -> {
+                val (_, xt) = p.ilsGeometry(r)
+                val angle = Math.toRadians(abs(angleDiff(p.hdg, r.course)))
+                val lead = p.ias / 188.5 * (1 - kotlin.math.cos(angle)) + 0.3   // standard-rate turn radius × (1 − cos θ)
+                if (abs(xt) <= lead) { tgtHdg = norm360(r.course - (xt * 45).coerceIn(-30.0, 30.0)); turnDir = null }
+            }
             (ph == Phase.CLEARED || ph == Phase.INTERCEPTING) && p.ownIntercept && r != null -> {
                 val (_, xt) = p.ilsGeometry(r)
                 tgtHdg = norm360(r.course - (xt * 45).coerceIn(-30.0, 30.0)); turnDir = null
+            }
+            ph == Phase.VISUAL && r != null -> {
+                val (along, xt) = p.ilsGeometry(r)
+                // straight in when already lined up in front of the runway, else to a point on a 4 NM final (a base turn)
+                val join = r.thr + unit(r.course + 180).let { Vec(it.x * VISUAL_JOIN_NM, it.y * VISUAL_JOIN_NM) }
+                val toJoin = (join - p.pos).len()
+                val straightIn = along > VISUAL_JOIN_MIN_NM && abs(xt) < 1.5 && abs(angleDiff(p.hdg, r.course)) < 45
+                turnDir = null
+                tgtHdg = if (straightIn || toJoin < 1.2) norm360(r.course - (xt * 45).coerceIn(-30.0, 30.0)) else (join - p.pos).bearing()
+                // ~300 ft/NM down the remaining track miles, never climbing
+                val trackNm = if (straightIn) along else toJoin + VISUAL_JOIN_NM
+                tgtAlt = min(p.alt, r.elevationFt + trackNm * GS_FT_PER_NM); p.cmdAlt = tgtAlt
+                tgtIas = when { p.speedAssigned -> p.cmdIas; trackNm < 8 -> 180.0; else -> min(p.cmdIas, 210.0) }
             }
             ph == Phase.TCAS_RA -> {
                 tgtHdg = p.hdg; turnDir = null
@@ -1001,7 +1051,7 @@ class Sim(val air: Airspace, val rnd: Random = Random.Default, val scenario: Sce
         // speed limits: 250 kt below FL100 unless a speed was assigned or restrictions were lifted;
         // "no speed restriction" flies the type's high descent speed until cleared for the approach
         if (p.fsm.speedUnrestricted && !ph.onLocaliser && ph != Phase.HOLDING) {
-            tgtIas = if (ph == Phase.CLEARED || ph == Phase.INTERCEPTING) min(highSpeed(p), 220.0) else highSpeed(p)
+            tgtIas = if (ph == Phase.CLEARED || ph == Phase.INTERCEPTING || ph == Phase.VISUAL) min(highSpeed(p), 220.0) else highSpeed(p)
             p.cmdIas = tgtIas
         } else if (!p.speedAssigned && !ph.onLocaliser && p.alt < 10000 && tgtIas > 250) tgtIas = 250.0
         // turn: 3°/s standard rate, in the commanded direction if any
@@ -1070,6 +1120,7 @@ class Sim(val air: Airspace, val rnd: Random = Random.Default, val scenario: Sce
         Phase.ORBITING -> "ORB${p.orbitDir}${p.orbitCount ?: "*"}"
         Phase.CLEARED -> "C${p.fsm.rwy?.id}"
         Phase.INTERCEPTING -> "I${p.fsm.rwy?.id}"
+        Phase.VISUAL -> "V${p.fsm.rwy?.id}"
         Phase.ESTABLISHED -> "L${p.fsm.rwy?.id}"
         Phase.ON_GLIDESLOPE -> "G${p.fsm.rwy?.id}"
         Phase.HANDED_OFF -> "TWR"

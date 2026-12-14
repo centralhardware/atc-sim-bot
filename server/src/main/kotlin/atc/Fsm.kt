@@ -34,6 +34,8 @@ enum class Phase {
     CLEARED,
     /** Cleared and converging on the localiser inside the capture zone. */
     INTERCEPTING,
+    /** Cleared for a visual approach: the crew flies itself to a 3–5 NM final, then on as on the glide path. */
+    VISUAL,
     /** Localiser captured, glideslope not yet. */
     ESTABLISHED,
     ON_GLIDESLOPE,
@@ -89,6 +91,8 @@ class DirectEvent(val fix: Fix, val starLeg: Int? = null) : AtcEvent
 class ResumeStarEvent(val leg: Int) : AtcEvent
 /** [legs]: procedure legs when cleared "via" a transition; [missed]: the published missed approach hold fix. */
 class IlsEvent(val rwy: Runway, val legs: List<StarLeg> = emptyList(), val missed: Fix? = null, val missedInbound: Double = 0.0) : AtcEvent
+/** Visual approach clearance; the field-in-sight check is the sim's, before the event. */
+class VisualEvent(val rwy: Runway) : AtcEvent
 class HoldEvent(val fix: Fix, val inbound: Double) : AtcEvent
 object GoAroundEvent : AtcEvent
 object HandoffEvent : AtcEvent
@@ -434,6 +438,8 @@ class PlaneFsm(val star: Star) {
         fun State.clearedIls() = transitionOn<IlsEvent> {
             targetState = { if (event.legs.isEmpty()) st(Phase.CLEARED) else st(Phase.APPROACH_TRANSITION) }
         }.onTriggered { e -> e.event.let { rwy = it.rwy; procLegs = it.legs; procLeg = 0; missedFix = it.missed; missedInbound = it.missedInbound } }
+        fun State.clearedVisual() = transition<VisualEvent> { targetState = st(Phase.VISUAL) }
+            .onTriggered { e -> rwy = e.event.rwy; procLegs = emptyList(); procLeg = 0; fix = null; missedFix = null }
         fun State.hold() = transition<HoldEvent> { targetState = st(Phase.HOLDING) }
             .onTriggered { holdFix = it.event.fix; holdInbound = it.event.inbound; fix = null }
         fun State.vectors() = transition<HeadingEvent> { targetState = st(Phase.VECTORED) }
@@ -460,7 +466,7 @@ class PlaneFsm(val star: Star) {
         fun State.resumeStar() = transition<ResumeStarEvent> { targetState = st(Phase.ON_STAR) }
             .onTriggered { leg = it.event.leg; fix = null }
 
-        with(nav) { vectors(); directTo(); clearedIls() }
+        with(nav) { vectors(); directTo(); clearedIls(); clearedVisual() }
         with(st(Phase.ON_STAR)) {
             // direct to a fix further down the STAR keeps the STAR, anything else leaves it
             transition<DirectEvent> { guard = { event.starLeg != null } }.onTriggered { leg = it.event.starLeg!! }
@@ -501,7 +507,7 @@ class PlaneFsm(val star: Star) {
         for (p in listOf(Phase.HOLDING, Phase.VECTORED, Phase.DIRECT, Phase.CLEARED)) st(p).hold()
         for (p in listOf(Phase.HOLDING, Phase.VECTORED, Phase.DIRECT, Phase.CLEARED, Phase.DEVIATING)) st(p).resumeStar()
         with(st(Phase.ORBITING)) {
-            vectors(); accepts(AltitudeEvent, SpeedEvent); directTo(); clearedIls(); resumeStar(); hold()
+            vectors(); accepts(AltitudeEvent, SpeedEvent); directTo(); clearedIls(); clearedVisual(); resumeStar(); hold()
             transition<OrbitEvent>() // a new orbit instruction while orbiting
             // done: back into the lateral mode the orbit interrupted, through the NAV history state
             transitionConditionally<Sensed> {
@@ -538,7 +544,7 @@ class PlaneFsm(val star: Star) {
         }
         with(st(Phase.INTERCEPTING)) {
             transition<HeadingEvent> { targetState = st(Phase.CLEARED) }
-            accepts(AltitudeEvent, SpeedEvent); directTo(); clearedIls()
+            accepts(AltitudeEvent, SpeedEvent); directTo(); clearedIls(); clearedVisual()
             sensed(Phase.ESTABLISHED, { it.locCapture })
             sensed(Phase.CLEARED, { !it.locCapture && !it.inInterceptZone })
         }
@@ -561,8 +567,15 @@ class PlaneFsm(val star: Star) {
                 guard = { event.facts.let { !onGs && !it.collided && !it.outOfSector && it.raSense == 0 && it.goAround == null && it.gsCapture } }
             }.onTriggered { onGs = true }
         }
+        // the crew's own path to a short final: speed only; vectors, a direct, an ILS clearance or a go-around cancel it;
+        // lined up on final it flies on as on the glide path, so tower, wake, occupancy and go-around checks all apply
+        with(st(Phase.VISUAL)) {
+            vectors(); accepts(SpeedEvent); directTo(); clearedIls(); clearedVisual(); atcGoAround()
+            goAroundWhenNeeded()
+            sensed(Phase.ON_GLIDESLOPE, { it.goAround == null && it.locCapture }) { onGs = true }
+        }
         with(st(Phase.GO_AROUND)) {
-            vectors(); accepts(AltitudeEvent, SpeedEvent); directTo(); clearedIls(); resumeStar(); hold()
+            vectors(); accepts(AltitudeEvent, SpeedEvent); directTo(); clearedIls(); clearedVisual(); resumeStar(); hold()
             // missed approach altitude: on to the published hold, or vectors if there is none
             transitionOn<Sensed> {
                 guard = { event.facts.let { it.normal() && it.missedApproachAltReached } }
@@ -593,6 +606,8 @@ fun refusal(phase: Phase, cmd: Cmd): String = when {
     cmd is Cmd.GoAround -> "not on final"
     cmd is Cmd.Handoff -> "not established"
     cmd is Cmd.Ils && phase.onLocaliser -> "already established, go around first"
+    cmd is Cmd.Visual && phase.onLocaliser -> "already established, go around first"
+    phase == Phase.VISUAL -> "on a visual approach"
     cmd is Cmd.ResumeStar && phase == Phase.ON_STAR -> "already on the STAR"
     cmd is Cmd.Deviation -> "deviation on the approach"
     cmd is Cmd.Orbit && phase.onLocaliser -> "orbit, established on the localiser"

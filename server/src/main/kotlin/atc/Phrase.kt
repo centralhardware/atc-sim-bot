@@ -165,6 +165,10 @@ private val PHRASE_RULES = listOf(
     },
     // a speed needs a speed word: a bare number is never read as a speed
     PhraseRule(Regex("""(?:reduce |increase )?speed(?: to)? (\d{3})(?: knots| kt)?""")) { m -> Cmd.Speed(m.groupValues[1].toInt()) },
+    PhraseRule(Regex("""(?:report|advise)(?: the)? (?:field|airport|runway) in sight""")) { Cmd.Report(ReportKind.FIELD_IN_SIGHT) },
+    PhraseRule(Regex("""cleared (?:for )?(?:the )?visual(?: approach)?(?: runway)? (\d{2})(?: ?(l|r|left|right))?""")) { m ->
+        Cmd.Visual(m.groupValues[1] + (m.groupValues[2].firstOrNull()?.uppercaseChar()?.toString() ?: ""))
+    },
     PhraseRule(Regex("""(?:report|say|confirm)(?: your)? (height|altitude|flight level|level|heading|speed|airspeed|position|distance|intentions|established|star|arrival)""")) { m ->
         Cmd.Report(when (m.groupValues[1]) {
             "height", "altitude", "level", "flight level" -> ReportKind.LEVEL

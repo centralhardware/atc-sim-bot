@@ -1092,4 +1092,97 @@ class SimTest {
             landsOn32R(sim, p, "(f) ${s.name} wind $kt")
         }
     }
+
+    // ---- visual approach ----
+
+    @Test fun parsesVisualApproach() {
+        assertEquals(listOf(Cmd.Visual("32L")), parseCommands("VIS 32L"))
+        assertEquals(listOf(Cmd.Visual("32L")), parseCommands("VIS32L"))
+        assertEquals(listOf(Cmd.Visual("32L")), parseLine("cleared visual approach runway 32L", air))
+        assertEquals(listOf(Cmd.Visual("32R")), parseLine("cleared visual 32R", air))
+        assertEquals(listOf(Cmd.Report(ReportKind.FIELD_IN_SIGHT)), parseLine("report field in sight", air))
+        assertEquals(listOf(Cmd.Report(ReportKind.FIELD_IN_SIGHT)), parseCommands("?F"))
+    }
+
+    @Test fun visualOnlyWithTheFieldInSight() {
+        val sim = sim()
+        // 40 NM out: can't see the field yet
+        val far = plane(sim, "V1", Vec(28.0, -28.0), 9000.0, 315.0)
+        assertEquals("Negative, field not in sight, ${Phrase.callsign(far)}", sim.apply(far, parseCommands("VIS 32L")!!).first)
+        assertEquals(Phase.VECTORED, far.phase)
+        // asked to report it: says so once it can see it
+        assertTrue(sim.apply(far, parseCommands("?F")!!).first.contains("negative, field not in sight, will report"))
+        sim.pilotCalls = true
+        var call: String? = null
+        repeat(900) { if (call == null) sim.tick(1.0).filterIsInstance<Event.PilotCall>().firstOrNull { it.plane === far && "field in sight" in it.text }?.let { call = it.text } }
+        assertNotNull(call, "reported field in sight")
+        assertTrue(far.pos.len() <= VISUAL_RANGE_NM + 0.5)
+        assertTrue(sim.apply(far, parseCommands("VIS 32L")!!).first.startsWith("Cleared visual approach runway tree two left"))
+        assertEquals(Phase.VISUAL, far.phase)
+        // a storm cell over the field: no visual conditions
+        val wx = sim().apply { weather += WeatherCell(Vec(0.0, 0.0), 5.0, List(8) { 1.0 }) }
+        val near = plane(wx, "V2", Vec(8.0, -8.0), 5000.0, 315.0)
+        assertTrue(wx.apply(near, parseCommands("VIS 32L")!!).first.startsWith("Negative, field not in sight"))
+    }
+
+    private fun flyVisual(sim: Sim, p: Plane, rwy: Runway, what: String) {
+        assertTrue(sim.apply(p, parseCommands("VIS ${rwy.id}")!!).first.startsWith("Cleared visual approach"), what)
+        assertEquals(Phase.VISUAL, p.phase, what)
+        val phases = mutableListOf(p.phase)
+        var prevAlt = p.alt
+        var joinedAt: Double? = null
+        repeat(1200) {
+            if (p.phase.terminal) return@repeat
+            sim.tick(1.0)
+            if (phases.last() != p.phase) {
+                if (p.phase == Phase.ON_GLIDESLOPE) joinedAt = p.ilsGeometry(rwy).first
+                phases += p.phase
+            }
+            assertTrue(p.alt <= prevAlt + 1, "$what: climbed in ${p.phase}"); prevAlt = p.alt
+            if (p.phase == Phase.ON_GLIDESLOPE) sim.apply(p, parseCommands("HO")!!)
+        }
+        assertEquals(Phase.LANDED, p.phase, "$what: $phases ${sim.renderScope(1)}")
+        assertSame(rwy, p.fsm.rwy)
+        assertEquals(listOf(Phase.VISUAL, Phase.ON_GLIDESLOPE, Phase.HANDED_OFF, Phase.LANDED), phases, what)
+        assertTrue(joinedAt!! in VISUAL_JOIN_MIN_NM - 1.5..VISUAL_JOIN_MAX_NM + 1, "$what: joined final at $joinedAt NM")
+    }
+
+    @Test fun visualStraightInAndWithABaseTurn() {
+        for (rwy in listOf(r32l, r32r)) {
+            // straight in: lined up 12 NM out, high-ish
+            val sim = sim()
+            val p = plane(sim, "S${rwy.id}", rwy.thr + unit(rwy.course + 180).let { Vec(it.x * 12, it.y * 12) }, 4500.0, rwy.course, ias = 220.0)
+            flyVisual(sim, p, rwy, "straight-in ${rwy.id}")
+            // base: abeam the field on a right downwind, 6 NM east of the centreline
+            val s2 = sim()
+            val side = unit(rwy.course + 90)
+            val start = rwy.thr + Vec(side.x * 6, side.y * 6)
+            val q = plane(s2, "B${rwy.id}", start, 3000.0, norm360(rwy.course + 180), ias = 210.0)
+            flyVisual(s2, q, rwy, "downwind ${rwy.id}")
+        }
+    }
+
+    @Test fun visualKeepsWakeAndOccupancyChecks() {
+        val sim = sim()
+        // a heavy just ahead on the same final: the follower on the visual goes around for wake or the occupied runway
+        val lead = plane(sim, "HVY1", r32l.thr + unit(r32l.course + 180).let { Vec(it.x * 4, it.y * 4) }, 1300.0, r32l.course, type = "A330", ias = 160.0)
+        sim.apply(lead, parseCommands("H${r32l.course.toInt()} ILS 32L")!!)
+        val p = plane(sim, "LT1", r32l.thr + unit(r32l.course + 180).let { Vec(it.x * 6.5, it.y * 6.5) }, 2100.0, r32l.course, ias = 180.0)
+        sim.apply(p, parseCommands("VIS 32L")!!)
+        var ga = false
+        repeat(600) { if (!p.phase.terminal) { sim.tick(1.0); if (p.phase == Phase.GO_AROUND) ga = true } }
+        assertTrue(ga, "go-around for ${p.fsm.goAroundReason}")
+        assertTrue(p.fsm.goAroundReason in setOf("wake turbulence", "runway occupied"), p.fsm.goAroundReason)
+    }
+
+    @Test fun visualCancelledByVectors() {
+        val sim = sim()
+        val p = plane(sim, "C1", Vec(8.0, -8.0), 4000.0, 315.0)
+        sim.apply(p, parseCommands("VIS 32L")!!)
+        assertEquals(Phase.VISUAL, p.phase)
+        assertTrue(sim.apply(p, parseCommands("A50")!!).first.contains("unable on a visual approach", ignoreCase = true))
+        sim.apply(p, parseCommands("H090")!!)
+        assertEquals(Phase.VECTORED, p.phase); assertNull(p.fsm.rwy)
+    }
 }
+

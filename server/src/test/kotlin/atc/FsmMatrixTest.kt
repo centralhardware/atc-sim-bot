@@ -43,6 +43,7 @@ class FsmMatrixTest {
         "TCAS_RA(from ON_STAR)" to listOf(s(Facts(raSense = 1))),
         "TCAS_RA(from ESTABLISHED)" to estRecipe + s(Facts(raSense = 1)),
         "DEPARTING" to listOf(DepartEvent),
+        "VISUAL" to listOf(HeadingEvent, VisualEvent(r32l)),
     )
     private val events: List<Pair<String, () -> Event>> = listOf(
         "Heading" to { HeadingEvent }, "Altitude" to { AltitudeEvent }, "Speed" to { SpeedEvent },
@@ -60,6 +61,7 @@ class FsmMatrixTest {
         "s:missedAlt" to { s(Facts(missedApproachAltReached = true)) },
         "s:holdFix" to { s(Facts(holdFixReached = true)) }, "s:holdOutDone" to { s(Facts(holdOutboundDone = true)) },
         "s:nothing" to { s(Facts()) },
+        "Visual" to { VisualEvent(r32l) },
     )
 
     private fun describe(f: PlaneFsm) = f.phase.name + if (f.phase == Phase.HOLDING) "/" + f.holdLeg.name else ""
