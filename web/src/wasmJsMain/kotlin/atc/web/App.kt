@@ -33,6 +33,7 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.ComposeViewport
 import atc.protocol.PlaneDto
 import atc.protocol.RadioMsg
+import atc.protocol.ScoreEventDto
 import atc.protocol.SummaryMsg
 import androidx.compose.ui.Alignment
 import atc.web.res.Res
