@@ -191,7 +191,8 @@ class Sim(val air: Airspace, val rnd: Random = Random.Default, val scenario: Sce
     private val liveSeen = mutableMapOf<String, Double>()   // hex → last distance
     private val liveSpawned = mutableSetOf<String>()
     private var liveFirst = true
-    private var metarApplied = false
+    /** The METAR last applied (the feed refreshes it every 10 minutes; each new one is applied). */
+    private var metarRaw: String? = null
     val liveTraffic by lazy { LiveTraffic(air) }
     val timetable = scenario.sessionTimetable(seed, air)
     val planes = mutableListOf<Plane>()
@@ -305,12 +306,7 @@ class Sim(val air: Airspace, val rnd: Random = Random.Default, val scenario: Sce
         val snap = live?.snapshot()
         if (snap == null) { liveStatus = "feed down: generated traffic"; return false }
         liveStatus = "ok"
-        if (!metarApplied) live.metar()?.let { m ->
-            metarApplied = true
-            m.windFrom?.let { windFrom = it }; windKt = m.windKt; windDrifts = false; qnhOverride = m.qnh
-            // the sim only flies the 32s: say so when the real wind favours 14
-            if (m.windFrom != null && m.windKt >= 5 && abs(((m.windFrom - 320 + 540) % 360) - 180) > 90) metarNote = "Real wind ${m.raw.substringAfter(' ').substringAfter(' ').substringBefore(' ')} favours runway 14; only the 32s are simulated"
-        }
+        live.metar()?.takeIf { it.raw != metarRaw }?.let { applyMetar(it) }
         for (a in snap.aircraft) {
             if (a.hex in liveSpawned) continue
             val d = liveTraffic.distNm(a)
@@ -331,6 +327,23 @@ class Sim(val air: Airspace, val rnd: Random = Random.Default, val scenario: Sce
         return true
     }
 
+    /**
+     * A real METAR: wind, gust, QNH, visibility and ceiling as reported; thunderstorms seed convective cells (at the
+     * field for TS, 10-25 NM out for VCTS or CB/TCU) unless enough are already there.
+     */
+    fun applyMetar(m: Metar) {
+        val first = metarRaw == null
+        metarRaw = m.raw
+        m.windFrom?.let { windFrom = it }; windKt = m.windKt; windDrifts = false; qnhOverride = m.qnh
+        metarGustKt = m.gustKt
+        baseVisibilityM = m.visM ?: 9999
+        baseCeilingFt = m.ceilingFt ?: 9999
+        if (m.thunder || m.vicinity) ensureWeather().seedConvection(near = m.thunder, count = if (m.thunder) 2 else 1)
+        // the sim only flies the 32s: say so when the real wind favours 14
+        if (first && m.windFrom != null && m.windKt >= 5 && abs(((m.windFrom - 320 + 540) % 360) - 180) > 90) metarNote = "Real wind ${m.raw.substringAfter(' ').substringAfter(' ').substringBefore(' ')} favours runway 14; only the 32s are simulated"
+        else if (!first) systemNotes += "New METAR: ${m.raw}"
+    }
+    private var metarGustKt: Double? = null
     var qnhOverride: Int? = null
     var metarNote: String? = null
 
@@ -665,11 +678,12 @@ class Sim(val air: Airspace, val rnd: Random = Random.Default, val scenario: Sce
 
     private fun driftWeather(dt: Double) {
         if (!weatherEnabled) return
-        val sys = wxSystem ?: WeatherSystem(Random(rnd.nextLong()),
-            scenario.weatherPattern.ifEmpty { WeatherSystem.legacy(scenario.weatherCells, scenario.weatherLine) }, SECTOR_NM)
-            .also { it.cells += fixedCells; wxSystem = it }
-        sys.tick(dt, windFrom, windKt)
+        ensureWeather().tick(dt, windFrom, windKt)
     }
+
+    private fun ensureWeather(): WeatherSystem = wxSystem ?: WeatherSystem(Random(rnd.nextLong()),
+        scenario.weatherPattern.ifEmpty { WeatherSystem.legacy(scenario.weatherCells, scenario.weatherLine) }, SECTOR_NM)
+        .also { it.cells += fixedCells; wxSystem = it }
 
     /**
      * A heavy or extreme core about a minute and a half ahead with no deviation approved: the crew won't fly into it,
@@ -733,7 +747,7 @@ class Sim(val air: Airspace, val rnd: Random = Random.Default, val scenario: Sce
             val near = (1 - ((c.centre.len() - c.radiusOf(WxLevel.LIGHT)) / 15).coerceIn(0.0, 1.0))
             c.intensity * near * 25
         } ?: 0.0
-        val extra = max(base, outflow)
+        val extra = max(max(base, outflow), (metarGustKt ?: 0.0) - windKt)
         return if (extra >= 10) windKt + extra else null
     }
 

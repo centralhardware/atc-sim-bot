@@ -193,4 +193,30 @@ class WeatherTest {
         val spread = dirs.maxOf { d -> dirs.maxOf { kotlin.math.abs(angleDiff(d, it)) } }
         assertTrue(spread >= 20, "wind spread $spread over 4 h")
     }
+
+    // ---- live: METAR ----
+
+    @Test fun parsesMetarWeatherGroups() {
+        val m = Metar.fromRaw(240.0, 12.0, 1008, "METAR WMKK 140900Z 24012G25KT 200V280 3000 +TSRA FEW015CB BKN018 OVC090 24/23 Q1008 TEMPO 1500 TSRA")
+        assertEquals(25.0, m.gustKt); assertEquals(3000, m.visM); assertEquals(1800, m.ceilingFt)
+        assertTrue(m.thunder); assertTrue(m.vicinity)
+        val calm = Metar.fromRaw(null, 3.0, 1010, "METAR WMKK 140600Z VRB03KT 9999 FEW020 32/24 Q1010 NOSIG")
+        assertNull(calm.gustKt); assertEquals(9999, calm.visM); assertNull(calm.ceilingFt); assertFalse(calm.thunder); assertFalse(calm.vicinity)
+        val vc = Metar.fromRaw(300.0, 8.0, 1009, "METAR WMKK 141000Z 30008KT 9000 VCTS SCT020TCU 30/24 Q1009")
+        assertFalse(vc.thunder); assertTrue(vc.vicinity)
+    }
+
+    @Test fun liveMetarSeedsAndRefreshes() {
+        val s = Sim(air, Random(4)).apply { nextSpawn = 1e9; pilotCalls = false }
+        s.applyMetar(Metar.fromRaw(240.0, 12.0, 1008, "METAR WMKK 140900Z 24012G25KT 3000 TSRA FEW015CB BKN018 Q1008"))
+        assertTrue(s.weather.count { it.centre.len() < 8 } >= 2, "TS at the field seeds cells there")
+        assertEquals(1008, s.qnh)
+        s.tick(1.0)
+        assertTrue((s.windGustKt ?: 0.0) >= 25)
+        assertTrue(s.fieldVisibilityM() <= 3000 && s.fieldCeilingFt() <= 1800)
+        // a new METAR is applied too, and announced
+        s.applyMetar(Metar.fromRaw(200.0, 6.0, 1009, "METAR WMKK 141000Z 20006KT 9999 SCT020 Q1009"))
+        assertEquals(1009, s.qnh); assertEquals(200.0, s.windFrom)
+        assertTrue(s.systemNotes.any { it.startsWith("New METAR") })
+    }
 }

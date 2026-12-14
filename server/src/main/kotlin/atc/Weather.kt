@@ -190,6 +190,21 @@ class WeatherSystem(private val rnd: Random, private val pattern: List<WxPhase>,
         return newCell(Vec(u.x * d, u.y * d), ph, rnd.nextDouble(3.5, 6.5))
     }
 
+    /**
+     * Real thunderstorms reported (METAR): make sure [count] active cells are there, over the field ([near]) or
+     * 10-25 NM out, already grown; existing ones count.
+     */
+    fun seedConvection(near: Boolean, count: Int) {
+        val have = cells.count { !it.static && it.stage != CellStage.DECAY && it.centre.len() < (if (near) 8.0 else 30.0) }
+        repeat((count - have).coerceAtLeast(0)) {
+            val u = unit(rnd.nextDouble(0.0, 360.0))
+            val d = if (near) rnd.nextDouble(0.0, 6.0) else rnd.nextDouble(10.0, 25.0)
+            val life = rnd.nextDouble(2400.0, 3600.0)
+            cells += newCell(Vec(u.x * d, u.y * d), WxPhase(0.0, "airmass"), rnd.nextDouble(4.0, 6.5), life, age = life * rnd.nextDouble(0.35, 0.5))
+            initiated++
+        }
+    }
+
     private fun splitAndMerge(dt: Double) {
         // merge: two cells whose cores overlap become one, larger and as strong as the stronger
         var i = 0

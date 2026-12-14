@@ -26,7 +26,35 @@ data class LiveAc(
 
 data class LiveSnapshot(val at: Long, val aircraft: List<LiveAc>)
 
-data class Metar(val windFrom: Double?, val windKt: Double, val qnh: Int, val raw: String)
+/**
+ * The parts of a METAR the sim uses. [visM]/[ceilingFt] null = not reported (CAVOK / no BKN-OVC layer: fair weather);
+ * [thunder]: TS at the station, [vicinity]: VCTS or CB/TCU clouds.
+ */
+data class Metar(
+    val windFrom: Double?, val windKt: Double, val qnh: Int, val raw: String,
+    val gustKt: Double? = null, val visM: Int? = null, val ceilingFt: Int? = null,
+    val thunder: Boolean = false, val vicinity: Boolean = false,
+) {
+    companion object {
+        private val GUST = Regex("""\b(?:\d{3}|VRB)\d{2,3}G(\d{2,3})KT\b""")
+        private val VIS = Regex("""KT(?: \d{3}V\d{3})? (\d{4})\b""")
+        private val CLOUD = Regex("""\b(FEW|SCT|BKN|OVC|VV)(\d{3})(CB|TCU)?\b""")
+        private val TS = Regex("""(?:^| )[+-]?TS[A-Z]*\b""")
+        private val VCTS = Regex("""\bVCTS\b""")
+
+        /** The weather groups from the raw report (wind, QNH and text come from the JSON fields). */
+        fun fromRaw(windFrom: Double?, windKt: Double, qnh: Int, raw: String): Metar {
+            val body = raw.substringBefore(" TEMPO").substringBefore(" BECMG").substringBefore(" NOSIG")
+            val clouds = CLOUD.findAll(body).toList()
+            return Metar(windFrom, windKt, qnh, raw,
+                gustKt = GUST.find(body)?.groupValues?.get(1)?.toDouble(),
+                visM = if ("CAVOK" in body) null else VIS.find(body)?.groupValues?.get(1)?.toInt(),
+                ceilingFt = clouds.filter { it.groupValues[1] in setOf("BKN", "OVC", "VV") }.minOfOrNull { it.groupValues[2].toInt() * 100 },
+                thunder = TS.containsMatchIn(body),
+                vicinity = VCTS.containsMatchIn(body) || clouds.any { it.groupValues[3].isNotEmpty() })
+        }
+    }
+}
 
 /** What a live session reads: the latest snapshot (null = feed down) and the METAR. */
 interface LiveSource {
@@ -68,7 +96,7 @@ object LiveParse {
     fun metar(body: String): Metar? {
         val a = json.parseToJsonElement(body).jsonArray.firstOrNull()?.jsonObject ?: return null
         val wdir = a["wdir"]?.jsonPrimitive
-        return Metar(wdir?.doubleOrNull, a["wspd"]?.jsonPrimitive?.doubleOrNull ?: 0.0,
+        return Metar.fromRaw(wdir?.doubleOrNull, a["wspd"]?.jsonPrimitive?.doubleOrNull ?: 0.0,
             a["altim"]?.jsonPrimitive?.doubleOrNull?.toInt() ?: 1013, a["rawOb"]?.jsonPrimitive?.contentOrNull.orEmpty())
     }
 }
