@@ -62,7 +62,7 @@ class HistoryTest {
         for ((t, planes) in shown) {
             val rows = frames[t].orEmpty().associateBy { it.cs }
             assertEquals(planes.map { it.cs }.toSet(), rows.keys, "t=$t")
-            for (p in planes) { val r = rows.getValue(p.cs); assertEquals(p.x, r.x, 0.001); assertEquals(p.y, r.y, 0.001); assertEquals(p.alt.toInt(), r.alt, 1); assertEquals(p.phase, r.phase) }
+            for (p in planes) { val r = rows.getValue(p.cs); assertEquals(p.x, r.x, 0.001); assertEquals(p.y, r.y, 0.001); assertTrue(kotlin.math.abs(p.alt - r.alt) <= 1.0, "alt"); assertEquals(p.phase, r.phase) }
         }
         assertTrue(d.events.any { it.kind == "radio" && it.source == "pilot" })
         assertTrue(d.events.any { it.kind == "weather" })

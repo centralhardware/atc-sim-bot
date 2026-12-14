@@ -4,7 +4,9 @@ package atc.web
 
 import androidx.compose.foundation.*
 import androidx.compose.foundation.gestures.detectDragGestures
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -330,9 +332,27 @@ private fun ViewerControls(store: Store, v: Viewer) {
             for (x in listOf(1, 2, 4, 8, 16)) SmallButton("${x}x", if (v.speed == x) SEL else DIM) { v.speed = x }
             Text("%d:%02d / %d:%02d".fmt((v.t / 60).toInt(), (v.t % 60).toInt(), (v.end / 60).toInt(), (v.end % 60).toInt()), color = MID, fontSize = 11.sp)
         }
-        Slider(value = v.t.toFloat(), onValueChange = { store.seek(it.toDouble()) }, valueRange = 0f..v.end.toFloat().coerceAtLeast(1f))
+        Scrubber(v.t / v.end.coerceAtLeast(1.0)) { f -> store.seek(f * v.end) }
         Text("Final score ${v.detail.meta.score} · ${v.detail.meta.landed} landed" + (v.detail.meta.endReason.takeIf { it.isNotEmpty() }?.let { " · $it" } ?: ""),
             color = DIM, fontSize = 11.sp)
+    }
+}
+
+/** A playback position bar: click or drag to move; [f] 0..1. */
+@Composable
+private fun Scrubber(f: Double, onSeek: (Double) -> Unit) {
+    var w by remember { mutableStateOf(1) }
+    fun at(x: Float) = (x / w).toDouble().coerceIn(0.0, 1.0)
+    androidx.compose.foundation.Canvas(
+        Modifier.fillMaxWidth().height(18.dp)
+            .onSizeChanged { w = it.width.coerceAtLeast(1) }
+            .pointerInput(Unit) { detectTapGestures { onSeek(at(it.x)) } }
+            .pointerInput(Unit) { detectHorizontalDragGestures { change, _ -> onSeek(at(change.position.x)) } },
+    ) {
+        val y = size.height / 2
+        drawLine(DIM, Offset(0f, y), Offset(size.width, y), 2f)
+        drawLine(SEL, Offset(0f, y), Offset((size.width * f).toFloat(), y), 3f)
+        drawCircle(SEL, 6f, Offset((size.width * f).toFloat(), y))
     }
 }
 
