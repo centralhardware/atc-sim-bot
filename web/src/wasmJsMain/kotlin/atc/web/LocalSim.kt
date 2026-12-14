@@ -1,0 +1,195 @@
+@file:OptIn(ExperimentalWasmJsInterop::class)
+
+package atc.web
+
+import atc.*
+import atc.protocol.*
+import io.ktor.client.*
+import io.ktor.client.request.*
+import io.ktor.client.statement.*
+import io.ktor.http.*
+import kotlinx.coroutines.*
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.Json
+import kotlin.js.ExperimentalWasmJsInterop
+import kotlin.random.Random
+
+private val json = Json { ignoreUnknownKeys = true; encodeDefaults = false }
+
+private fun origin(): String = js("location.origin")
+private fun encodeUri(s: String): String = js("encodeURIComponent(s)")
+private fun loadSaved(): String? = js("localStorage.getItem('atc-run')")
+private fun storeSaved(v: String): Unit = js("{ try { localStorage.setItem('atc-run', v); } catch (e) { console.log('[atc] save failed', e); } }")
+private fun clearSaved(): Unit = js("localStorage.removeItem('atc-run')")
+/** Saves when the page goes away or is hidden (mobile Safari may skip pagehide). */
+private fun onLeave(cb: () -> Unit): Unit = js("""{
+    window.addEventListener('pagehide', function () { cb(); });
+    document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'hidden') cb(); });
+}""")
+private fun perfNow(): Double = js("performance.now()")
+
+/** The open session as kept in localStorage: replaying [log] from [spec] on the same build rebuilds it exactly. */
+@Serializable
+private data class SavedRun(val spec: RunSpec, val log: List<LogEntry>)
+
+/** Fetches the sim's data files (airspace, ground, coastline, scenarios) before the sim is touched. */
+suspend fun loadDataFiles(client: HttpClient) = coroutineScope {
+    suspend fun get(path: String) { DataFiles.texts[path] = client.get("${origin()}/data/$path").also { check(it.status == HttpStatusCode.OK) { "$path: ${it.status}" } }.bodyAsText() }
+    listOf("airspace.json", "coastline.json", "wmkk_ground.json", "scenarios/index.json").map { async { get(it) } }.awaitAll()
+    json.decodeFromString<List<String>>(DataFiles.texts.getValue("scenarios/index.json")).map { async { get("scenarios/$it.json") } }.awaitAll()
+}
+
+/**
+ * The sim, run in this browser: [GameCore] on a one-second timer, its messages delivered straight to the UI. The
+ * server is asked only for what it alone has: the NLU model for lines the parsers can't read, pilot voices, live feeds.
+ * The open session is saved in localStorage (every few seconds and when the page goes away) and rebuilt on reload.
+ */
+class LocalSim(private val scope: CoroutineScope, private val client: HttpClient, private val deliver: (ServerMsg) -> Unit) {
+    private lateinit var core: GameCore
+    private val live = BrowserLive(scope, client)
+    private var spec: RunSpec? = null
+    private val log = mutableListOf<LogEntry>()
+    private var loop: Job? = null
+    /** Rebuilding a saved session: input waits. */
+    var restoring = false; private set
+    private var dirty = false
+
+    suspend fun init(onProgress: (String?) -> Unit) {
+        loadDataFiles(client)
+        core = GameCore(Airspace.load(), out = deliver, parse = { parseLine(it) }, live = { live.also { it.start() } })
+        core.record = { e ->
+            val last = log.lastOrNull()
+            if (e is LogEntry.Ticks && last is LogEntry.Ticks && last.dt == e.dt) log[log.lastIndex] = last.copy(n = last.n + e.n) else log += e
+            dirty = true
+        }
+        core.onEnd = { spec = null; log.clear(); clearSaved(); loop?.cancel(); loop = null }
+        core.onRadio = { m ->
+            if ((m.from == "pilot" || m.from == "emergency") && Voice.enabled)
+                Voice.play("${origin()}/say?v=${pilotVoice(m.cs ?: m.text).voiceSeed}&t=${encodeUri(m.text)}")
+        }
+        core.hello().forEach(deliver)
+        restore(onProgress)
+        onLeave { save() }
+        scope.launch { while (isActive) { delay(5000); if (dirty) save() } }
+    }
+
+    private fun save() {
+        val sp = spec ?: return
+        dirty = false
+        storeSaved(json.encodeToString(SavedRun.serializer(), SavedRun(sp, log.toList())))
+    }
+
+    private suspend fun restore(onProgress: (String?) -> Unit) {
+        val saved = loadSaved()?.let { runCatching { json.decodeFromString(SavedRun.serializer(), it) }.getOrNull() } ?: return
+        if (saved.spec.build != BUILD_ID) {
+            clearSaved()
+            core.emit(null, "system", "The game was updated since your last session; a session from an older version can't be rebuilt " +
+                "exactly, so it was closed. Press Start for a new session.")
+            return
+        }
+        restoring = true
+        val t0 = perfNow()
+        try {
+            core.replaying = true
+            core.start(saved.spec)
+            val total = saved.log.sumOf { if (it is LogEntry.Ticks) it.n else 1 }.coerceAtLeast(1)
+            var done = 0
+            for (e in saved.log) {
+                when (e) {
+                    is LogEntry.Ticks -> repeat(e.n) {
+                        core.step(e.dt)
+                        // let the page paint now and then
+                        if (++done % 200 == 0) { onProgress("Restoring session… ${done * 100 / total}%"); yield() }
+                    }
+                    is LogEntry.Command -> { core.command(e.callsign, e.text, e.nlu); done++ }
+                }
+                if (!core.running) break
+            }
+        } finally { core.replaying = false; restoring = false; onProgress(null) }
+        if (!core.running) { clearSaved(); core.pushState(); return }
+        spec = saved.spec; log.clear(); log += saved.log
+        // the rebuilt radio log, as it was
+        core.radio.forEach(deliver)
+        core.setPaused(true, announce = false)
+        val s = core.sim!!
+        core.emit(null, "system", "Session restored at T+%d:%02d (%.1f s). Paused: resume when ready.".fmt(s.simTime.toInt() / 60, s.simTime.toInt() % 60, (perfNow() - t0) / 1000))
+        core.pushState()
+        startLoop()
+    }
+
+    private fun startLoop() {
+        loop?.cancel()
+        loop = scope.launch {
+            while (isActive) {
+                delay(1000)
+                if (!core.running) break
+                if (!core.paused) core.step(core.speed.toDouble())
+            }
+        }
+    }
+
+    fun send(m: ClientMsg) {
+        if (restoring) return
+        when (m) {
+            is ControlMsg -> when (m.action) {
+                "start" -> start(m.scenario, if (m.value == 1) Position.DEPARTURE else Position.APPROACH, m.seed, m.timed)
+                "stop" -> core.stop()
+                "speed" -> core.setSpeed(m.value ?: 1)
+                "voice" -> {}
+                "pause" -> core.setPaused(true)
+                "resume" -> core.setPaused(false)
+                else -> core.error("unknown control ${m.action}")
+            }
+            is CommandMsg -> command(m.callsign, m.text)
+            PauseMsg -> core.setPaused(true)
+            ResumeMsg -> core.setPaused(false)
+        }
+    }
+
+    private fun start(scenario: String?, position: Position, seed: Long?, timed: Boolean) {
+        if (core.running) return
+        val sp = core.newSpec(scenario, position, seed, timed, Random.Default)
+        log.clear()
+        // live traffic can't be replayed: those sessions aren't saved
+        spec = sp.takeIf { Scenario.byId(sp.scenario).source != "live" }
+        core.start(sp)
+        save()
+        startLoop()
+    }
+
+    private fun command(callsign: String?, text: String) = scope.launch {
+        // a line the parsers can't read goes to the server's model first; its answer is logged with the command
+        val line = core.lineOf(callsign, text)
+        val nlu = if (line != null && line.isNotBlank() && parseLine(line) == null) runCatching {
+            json.decodeFromString(NluReply.serializer(), client.post("${origin()}/nlu") { setBody(line) }.bodyAsText()).cmds
+        }.getOrNull() else null
+        core.command(callsign, text, nlu)
+    }
+}
+
+/** The live feed through the server's /live: polled while a live session runs. */
+private class BrowserLive(private val scope: CoroutineScope, private val client: HttpClient) : LiveSource {
+    private var last: LiveDto? = null
+    private var fetchedAt = 0L
+    private var job: Job? = null
+    private val endpoints = mutableMapOf<String, Set<String>>()
+    private val origins = mutableMapOf<String, String>()
+
+    fun start() {
+        if (job != null) return
+        job = scope.launch {
+            while (isActive) {
+                val want = last?.snapshot?.aircraft.orEmpty().map { it.callsign.trim() }.filter { it.isNotEmpty() && it !in endpoints }.take(60)
+                runCatching { json.decodeFromString(LiveDto.serializer(), client.get("${origin()}/live?cs=${want.joinToString(",")}").bodyAsText()) }
+                    .onSuccess { d -> last = d; fetchedAt = nowMs(); d.endpoints.forEach { (k, v) -> endpoints[k] = v.toSet() }; origins += d.origins }
+                delay(if (last?.snapshot == null) 3000 else 12_000)
+            }
+        }
+    }
+
+    // a snapshot older than a minute means the feed is down
+    override fun snapshot(): LiveSnapshot? = last?.snapshot?.takeIf { nowMs() - fetchedAt < 60_000 }
+    override fun metar(): Metar? = last?.metar
+    override fun routeEndpoints(callsign: String): Set<String>? = endpoints[callsign]
+    override fun routeOrigin(callsign: String): String? = origins[callsign]
+}

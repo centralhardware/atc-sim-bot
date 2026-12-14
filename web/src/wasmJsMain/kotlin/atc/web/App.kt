@@ -170,7 +170,8 @@ private fun SidePanel(store: Store, modifier: Modifier) {
         s.runwayBusy.forEach { (id, t) -> Text("RWY $id occupied ${t.roundToInt()} s", color = EMERG) }
         s.planes.filter { it.emergency != null }.forEach { Text("${it.emergency} ${it.cs}", color = EMERG) }
         store.error?.let { Text("! $it", color = ALERT) }
-        if (store.newVersion) Text("New version deployed: the page reloads at the next pause or when the session ends", color = EMERG)
+        store.busy?.let { Text(it, color = MID) }
+        if (store.newVersion) Text("Update available: the page reloads when this session ends", color = EMERG)
         store.static?.credits?.takeIf { it.isNotEmpty() }?.let { Text(it.joinToString(" · "), color = DIM, fontSize = 9.sp) }
 
         // flight strips

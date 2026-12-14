@@ -18,7 +18,8 @@ data class RunSpec(
 @Serializable
 sealed interface LogEntry {
     @Serializable @SerialName("t") data class Ticks(val dt: Double, val n: Int) : LogEntry
-    @Serializable @SerialName("c") data class Command(val callsign: String?, val text: String) : LogEntry
+    /** [nlu]: what the server's model read, when the deterministic parsers could not (kept so a replay needs no server). */
+    @Serializable @SerialName("c") data class Command(val callsign: String?, val text: String, val nlu: List<Cmd>? = null) : LogEntry
 }
 
 /**
@@ -172,7 +173,7 @@ class GameCore(
         try {
             for (e in log) when (e) {
                 is LogEntry.Ticks -> repeat(e.n) { if (sim === s && running) step(e.dt) }
-                is LogEntry.Command -> if (sim === s && running) command(e.callsign, e.text)
+                is LogEntry.Command -> if (sim === s && running) command(e.callsign, e.text, e.nlu)
             }
         } finally { replaying = false }
     }
@@ -215,23 +216,34 @@ class GameCore(
         s.finished?.let { end(it, failed = false) }
     }
 
-    /** A controller transmission. [callsign] may be null: then the text must start with one. */
-    fun command(callsign: String?, text: String) {
-        val s = sim ?: return error("no session, press Start")
-        if (!running) return error("no session, press Start")
-        record?.takeIf { !replaying }?.invoke(LogEntry.Command(callsign, text))
+    /** The instruction part of a transmission (without the callsign), as [command] will parse it; null if no such plane. */
+    fun lineOf(callsign: String?, text: String): String? {
+        val s = sim ?: return null
         val split = splitCallsign(text, air)
-        val cs = callsign ?: split?.first ?: text.substringBefore(' ')
-        val p = s.find(cs) ?: return error("unknown callsign $cs")
-        if (p.ai) return error("${p.callsign} is not on your frequency (${if (p.departure) "Departure" else "Approach"}; switch position before starting)")
-        val line = when {
+        val p = s.find(callsign ?: split?.first ?: text.substringBefore(' ')) ?: return null
+        return when {
             callsign == null && split != null -> split.second
             callsign == null -> text.substringAfter(' ', "")
             split != null && split.first.equals(p.callsign, true) -> split.second
             else -> text
         }
+    }
+
+    /**
+     * A controller transmission. [callsign] may be null: then the text must start with one. [nlu]: the server model's
+     * reading of the line, used when [parse] can't read it.
+     */
+    fun command(callsign: String?, text: String, nlu: List<Cmd>? = null) {
+        val s = sim ?: return error("no session, press Start")
+        if (!running) return error("no session, press Start")
+        record?.takeIf { !replaying }?.invoke(LogEntry.Command(callsign, text, nlu))
+        val split = splitCallsign(text, air)
+        val cs = callsign ?: split?.first ?: text.substringBefore(' ')
+        val p = s.find(cs) ?: return error("unknown callsign $cs")
+        if (p.ai) return error("${p.callsign} is not on your frequency (${if (p.departure) "Departure" else "Approach"}; switch position before starting)")
+        val line = lineOf(callsign, text) ?: return
         emit(p.callsign, "atc", "${Phrase.callsign(p)}, ${line.trim()}")
-        val cmds = parse(line)
+        val cmds = parse(line) ?: nlu
         if (cmds == null) { emit(p.callsign, "pilot", "Say again, ${Phrase.callsign(p)}"); return }
         val (reply, _) = s.apply(p, cmds)
         if (reply.isNotEmpty()) emit(p.callsign, "pilot", reply)

@@ -42,6 +42,8 @@ fun Application.module(sessions: Sessions, air: Airspace = Airspace.load(), live
     }
     routing {
         get("/health") { call.respondText("ok") }
+        // the deployed build: an open page compares it with its own
+        get("/version") { call.response.header(HttpHeaders.CacheControl, "no-store"); call.respondText(atc.protocol.BUILD_ID) }
         // pilot audio by content key (see AudioStore): immutable, so the browser caches repeats
         get("/tts/{file}") {
             val key = call.parameters["file"]!!.removeSuffix(".wav")

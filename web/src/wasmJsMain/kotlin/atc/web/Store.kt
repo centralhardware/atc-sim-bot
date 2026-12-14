@@ -7,6 +7,8 @@ import atc.protocol.*
 import io.ktor.client.*
 import io.ktor.client.engine.js.*
 import io.ktor.client.plugins.websocket.*
+import io.ktor.client.request.*
+import io.ktor.client.statement.*
 import io.ktor.websocket.*
 import kotlinx.coroutines.*
 import kotlin.js.ExperimentalWasmJsInterop
@@ -37,15 +39,37 @@ class Store(private val scope: CoroutineScope) {
     var error by mutableStateOf<String?>(null)
     /** The server runs another build than this page: reload when it won't interrupt (paused, or no session). */
     var newVersion by mutableStateOf(false)
-    private fun reloadIfQuiet(st: StateMsg?) { if (newVersion && (st == null || !st.running || st.paused)) reloadPage() }
+    /** Only with no session open: a reload can't rebuild a session on new code (the browser keeps it otherwise). */
+    private fun reloadIfQuiet(st: StateMsg?) { if (newVersion && (st == null || !st.running)) reloadPage() }
+    /** A line about something under way ("Restoring session… 40%"), or null. */
+    var busy by mutableStateOf<String?>(null)
     /** Last positions per callsign, oldest first, for history trails. */
     val trails = mutableStateMapOf<String, List<Pair<Double, Double>>>()
 
     private var session: DefaultClientWebSocketSession? = null
     private val client = HttpClient(Js) { install(WebSockets) }
     private var lastTrailTime = -1.0
+    /** The sim in this page (default), or null with ?ws: the server's sim over the WebSocket. */
+    private val local: LocalSim? = if (useServerSim()) null else LocalSim(scope, client) { receive(it) }
 
-    fun connect() = scope.launch {
+    fun connect() {
+        val l = local ?: return connectWs()
+        scope.launch {
+            busy = "Loading…"
+            try { l.init { busy = it }; connected = true } catch (e: CancellationException) { throw e } catch (e: Throwable) { error = "could not load the sim: ${e.message}" }
+            busy = null
+        }
+        // a new build is announced by /version; the page reloads once no session is open
+        scope.launch {
+            while (isActive) {
+                delay(60_000)
+                val v = runCatching { client.get("${pageOrigin()}/version").bodyAsText().trim() }.getOrNull()
+                if (v != null && v.isNotEmpty() && v != BUILD_ID && BUILD_ID != "dev") { newVersion = true; reloadIfQuiet(state) }
+            }
+        }
+    }
+
+    private fun connectWs() = scope.launch {
         var failures = 0
         while (isActive) {
             try {
@@ -54,7 +78,7 @@ class Store(private val scope: CoroutineScope) {
                     radio.clear()
                     send(ControlMsg("voice", if (Voice.enabled) 1 else 0))
                     for (frame in incoming) when (frame) {
-                        is Frame.Text -> receive(frame.readText())
+                        is Frame.Text -> runCatching { ProtocolJson.decodeFromString(ServerMsg.serializer(), frame.readText()) }.getOrNull()?.let(::receive)
                         else -> {}
                     }
                     closeReason.await()?.message?.takeIf { it.isNotEmpty() }?.let { error = it }
@@ -69,8 +93,8 @@ class Store(private val scope: CoroutineScope) {
         }
     }
 
-    private fun receive(text: String) {
-        when (val m = runCatching { ProtocolJson.decodeFromString(ServerMsg.serializer(), text) }.getOrNull()) {
+    private fun receive(m: ServerMsg) {
+        when (m) {
             is StaticMsg -> {
                 static = m
                 if (m.build.isNotEmpty() && m.build != BUILD_ID && BUILD_ID != "dev") newVersion = true
@@ -97,11 +121,11 @@ class Store(private val scope: CoroutineScope) {
             is ErrorMsg -> error = m.text
             // pilot audio is fetched and decoded by the browser, off the render path
             is AudioMsg -> if (Voice.enabled) Voice.play(m.url)
-            null -> {}
         }
     }
 
     private fun send(m: ClientMsg) {
+        local?.let { return it.send(m) }
         val s = session ?: run { error = "not connected"; return }
         scope.launch { s.send(Frame.Text(ProtocolJson.encodeToString(ClientMsg.serializer(), m))) }
     }
@@ -143,3 +167,5 @@ private fun storedDepartures(): Boolean = js("localStorage.getItem('atc-position
 private fun storeDepartures(on: Boolean): Unit = js("localStorage.setItem('atc-position', on ? 'departure' : 'approach')")
 
 private fun reloadPage(): Unit = js("window.location.reload()")
+private fun useServerSim(): Boolean = js("new URLSearchParams(location.search).has('ws')")
+private fun pageOrigin(): String = js("location.origin")
