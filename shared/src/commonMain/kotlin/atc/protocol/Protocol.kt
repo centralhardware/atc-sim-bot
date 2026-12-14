@@ -56,7 +56,20 @@ data class SummaryMsg(
     val seed: Long? = null,
     /** Timed (score) run: only these set a "best". */
     val timed: Boolean = true,
+    /** Every score change of the session, in order. */
+    val events: List<ScoreEventDto> = emptyList(),
 ) : ServerMsg
+
+/**
+ * One score change: [delta] points at sim time [t] for [reason] (a code: landed, handoff, departed, go_around,
+ * left_sector, left_low, sep_loss, wake, unanswered, collision), the planes involved and what happened.
+ */
+@Serializable
+data class ScoreEventDto(val t: Double, val delta: Int, val reason: String, val cs: List<String>, val text: String)
+
+/** Score changes since the last one sent (on restore: all of them). */
+@Serializable @SerialName("score")
+data class ScoreMsg(val events: List<ScoreEventDto>) : ServerMsg
 
 /** An instrument approach for the scope: fix-name paths from each IAF to the FAF, altitudes, missed approach hold. */
 @Serializable

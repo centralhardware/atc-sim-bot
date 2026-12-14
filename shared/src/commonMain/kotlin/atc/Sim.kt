@@ -200,7 +200,17 @@ class Sim(val air: Airspace, val rnd: Random = Random.Default, val scenario: Sce
     val liveTraffic by lazy { LiveTraffic(air) }
     val timetable = scenario.sessionTimetable(seed, air)
     val planes = mutableListOf<Plane>()
-    var score = 0
+    /** Changed only through [award], which also records the [scoreEvents]. */
+    var score = 0; private set
+    /** Every score change, in order: their deltas add up to [score]. */
+    val scoreEvents = mutableListOf<atc.protocol.ScoreEventDto>()
+
+    /** The one way the score changes: [delta] for [reason], with a line for the notes and the score log. */
+    private fun award(delta: Int, reason: String, planes: List<Plane>, text: String) {
+        score += delta
+        scoreEvents += atc.protocol.ScoreEventDto(simTime, delta, reason, planes.map { it.callsign }, text)
+        note("$text ${if (delta > 0) "+$delta" else "−${-delta}"}")
+    }
     var landed = 0
     var simTime = 0.0
     var nextSpawn = 0.0
@@ -677,7 +687,7 @@ class Sim(val air: Airspace, val rnd: Random = Random.Default, val scenario: Sce
             p.pendingReportAt?.let { at ->
                 if (simTime - at > 60 && !p.phase.terminal) {
                     p.fsm.process(ReportLapsedEvent)
-                    if (scenario.unackedReportPenalty > 0) { score -= scenario.unackedReportPenalty; note("${p.callsign} call not answered −${scenario.unackedReportPenalty}") }
+                    if (scenario.unackedReportPenalty > 0) award(-scenario.unackedReportPenalty, "unanswered", listOf(p), "${p.callsign} call not answered for 60 s")
                 }
             }
         }
@@ -899,8 +909,7 @@ class Sim(val air: Airspace, val rnd: Random = Random.Default, val scenario: Sce
                 val key = lead.first.callsign to follow.first.callsign
                 now += key
                 if (key !in wakeConflicts) {
-                    score -= 3
-                    note("WAKE ${follow.first.callsign} behind ${lead.first.callsign} %.1f/%.0f NM −3".fmt(gap, need))
+                    award(-3, "wake", listOf(follow.first, lead.first), "wake spacing ${follow.first.callsign} behind ${lead.first.callsign}, %.1f NM / %.0f required".fmt(gap, need))
                     ev += Event.Wake(follow.first, lead.first, gap, need)
                 }
                 if (gap < need - WAKE_GA_MARGIN_NM && follow.second < 10) ga += follow.first.callsign
@@ -982,7 +991,7 @@ class Sim(val air: Airspace, val rnd: Random = Random.Default, val scenario: Sce
             when (next) {
                 Phase.GO_AROUND -> { p.cmdHdg = p.fsm.rwy?.course ?: p.hdg; p.turnDir = null; p.cmdAlt = MISSED_APPROACH_ALT; p.cmdIas = 200.0 }
                 Phase.LANDED -> p.fsm.rwy?.let { r -> runwayBusyUntil[r.id] = if (startGround(p, r)) Double.MAX_VALUE else simTime + RUNWAY_OCCUPANCY_S }
-                Phase.COLLIDED -> score -= 100
+                Phase.COLLIDED -> award(-100, "collision", listOf(p), "${p.callsign} mid-air collision")
                 else -> {}
             }
             return Event.Changed(p, prev, next)
@@ -991,9 +1000,9 @@ class Sim(val air: Airspace, val rnd: Random = Random.Default, val scenario: Sce
             Phase.GO_AROUND -> {
                 p.cmdHdg = p.fsm.rwy?.course ?: p.hdg; p.turnDir = null
                 p.cmdAlt = MISSED_APPROACH_ALT; p.cmdIas = 200.0
-                score -= 5; goArounds++; note("${p.callsign} go-around (${p.fsm.goAroundReason}) −5")
+                goArounds++; award(-5, "go_around", listOf(p), "${p.callsign} go-around (${p.fsm.goAroundReason})")
             }
-            Phase.HANDED_OFF -> { val pts = points(2); score += pts; note("${p.callsign} to tower +$pts") }
+            Phase.HANDED_OFF -> award(points(2), "handoff", listOf(p), "${p.callsign} handed to tower")
             Phase.LANDED -> {
                 val pts = points((if (prev == Phase.HANDED_OFF) 10 else 5) + (if (p.emergency != null) 5 else 0))
                 if (prev != Phase.HANDED_OFF) missingHandoffs++
@@ -1001,15 +1010,15 @@ class Sim(val air: Airspace, val rnd: Random = Random.Default, val scenario: Sce
                 val rwy = p.fsm.rwy
                 if (rwy != null) active().filter { it !== p && it.fsm.rwy === rwy && it.phase.onLocaliser }
                     .minByOrNull { it.ilsGeometry(rwy).first }?.let { f -> spacing += f.ilsGeometry(rwy).first to wakeSpacing(p.type, f.type) }
-                score += pts; landed++; note("${p.callsign} landed ${p.fsm.rwy?.id} +$pts")
+                landed++; award(pts, "landed", listOf(p), "${p.callsign} landed ${p.fsm.rwy?.id}" + if (prev == Phase.HANDED_OFF) "" else " (no handoff)")
                 p.fsm.rwy?.let { r -> runwayBusyUntil[r.id] = if (startGround(p, r)) Double.MAX_VALUE else simTime + RUNWAY_OCCUPANCY_S }
             }
             Phase.LEFT_SECTOR -> if (p.departure && p.alt >= 10000) {
-                val pts = points(5); score += pts; departed++; note("${p.callsign} departed +$pts")
-            } else if (p.departure) { score -= 5; note("${p.callsign} left the sector low −5") }
-            else { score -= 10; note("${p.callsign} left the sector −10") }
+                departed++; award(points(5), "departed", listOf(p), "${p.callsign} departed")
+            } else if (p.departure) award(-5, "left_low", listOf(p), "${p.callsign} left the sector below 10000 ft")
+            else award(-10, "left_sector", listOf(p), "${p.callsign} left the sector")
             Phase.TCAS_RA -> note("${p.callsign} TCAS RA ${if (p.fsm.raSense > 0) "climb" else "descend"}")
-            Phase.COLLIDED -> score -= 100
+            Phase.COLLIDED -> award(-100, "collision", listOf(p), "${p.callsign} mid-air collision")
             else -> {}
         }
         return Event.Changed(p, prev, next)
@@ -1234,8 +1243,7 @@ class Sim(val air: Airspace, val rnd: Random = Random.Default, val scenario: Sce
                 val key = listOf(p.callsign, q.callsign).sorted().let { it[0] to it[1] }
                 now += key
                 if (key !in conflicts) {
-                    score -= 5
-                    note("SEP LOSS ${key.first}/${key.second} −5")
+                    award(-5, "sep_loss", listOf(p, q), "separation loss ${key.first}/${key.second}, %.1f NM / %d ft".fmt((p.pos - q.pos).len(), (abs(p.alt - q.alt) / 100).roundToInt() * 100))
                     ev += Event.SepLoss(p, q); sepLosses++
                 }
             }

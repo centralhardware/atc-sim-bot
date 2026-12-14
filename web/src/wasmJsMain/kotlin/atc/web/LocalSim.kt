@@ -112,6 +112,7 @@ class LocalSim(private val scope: CoroutineScope, private val client: HttpClient
         spec = saved.spec; log.clear(); log += saved.log
         // the rebuilt radio log, as it was
         core.radio.forEach(deliver)
+        deliver(core.scoreHistory())
         core.setPaused(true, announce = false)
         val s = core.sim!!
         consoleLog("[atc] restored T+${s.simTime.toInt()}s in ${(perfNow() - t0).toInt()} ms")

@@ -22,6 +22,12 @@ class Store(private val scope: CoroutineScope) {
     /** Personal best before the last summary arrived (so "new best" can be shown). */
     var previousBest by mutableStateOf<Int?>(null)
     val radio = mutableStateListOf<RadioMsg>()
+    /** Every score change of the session, in order. */
+    val scoreEvents = mutableStateListOf<ScoreEventDto>()
+    /** The latest score change, shown as a toast and next to the plane for a few seconds (wall-clock ms it arrived). */
+    var lastScore by mutableStateOf<Pair<ScoreEventDto, Double>?>(null)
+    /** The side panel shows the score log instead of the radio. */
+    var showScore by mutableStateOf(false)
     var selected by mutableStateOf<String?>(null)
     var connected by mutableStateOf(false)
     var error by mutableStateOf<String?>(null)
@@ -81,6 +87,11 @@ class Store(private val scope: CoroutineScope) {
             is RadioMsg -> {
                 radio.add(m); if (radio.size > 400) radio.removeRange(0, radio.size - 400) }
             is ErrorMsg -> error = m.text
+            is ScoreMsg -> {
+                if (m.events.isNotEmpty() && m.events.first().t < (scoreEvents.lastOrNull()?.t ?: 0.0)) scoreEvents.clear()
+                scoreEvents += m.events
+                m.events.lastOrNull()?.let { lastScore = it to wallMs() }
+            }
             else -> {}
         }
     }
@@ -97,7 +108,7 @@ class Store(private val scope: CoroutineScope) {
     fun toggleWx() { showWx = !showWx; storeWx(showWx) }
     var timed by mutableStateOf(storedTimed())
     fun setTimedRun(on: Boolean) { timed = on; storeTimed(on) }
-    fun start(scenario: String, seed: Long? = null) { summary = null; send(ControlMsg("start", value = if (departures) 1 else 0, scenario = scenario, seed = seed, timed = timed)) }
+    fun start(scenario: String, seed: Long? = null) { summary = null; scoreEvents.clear(); lastScore = null; send(ControlMsg("start", value = if (departures) 1 else 0, scenario = scenario, seed = seed, timed = timed)) }
     fun stop() = send(ControlMsg("stop"))
     fun togglePause() = send(if (state.paused) ResumeMsg else PauseMsg)
     fun setVoice(on: Boolean) { Voice.enabled = on; send(ControlMsg("voice", if (on) 1 else 0)) }
@@ -124,4 +135,5 @@ private fun storedDepartures(): Boolean = js("localStorage.getItem('atc-position
 private fun storeDepartures(on: Boolean): Unit = js("localStorage.setItem('atc-position', on ? 'departure' : 'approach')")
 
 private fun reloadPage(): Unit = js("window.location.reload()")
+fun wallMs(): Double = js("Date.now()")
 private fun pageOrigin(): String = js("location.origin")

@@ -101,4 +101,41 @@ class GameCoreTest {
         assertFalse(g.stateMsg().running)
         assertTrue(out.any { it is SummaryMsg })
     }
+
+    /** Every score change is an event (Sim.score has a private setter: only award() changes it); they add up. */
+    @Test fun everyScoreChangeIsAnEventAndTheyAddUp() {
+        for ((sc, seed) in listOf("peak" to 3, "storm" to 4, "endless" to 5)) {
+            val out = mutableListOf<ServerMsg>()
+            val g = GameCore(air, out = { out += it })
+            g.start(g.newSpec(sc, Position.APPROACH, null, timed = false, Random(seed)))
+            // nobody works the traffic: planes leave the sector, lose separation, collide
+            repeat(2400) { if (g.running) g.step(1.0) }
+            val s = g.sim!!
+            assertTrue(s.scoreEvents.isNotEmpty(), sc)
+            assertEquals(s.score, s.scoreEvents.sumOf { it.delta }, sc)
+            for (e in s.scoreEvents) {
+                assertTrue(e.delta != 0 && e.text.isNotBlank() && e.cs.isNotEmpty(), "$sc $e")
+                assertTrue(e.cs.all { it in e.text }, "$sc: the text names the planes: $e")
+            }
+            // the UI got each one exactly once, in order
+            assertEquals(s.scoreEvents, out.filterIsInstance<ScoreMsg>().flatMap { it.events }, sc)
+            if (g.running) g.stop()
+            assertEquals(s.scoreEvents, out.filterIsInstance<SummaryMsg>().single().events, sc)
+        }
+    }
+
+    @Test fun scoreEventsCarryTheDetails() {
+        val g = GameCore(air, out = {}) { readbackErrorRate = 0.0; pilotCalls = false; windDrifts = false }
+        g.start(g.newSpec("quiet", Position.APPROACH, null, timed = false, Random(1)))
+        var guard = 0
+        while (g.sim!!.active().count { !it.ai && !it.departure } < 2 && guard++ < 3000) g.step(1.0)
+        val (a, b) = g.sim!!.active().filter { !it.ai && !it.departure }.take(2)
+        // put them on top of each other: a separation loss with its distance and height difference
+        b.pos = a.pos + Vec(1.0, 0.0); b.alt = a.alt + 400
+        g.step(1.0)
+        val e = g.sim!!.scoreEvents.last { it.reason == "sep_loss" }
+        assertEquals(-5, e.delta)
+        assertEquals(setOf(a.callsign, b.callsign), e.cs.toSet())
+        assertTrue(Regex("""separation loss \S+/\S+, \d+\.\d NM / \d+ ft""").matches(e.text), e.text)
+    }
 }

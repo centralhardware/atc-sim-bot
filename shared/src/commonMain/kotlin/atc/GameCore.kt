@@ -128,7 +128,20 @@ class GameCore(
         else -> p.origin.takeIf { it.isNotEmpty() }?.let { "${air.iata(it)}→KUL" }
     }.orEmpty()
 
-    fun pushState() { if (!replaying) out(stateMsg()) }
+    fun pushState() {
+        if (replaying) return
+        pushScore()
+        out(stateMsg())
+    }
+
+    private var scoreSent = 0
+    /** Score changes not sent yet. */
+    private fun pushScore() {
+        val ev = sim?.scoreEvents ?: return
+        if (ev.size > scoreSent) { out(ScoreMsg(ev.subList(scoreSent, ev.size).toList())); scoreSent = ev.size }
+    }
+    /** All score changes so far (for a UI that joins late, or after a replay); later ones follow as they happen. */
+    fun scoreHistory(): ScoreMsg = ScoreMsg(sim?.scoreEvents.orEmpty().toList()).also { scoreSent = it.events.size }
 
     /** For a client that (re)connects: geometry, state and the recent radio log. */
     fun hello(): List<ServerMsg> = listOf(staticMsg(), stateMsg()) + radio
@@ -157,7 +170,7 @@ class GameCore(
         val s = Sim(air, r, sc, departures = true, seed = spec.seed ?: (r.nextLong(1, 1_000_000_000L)),
             live = if (sc.source == "live") live() else null, position = position, aiOthers = true, timed = spec.timed)
             .apply { variedReadbacks = true }.apply(configure)
-        sim = s; this.spec = spec; running = true; paused = false
+        sim = s; this.spec = spec; running = true; paused = false; scoreSent = 0
         radio.clear()
         s.atisIdx = s.rnd.nextInt(4)
         emit(null, "system", if (position == Position.DEPARTURE) "Kuala Lumpur Departure open. Departures off 32L and 32R on their SIDs; arrivals are worked by Approach (dimmed)."
@@ -184,7 +197,7 @@ class GameCore(
         val s = sim ?: return
         if (!running) return
         emit(null, "system", (reason?.let { if (failed) "$it. GAME OVER. " else "$it. " } ?: "") + "Approach closed. Final score ${s.score}, ${s.landed} landed.")
-        if (!replaying) out(summary(s, reason ?: "Closed by the controller"))
+        if (!replaying) { pushScore(); out(summary(s, reason ?: "Closed by the controller")) }
         running = false
         onEnd?.invoke()
         pushState()
@@ -295,7 +308,7 @@ fun summary(s: Sim, reason: String): SummaryMsg {
     return SummaryMsg(
         s.scenario.id, s.scenario.name, reason, s.simTime, s.landed, avg, target,
         s.sepLosses, s.goArounds, s.missingHandoffs, s.score, grade(s),
-        seed = s.seed.takeIf { s.scenario.timetable.isNotEmpty() }, timed = s.timed,
+        seed = s.seed.takeIf { s.scenario.timetable.isNotEmpty() }, timed = s.timed, events = s.scoreEvents.toList(),
     )
 }
 

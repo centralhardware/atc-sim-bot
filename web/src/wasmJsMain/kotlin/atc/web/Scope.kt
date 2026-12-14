@@ -39,6 +39,7 @@ import androidx.compose.ui.text.TextMeasurer
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.rememberTextMeasurer
@@ -69,6 +70,8 @@ private val ALERT_WX = Color(0xFFE0A030)
 /** Weather radar levels on the dark scope (muted, TopSky-like): light, moderate, heavy, extreme. */
 private val WX_LEVELS = listOf(Color(0xFF2F5F7A), Color(0xFF3F8A5A), Color(0xFFB09A35), Color(0xFFB0485A))
 private val APPROACH = Color(0xFF4A6A5E)
+private val SCORE_UP = Color(0xFF7FE08A)
+private const val SCORE_FLASH_MS = 4000.0
 
 private fun utcClock(): String = js("new Date().toISOString().substring(11, 19)")
 
@@ -244,6 +247,18 @@ fun Scope(store: Store, mono: FontFamily, modifier: Modifier) {
                 val clear = p.ai && mine.none { hypot(it.x - p.x, it.y - p.y) < 15 && abs(it.alt - p.alt) < 5000 }
                 val c = colour(p, store.selected, conflicted, blink).let { if (clear && p.cs !in conflicted) it.copy(alpha = 0.28f) else it }
                 drawTarget(p, measurer, mono, ::toScreen, vectorMin, store.trails[p.cs], blockPos[p.cs] ?: 1, c, if (p.ai) mutableListOf() else hits)
+            }
+            // the latest score change: its points float by the plane(s), its text as a toast, for a few seconds
+            store.lastScore?.takeIf { wallMs() - it.second < SCORE_FLASH_MS }?.first?.let { ev ->
+                val col = if (ev.delta > 0) SCORE_UP else STCA
+                val pts = if (ev.delta > 0) "+${ev.delta}" else "−${-ev.delta}"
+                for (cs in ev.cs) planes.firstOrNull { it.cs == cs }?.let { p ->
+                    drawText(measurer, pts, toScreen(p.x, p.y) + Offset(-28f, -22f), TextStyle(fontFamily = mono, fontSize = 13.sp, color = col, fontWeight = FontWeight.Medium))
+                }
+                val toast = measurer.measure("$pts  ${ev.text}", TextStyle(fontFamily = mono, fontSize = 12.sp, color = col, fontWeight = FontWeight.Medium))
+                val at = Offset((this.size.width - toast.size.width) / 2, 12f)
+                drawRect(MAP_BG.copy(alpha = 0.85f), at - Offset(8f, 4f), Size(toast.size.width + 16f, toast.size.height + 8f))
+                drawText(toast, topLeft = at)
             }
             tool?.let { (a, b) ->
                 val sa = toScreen(a.x.toDouble(), a.y.toDouble()); val sb = toScreen(b.x.toDouble(), b.y.toDouble())

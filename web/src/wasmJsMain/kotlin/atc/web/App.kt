@@ -184,13 +184,18 @@ private fun SidePanel(store: Store, modifier: Modifier) {
             }
         }
 
-        // radio log
-        Text("RADIO", color = DIM, fontSize = 11.sp)
-        val log = store.radio
-        val listState = rememberLazyListState()
-        LaunchedEffect(log.size) { if (log.isNotEmpty()) listState.animateScrollToItem(log.lastIndex) }
-        LazyColumn(Modifier.weight(1f).fillMaxWidth(), state = listState, verticalArrangement = Arrangement.spacedBy(3.dp)) {
-            items(log) { m -> RadioLine(m, m.cs != null && m.cs == store.selected) { m.cs?.let { store.selected = it } } }
+        // radio log, or the score log
+        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            Text("RADIO", color = if (!store.showScore) SEL else DIM, fontSize = 11.sp, modifier = Modifier.clickable { store.showScore = false })
+            Text("SCORE ${s.score}", color = if (store.showScore) SEL else DIM, fontSize = 11.sp, modifier = Modifier.clickable { store.showScore = true })
+        }
+        if (store.showScore) ScoreLog(store, Modifier.weight(1f).fillMaxWidth()) else {
+            val log = store.radio
+            val listState = rememberLazyListState()
+            LaunchedEffect(log.size) { if (log.isNotEmpty()) listState.animateScrollToItem(log.lastIndex) }
+            LazyColumn(Modifier.weight(1f).fillMaxWidth(), state = listState, verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                items(log) { m -> RadioLine(m, m.cs != null && m.cs == store.selected) { m.cs?.let { store.selected = it } } }
+            }
         }
 
         // command input
@@ -262,6 +267,38 @@ private fun RadioLine(m: RadioMsg, highlight: Boolean, onClick: () -> Unit) {
     )
 }
 
+/** Every score change with the running total; a click selects the plane. */
+@Composable
+private fun ScoreLog(store: Store, modifier: Modifier) {
+    val ev = store.scoreEvents
+    val totals = remember(ev.size) { ev.runningFold(0) { acc, e -> acc + e.delta }.drop(1) }
+    val listState = rememberLazyListState()
+    LaunchedEffect(ev.size) { if (ev.isNotEmpty()) listState.animateScrollToItem(ev.lastIndex) }
+    if (ev.isEmpty()) Text("No score changes yet.", color = DIM, fontSize = 11.sp, modifier = modifier)
+    else LazyColumn(modifier, state = listState, verticalArrangement = Arrangement.spacedBy(3.dp)) {
+        items(ev.size) { i ->
+            val e = ev[i]
+            val sel = e.cs.any { it == store.selected }
+            Row(Modifier.fillMaxWidth().background(if (sel) Color(0x22FFFFFF) else Color.Transparent).clickable { e.cs.firstOrNull()?.let { store.selected = it } }) {
+                Text("%02d:%02d ".fmt((e.t / 60).toInt(), (e.t % 60).toInt()), color = DIM, fontSize = 11.sp)
+                Text((if (e.delta > 0) "+${e.delta}" else "−${-e.delta}").padStart(5) + " ", color = if (e.delta > 0) GREEN else ALERT, fontSize = 11.sp, fontWeight = FontWeight.Medium)
+                Text(e.text, fontSize = 11.sp, modifier = Modifier.weight(1f))
+                Text(" ${totals[i]}", color = DIM, fontSize = 11.sp)
+            }
+        }
+    }
+}
+
+/** Score changes grouped by reason: count and points, biggest losses first. */
+private fun scoreByReason(ev: List<ScoreEventDto>): List<Triple<String, Int, Int>> =
+    ev.groupBy { it.reason }.map { (r, l) -> Triple(REASONS[r] ?: r, l.size, l.sumOf { it.delta }) }.sortedBy { it.third }
+
+private val REASONS = mapOf(
+    "landed" to "Landed", "handoff" to "Handed to tower", "departed" to "Departed", "go_around" to "Go-arounds",
+    "left_sector" to "Left the sector", "left_low" to "Left the sector low", "sep_loss" to "Separation losses",
+    "wake" to "Wake spacing", "unanswered" to "Calls not answered", "collision" to "Collisions",
+)
+
 @Composable
 private fun SummaryCard(m: SummaryMsg, previousBest: Int?, modifier: Modifier, onReplay: (Long) -> Unit = {}, onClose: () -> Unit) {
     Column(
@@ -281,6 +318,8 @@ private fun SummaryCard(m: SummaryMsg, previousBest: Int?, modifier: Modifier, o
         Text("Go-arounds    ${m.goArounds}", color = if (m.goArounds > 0) EMERG else GREEN)
         Text("No handoff    ${m.missingHandoffs}", color = if (m.missingHandoffs > 0) EMERG else GREEN)
         Text("Score         ${m.score}", fontWeight = FontWeight.Medium)
+        for ((name, n, pts) in scoreByReason(m.events))
+            Text("  %-20s %3d  %s".fmt(name, n, if (pts > 0) "+$pts" else if (pts < 0) "−${-pts}" else "0"), fontSize = 11.sp, color = if (pts < 0) ALERT else DIM)
         m.seed?.let { Text("Traffic seed  " + (if (it == 0L) "exact replay" else it.toString()), color = DIM) }
         Text(when {
             previousBest == null -> "First result for this scenario"
