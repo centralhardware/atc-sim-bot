@@ -94,11 +94,17 @@ class Game(
                     x = p.pos.x, y = p.pos.y, alt = p.alt, hdg = p.hdg, ias = p.ias, gs = p.vel.len() * 3600, vs = p.vs,
                     phase = p.phase.name, label = s.stateLabel(p),
                     cmdHdg = p.cmdHdg, cmdAlt = p.cmdAlt, cmdIas = p.cmdIas,
-                    star = if (p.departure) p.sid?.name ?: "" else p.fsm.star.name, origin = p.origin, rwy = p.fsm.rwy?.id ?: p.expectedRunway, approach = p.approachName, departure = p.departure, ai = p.ai, emergency = p.emergency?.label,
+                    star = if (p.departure) p.sid?.name ?: "" else p.fsm.star.name, origin = route(p), rwy = p.fsm.rwy?.id ?: p.expectedRunway, approach = p.approachName, departure = p.departure, ai = p.ai, emergency = p.emergency?.label,
                 )
             },
         )
     }
+
+    /** "SIN→KUL" for an arrival, "KUL→SIN" for a departure; empty when unknown. */
+    private fun route(p: Plane): String = when {
+        p.departure -> p.dest.takeIf { it.isNotEmpty() }?.let { "KUL→${air.iata(it)}" }
+        else -> p.origin.takeIf { it.isNotEmpty() }?.let { "${air.iata(it)}→KUL" }
+    }.orEmpty()
 
     private fun pushState() { if (!replaying) _out.tryEmit(encode(stateMsg())) }
 

@@ -18,9 +18,12 @@ import kotlin.math.*
 )
 /** Flight-number pattern: weighted [min, max, weight] ranges and the share with a letter suffix (AXM68K). */
 @Serializable data class FlightNumbersDef(val ranges: List<List<Int>>, val suffixShare: Double = 0.0)
+/** An origin/destination of generated traffic. */
+@Serializable data class AirportDef(val icao: String, val iata: String, val city: String, val lat: Double, val lon: Double)
 @Serializable data class AirlineDef(
     val icao: String, val telephony: String, val types: List<String>, val weight: Int,
-    val origins: List<String> = emptyList(),
+    /** Where it flies to and from KUL: airport ICAO → relative weight. */
+    val routes: Map<String, Int> = emptyMap(),
     val flightNumbers: FlightNumbersDef? = null,
 )
 @Serializable data class StarLegDef(val fix: String, val altFt: Int? = null, val speedKt: Int? = null)
@@ -35,6 +38,7 @@ import kotlin.math.*
     val arp: LatLon, val runways: List<RunwayDef>, val fixes: List<FixDef>,
     val types: List<TypeDef>, val airlines: List<AirlineDef>, val stars: List<StarDef> = emptyList(),
     val approaches: List<ApproachDef> = emptyList(), val sids: List<SidDef> = emptyList(),
+    val airports: List<AirportDef> = emptyList(),
 )
 @Serializable data class SidDef(val name: String, val runway: String, val legs: List<StarLegDef>)
 
@@ -95,7 +99,23 @@ class Airspace(val def: AirspaceDef) {
     fun runway(id: String) = runways.firstOrNull { it.id == id && it.active }
     fun fix(name: String) = fixes.firstOrNull { it.name == name }
 
+    private val airports = def.airports.associateBy { it.icao }
+    fun airport(icao: String) = airports[icao]
+    /** "SIN" for WSSS; the ICAO code itself for an airport not in the table. */
+    fun iata(icao: String) = airports[icao]?.iata ?: icao
+
+    /** Great-circle initial bearing (true) from the ARP to [icao], or null if unknown. */
+    fun bearingTo(icao: String): Double? = airports[icao]?.let { greatCircleBearing(def.arp.lat, def.arp.lon, it.lat, it.lon) }
+
+    /** STARs by how well their entry fix lines up with [bearing] from the ARP, best first. */
+    fun starsToward(bearing: Double): List<Star> = stars.sortedBy { abs(angleDiff(bearing, it.entry.pos.bearing())) }
+
     companion object {
+        fun greatCircleBearing(lat1: Double, lon1: Double, lat2: Double, lon2: Double): Double {
+            val p1 = Math.toRadians(lat1); val p2 = Math.toRadians(lat2); val dl = Math.toRadians(lon2 - lon1)
+            return norm360(Math.toDegrees(atan2(sin(dl) * cos(p2), cos(p1) * sin(p2) - sin(p1) * cos(p2) * cos(dl))))
+        }
+
         private val json = Json { ignoreUnknownKeys = true }
 
         /** Video map coastline: polylines in NM around the ARP (see coastline.json for the source). */

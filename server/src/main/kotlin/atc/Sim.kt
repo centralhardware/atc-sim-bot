@@ -12,6 +12,8 @@ const val VISUAL_JOIN_MAX_NM = 5.0
 /** Mean time between spontaneous wind shifts; the published tailwind limit on the 32s. */
 const val WIND_SHIFT_MEAN_S = 1800.0
 const val TAILWIND_LIMIT_KT = 10.0
+/** A generated arrival's STAR entry lies within this of the bearing to its origin. */
+const val ORIGIN_STAR_MAX_DEG = 45.0
 const val SECTOR_NM = 100.0 // real STAR entry fixes lie up to ~93 NM out
 const val LATERAL_SEP_NM = 3.0
 const val VERTICAL_SEP_FT = 1000.0
@@ -130,6 +132,8 @@ class Plane(
         get() = fsm.misheard
         set(v) { fsm.process(if (v != null) MisheardEvent(v) else ReadbackCorrectEvent) }
     var exitBearing = 0.0
+    /** A departure's destination (ICAO), if known. */
+    var dest = ""
     /** The SID being flown (null once vectored off it), the next leg, and whether it reached the end on climb. */
     var sid: Star? = null
     var sidLeg = 0
@@ -263,7 +267,10 @@ class Sim(val air: Airspace, val rnd: Random = Random.Default, val scenario: Sce
         val u = unit(rwy.course)
         val p = Plane(cs, known?.telephony ?: icao.map { phonetic(it) }.joinToString(" "), type,
             Vec(rwy.thr.x + u.x * 2.5, rwy.thr.y + u.y * 2.5), 1500.0, rwy.course, 180.0, air.stars.first())
-        p.departure = true; p.exitBearing = exit ?: rnd.nextDouble(0.0, 360.0)
+        p.departure = true
+        // generated: its destination from the airline's network sets the way out; a recorded one keeps its real exit
+        if (exit == null) p.dest = weighted((known ?: airline).routes).orEmpty()
+        p.exitBearing = exit ?: air.bearingTo(p.dest) ?: rnd.nextDouble(0.0, 360.0)
         p.cmdAlt = 5000.0; p.cmdHdg = rwy.course; p.cmdIas = 250.0
         // the SID towards where it is going: the one whose end fix lies closest to the exit bearing
         p.sid = air.sids.filter { it.runway == rwy.id }
@@ -363,7 +370,7 @@ class Sim(val air: Airspace, val rnd: Random = Random.Default, val scenario: Sce
         // IAS from ground speed: TAS grows ~2% per 1000 ft
         val ias = (a.gsKt / (1 + alt / 1000 * 0.02)).coerceIn(type.vmin.toDouble(), 320.0)
         val p = Plane(cs, airline?.telephony ?: if (airline == null && a.callsign.isEmpty()) cs.map { phonetic(it) }.joinToString(" ") else icao.map { phonetic(it) }.joinToString(" "),
-            type, pos, alt, a.track, ias, star)
+            type, pos, alt, a.track, ias, star, live?.routeOrigin(a.callsign).orEmpty())
         p.cmdIas = ias; p.cmdAlt = alt
         p.lastAtcAt = simTime; p.lastRequestAt = simTime
         planes += p; markAi(p); spawned++
@@ -433,11 +440,25 @@ class Sim(val air: Airspace, val rnd: Random = Random.Default, val scenario: Sce
     var pilotCalls = true
     private val emergencyAt = mutableMapOf<String, Double>()
 
+    /** A key drawn by weight (null for none). */
+    private fun weighted(w: Map<String, Int>): String? {
+        val total = w.values.sum().takeIf { it > 0 } ?: return null
+        var k = rnd.nextInt(total)
+        for ((key, n) in w) { if (k < n) return key; k -= n }
+        return null
+    }
+
     fun spawn(): Plane? {
         if (active().size >= scenario.maxTraffic) return null
         if (scenario.totalArrivals?.let { spawned >= it } == true) return null
-        val star = air.stars.filter { st -> active().none { (it.pos - st.entry.pos).len() < 8 } }.randomOrNull(rnd) ?: return null
         val airline = air.def.airlines.flatMap { a -> List(a.weight) { a } }.random(rnd)
+        // where it comes from, by the airline's network; it arrives on the STAR whose entry faces that way
+        val origin = weighted(airline.routes)
+        val free = air.stars.filter { st -> active().none { (it.pos - st.entry.pos).len() < 8 } }
+        val star = (origin?.let { o -> air.bearingTo(o) }?.let { b ->
+            air.starsToward(b).filter { abs(angleDiff(b, it.entry.pos.bearing())) <= ORIGIN_STAR_MAX_DEG }.firstOrNull { it in free }
+                ?: return null   // its entry is busy: it comes a little later
+        } ?: free.randomOrNull(rnd)) ?: return null
         // heavy share from the scenario, within what the airline flies when it can
         val wantHeavy = rnd.nextDouble() < scenario.heavyShare
         val type = airline.types.map { air.types.getValue(it) }.filter { it.heavy == wantHeavy }.randomOrNull(rnd)
@@ -447,7 +468,7 @@ class Sim(val air: Airspace, val rnd: Random = Random.Default, val scenario: Sce
         val alt = (rnd.nextInt(12, 18) * 1000).toDouble()
         val next = star.legs.getOrNull(1)?.fix ?: star.entry
         val p = Plane(cs, airline.telephony, type, star.entry.pos, alt, (next.pos - star.entry.pos).bearing(), 280.0, star,
-            airline.origins.randomOrNull(rnd) ?: "")
+            origin.orEmpty())
         p.lastAtcAt = simTime; p.lastRequestAt = simTime
         val forced = !guaranteedEmergencyDone && scenario.guaranteedEmergencyAtS?.let { simTime >= it } == true
         if (forced || rnd.nextDouble() < scenario.emergencyRate) {
@@ -473,7 +494,9 @@ class Sim(val air: Airspace, val rnd: Random = Random.Default, val scenario: Sce
             (p.sid?.let { ", ${Phrase.procedure(it.name)} departure" } ?: "")
         val star = p.fsm.star.name
         val starSpoken = "${star.substringBefore(' ')} ${Phrase.digits(star.substringAfter(' '))} ${phonetic(star.last())}"
-        val from = if (p.origin.isNotEmpty()) ", inbound from ${p.origin}" else ""
+        // crews sometimes say where they come from
+        val city = air.airport(p.origin)?.city
+        val from = if (city != null && (!variedReadbacks || rnd.nextBoolean())) ", inbound from $city" else ""
         return "Kuala Lumpur Approach, ${Phrase.callsign(p)}, ${Phrase.level(p.alt)}, $starSpoken arrival$from, " +
             "information $info, expecting ILS ${Phrase.runway(p.expectedRunway)}"
     }

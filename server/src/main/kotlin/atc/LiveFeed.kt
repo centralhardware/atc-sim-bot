@@ -62,6 +62,8 @@ interface LiveSource {
     fun metar(): Metar? = null
     /** The route's two endpoints (ICAO) from the route database, if known (null = unknown or not looked up yet). */
     fun routeEndpoints(callsign: String): Set<String>? = null
+    /** The route's origin (ICAO) from the route database, if known. */
+    fun routeOrigin(callsign: String): String? = null
 }
 
 const val LIVE_RADIUS_NM = 150
@@ -90,6 +92,12 @@ object LiveParse {
     fun routeEndpoints(body: String): Set<String>? = runCatching {
         val r = json.parseToJsonElement(body).jsonObject["response"]?.jsonObject?.get("flightroute")?.jsonObject ?: return null
         listOf("origin", "destination").mapNotNull { r[it]?.jsonObject?.get("icao_code")?.jsonPrimitive?.contentOrNull }.toSet().ifEmpty { null }
+    }.getOrNull()
+
+    /** The route's origin ICAO from an adsbdb /v0/callsign response, or null. */
+    fun routeOrigin(body: String): String? = runCatching {
+        json.parseToJsonElement(body).jsonObject["response"]?.jsonObject?.get("flightroute")?.jsonObject
+            ?.get("origin")?.jsonObject?.get("icao_code")?.jsonPrimitive?.contentOrNull
     }.getOrNull()
 
     /** Parses an aviationweather.gov METAR JSON response. */
@@ -158,6 +166,9 @@ class LiveFeed(private val air: Airspace, private val periodS: Long = 12) : Live
     /** callsign → route endpoints (empty = the database has no route); filled by the poller, a few lookups per cycle. */
     private val routes = java.util.concurrent.ConcurrentHashMap<String, Set<String>>()
     private val wanted = java.util.concurrent.ConcurrentLinkedQueue<String>()
+    private val origins = java.util.concurrent.ConcurrentHashMap<String, String>()
+
+    override fun routeOrigin(callsign: String): String? = origins[callsign]
 
     override fun routeEndpoints(callsign: String): Set<String>? {
         if (callsign.isEmpty()) return null
@@ -172,6 +183,7 @@ class LiveFeed(private val air: Airspace, private val periodS: Long = 12) : Live
             if (routes.containsKey(cs)) return@repeat
             val body = get("https://api.adsbdb.com/v0/callsign/$cs")
             routes[cs] = body?.let { LiveParse.routeEndpoints(it) }.orEmpty()
+            body?.let { LiveParse.routeOrigin(it) }?.let { origins[cs] = it }
             Thread.sleep(1100)
         }
     }

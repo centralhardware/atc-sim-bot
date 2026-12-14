@@ -530,14 +530,6 @@
     "A321"
    ],
    "weight": 5,
-   "origins": [
-    "Penang",
-    "Kota Kinabalu",
-    "Kuching",
-    "Bangkok",
-    "Singapore",
-    "Jakarta"
-   ],
    "flightNumbers": {
     "ranges": [
      [
@@ -552,6 +544,26 @@
      ]
     ],
     "suffixShare": 0.03
+   },
+   "routes": {
+    "WMKP": 4,
+    "WBKK": 4,
+    "WBGG": 4,
+    "WSSS": 3,
+    "WIII": 3,
+    "VTBD": 2,
+    "WADD": 2,
+    "WMKL": 2,
+    "VHHH": 1,
+    "ZGGG": 1,
+    "VVTS": 1,
+    "VDPP": 1,
+    "RPLL": 1,
+    "VOMM": 1,
+    "VCBI": 1,
+    "VGHS": 1,
+    "YPPH": 1,
+    "VTSP": 1
    }
   },
   {
@@ -562,13 +574,6 @@
     "A330"
    ],
    "weight": 4,
-   "origins": [
-    "Singapore",
-    "Penang",
-    "Kota Kinabalu",
-    "Hong Kong",
-    "Jakarta"
-   ],
    "flightNumbers": {
     "ranges": [
      [
@@ -588,6 +593,31 @@
      ]
     ],
     "suffixShare": 0.0
+   },
+   "routes": {
+    "WSSS": 4,
+    "WMKP": 3,
+    "WBKK": 3,
+    "WBGG": 3,
+    "VTBS": 2,
+    "WIII": 2,
+    "VHHH": 2,
+    "WBKS": 1,
+    "WADD": 1,
+    "ZBAA": 1,
+    "ZGGG": 1,
+    "RKSI": 1,
+    "RJAA": 1,
+    "YSSY": 1,
+    "YMML": 1,
+    "YPPH": 1,
+    "OTHH": 1,
+    "VIDP": 1,
+    "VABB": 1,
+    "VOMM": 1,
+    "VCBI": 1,
+    "VGHS": 1,
+    "EGLL": 1
    }
   },
   {
@@ -598,12 +628,6 @@
     "A330"
    ],
    "weight": 3,
-   "origins": [
-    "Penang",
-    "Kuching",
-    "Bali",
-    "Bangkok"
-   ],
    "flightNumbers": {
     "ranges": [
      [
@@ -618,6 +642,19 @@
      ]
     ],
     "suffixShare": 0.0
+   },
+   "routes": {
+    "WMKP": 3,
+    "WBGG": 2,
+    "WBKK": 2,
+    "WADD": 2,
+    "WIII": 2,
+    "VTBD": 1,
+    "VIDP": 1,
+    "VOMM": 1,
+    "VGHS": 1,
+    "RKSI": 1,
+    "WMKL": 1
    }
   },
   {
@@ -628,9 +665,6 @@
     "A330"
    ],
    "weight": 2,
-   "origins": [
-    "Singapore"
-   ],
    "flightNumbers": {
     "ranges": [
      [
@@ -645,6 +679,9 @@
      ]
     ],
     "suffixShare": 0.0
+   },
+   "routes": {
+    "WSSS": 1
    }
   },
   {
@@ -655,9 +692,6 @@
     "B789"
    ],
    "weight": 1,
-   "origins": [
-    "Bangkok"
-   ],
    "flightNumbers": {
     "ranges": [
      [
@@ -667,6 +701,9 @@
      ]
     ],
     "suffixShare": 0.0
+   },
+   "routes": {
+    "VTBS": 1
    }
   },
   {
@@ -677,9 +714,6 @@
     "A330"
    ],
    "weight": 1,
-   "origins": [
-    "Doha"
-   ],
    "flightNumbers": {
     "ranges": [
      [
@@ -699,6 +733,9 @@
      ]
     ],
     "suffixShare": 0.05
+   },
+   "routes": {
+    "OTHH": 1
    }
   },
   {
@@ -709,9 +746,6 @@
     "A321"
    ],
    "weight": 1,
-   "origins": [
-    "Hong Kong"
-   ],
    "flightNumbers": {
     "ranges": [
      [
@@ -726,6 +760,75 @@
      ]
     ],
     "suffixShare": 0.0
+   },
+   "routes": {
+    "VHHH": 1
+   }
+  },
+  {
+   "icao": "UAE",
+   "telephony": "Emirates",
+   "types": [
+    "B789",
+    "A330"
+   ],
+   "weight": 1,
+   "flightNumbers": {
+    "ranges": [
+     [
+      340,
+      349,
+      1
+     ]
+    ],
+    "suffixShare": 0.0
+   },
+   "routes": {
+    "OMDB": 1
+   }
+  },
+  {
+   "icao": "KLM",
+   "telephony": "KLM",
+   "types": [
+    "B789",
+    "A330"
+   ],
+   "weight": 1,
+   "flightNumbers": {
+    "ranges": [
+     [
+      800,
+      899,
+      1
+     ]
+    ],
+    "suffixShare": 0.0
+   },
+   "routes": {
+    "EHAM": 1
+   }
+  },
+  {
+   "icao": "THY",
+   "telephony": "Turkish",
+   "types": [
+    "A330",
+    "B789"
+   ],
+   "weight": 1,
+   "flightNumbers": {
+    "ranges": [
+     [
+      60,
+      69,
+      1
+     ]
+    ],
+    "suffixShare": 0.0
+   },
+   "routes": {
+    "LTFM": 1
    }
   }
  ],
@@ -1438,5 +1541,239 @@
   }
  ],
  "_approachNote": "ILS fixes, altitudes and missed approaches from CAAM eAIP: ILS 32R AD 2-WMKK-8-29/30 (IF MOTKA 4500, FAP 13.9 DME IER = KK957; missed: climb 5500 on 326, at D4.9 VKL turn right 340, after 2000 right to EGURI, hold inbound 224 right turns, MHA 5500, max 230 kt); ILS 32L AD 2-WMKK-8-23/24 (IF KARBO 3500, FAP 10.8 DME IWL = KK960; missed: climb 3500 on 326 to D4.0 IWL, then RDL 271 VKL to PAPGO, hold inbound 091 left turns, MHA 3500); ILS 33 AD 2-WMKK-8-41/42 (IF BEGIN 2500, FAP 7.8 DME IWM = KK963; missed: climb 2500 on 326, left on 216 to RDL 246 VKL to MESUP, hold inbound 066 right turns, MHA 2500). Simplifications: the missed approach is flown as a direct climb to the hold fix; the KARBO transitions to 32R and 33 stand in for radar vectors (not published); IAS 185 kt at the IF is from the charts, 160/210 kt are simulator values. Hold inbound tracks are magnetic (variation ~0). Not for navigation.",
- "_flightNumberNote": "flightNumbers: [min, max, weight] ranges and the share of alphanumeric numbers. MAS, AXM and MXD weights are the 3- vs 4-digit counts observed in ADS-B callsigns around WMKK on 2026-12-13 13:07-15:40 local (MAS 16/10 of 26, AXM 15/6 of 21, MXD 6/5 of 11; no suffixes seen; MAS keeps weight 1 for 1-2 digit numbers like MH1 and AXM a 3% suffix share, both unobserved). Others are provisional estimates."
+ "_flightNumberNote": "flightNumbers: [min, max, weight] ranges and the share of alphanumeric numbers. MAS, AXM and MXD weights are the 3- vs 4-digit counts observed in ADS-B callsigns around WMKK on 2026-12-13 13:07-15:40 local (MAS 16/10 of 26, AXM 15/6 of 21, MXD 6/5 of 11; no suffixes seen; MAS keeps weight 1 for 1-2 digit numbers like MH1 and AXM a 3% suffix share, both unobserved). Others are provisional estimates.",
+ "airports": [
+  {
+   "icao": "WSSS",
+   "iata": "SIN",
+   "city": "Singapore",
+   "lat": 1.3644,
+   "lon": 103.9915
+  },
+  {
+   "icao": "WMKP",
+   "iata": "PEN",
+   "city": "Penang",
+   "lat": 5.2971,
+   "lon": 100.277
+  },
+  {
+   "icao": "WMKL",
+   "iata": "LGK",
+   "city": "Langkawi",
+   "lat": 6.3297,
+   "lon": 99.7287
+  },
+  {
+   "icao": "WBKK",
+   "iata": "BKI",
+   "city": "Kota Kinabalu",
+   "lat": 5.9372,
+   "lon": 116.051
+  },
+  {
+   "icao": "WBKS",
+   "iata": "SDK",
+   "city": "Sandakan",
+   "lat": 5.9009,
+   "lon": 118.059
+  },
+  {
+   "icao": "WBGG",
+   "iata": "KCH",
+   "city": "Kuching",
+   "lat": 1.4847,
+   "lon": 110.347
+  },
+  {
+   "icao": "VTBS",
+   "iata": "BKK",
+   "city": "Bangkok",
+   "lat": 13.69,
+   "lon": 100.7501
+  },
+  {
+   "icao": "VTBD",
+   "iata": "DMK",
+   "city": "Bangkok",
+   "lat": 13.9126,
+   "lon": 100.6068
+  },
+  {
+   "icao": "VTSP",
+   "iata": "HKT",
+   "city": "Phuket",
+   "lat": 8.1132,
+   "lon": 98.3169
+  },
+  {
+   "icao": "VVTS",
+   "iata": "SGN",
+   "city": "Ho Chi Minh City",
+   "lat": 10.8188,
+   "lon": 106.6519
+  },
+  {
+   "icao": "VDPP",
+   "iata": "PNH",
+   "city": "Phnom Penh",
+   "lat": 11.5466,
+   "lon": 104.8441
+  },
+  {
+   "icao": "RPLL",
+   "iata": "MNL",
+   "city": "Manila",
+   "lat": 14.5086,
+   "lon": 121.0194
+  },
+  {
+   "icao": "WIII",
+   "iata": "CGK",
+   "city": "Jakarta",
+   "lat": -6.1256,
+   "lon": 106.6559
+  },
+  {
+   "icao": "WADD",
+   "iata": "DPS",
+   "city": "Bali",
+   "lat": -8.7482,
+   "lon": 115.1672
+  },
+  {
+   "icao": "VHHH",
+   "iata": "HKG",
+   "city": "Hong Kong",
+   "lat": 22.308,
+   "lon": 113.9185
+  },
+  {
+   "icao": "ZGGG",
+   "iata": "CAN",
+   "city": "Guangzhou",
+   "lat": 23.3924,
+   "lon": 113.2988
+  },
+  {
+   "icao": "ZBAA",
+   "iata": "PEK",
+   "city": "Beijing",
+   "lat": 40.0799,
+   "lon": 116.6031
+  },
+  {
+   "icao": "RKSI",
+   "iata": "ICN",
+   "city": "Seoul",
+   "lat": 37.4602,
+   "lon": 126.4407
+  },
+  {
+   "icao": "RJAA",
+   "iata": "NRT",
+   "city": "Tokyo",
+   "lat": 35.7647,
+   "lon": 140.3864
+  },
+  {
+   "icao": "YSSY",
+   "iata": "SYD",
+   "city": "Sydney",
+   "lat": -33.9399,
+   "lon": 151.1753
+  },
+  {
+   "icao": "YMML",
+   "iata": "MEL",
+   "city": "Melbourne",
+   "lat": -37.669,
+   "lon": 144.841
+  },
+  {
+   "icao": "YPPH",
+   "iata": "PER",
+   "city": "Perth",
+   "lat": -31.9403,
+   "lon": 115.9669
+  },
+  {
+   "icao": "OMDB",
+   "iata": "DXB",
+   "city": "Dubai",
+   "lat": 25.2532,
+   "lon": 55.3657
+  },
+  {
+   "icao": "OTHH",
+   "iata": "DOH",
+   "city": "Doha",
+   "lat": 25.2731,
+   "lon": 51.6081
+  },
+  {
+   "icao": "VIDP",
+   "iata": "DEL",
+   "city": "Delhi",
+   "lat": 28.5562,
+   "lon": 77.1
+  },
+  {
+   "icao": "VABB",
+   "iata": "BOM",
+   "city": "Mumbai",
+   "lat": 19.0896,
+   "lon": 72.8656
+  },
+  {
+   "icao": "VOMM",
+   "iata": "MAA",
+   "city": "Chennai",
+   "lat": 12.9941,
+   "lon": 80.1709
+  },
+  {
+   "icao": "VCBI",
+   "iata": "CMB",
+   "city": "Colombo",
+   "lat": 7.1808,
+   "lon": 79.8841
+  },
+  {
+   "icao": "VGHS",
+   "iata": "DAC",
+   "city": "Dhaka",
+   "lat": 23.8433,
+   "lon": 90.3978
+  },
+  {
+   "icao": "EGLL",
+   "iata": "LHR",
+   "city": "London",
+   "lat": 51.47,
+   "lon": -0.4543
+  },
+  {
+   "icao": "LFPG",
+   "iata": "CDG",
+   "city": "Paris",
+   "lat": 49.0097,
+   "lon": 2.5479
+  },
+  {
+   "icao": "EHAM",
+   "iata": "AMS",
+   "city": "Amsterdam",
+   "lat": 52.3105,
+   "lon": 4.7683
+  },
+  {
+   "icao": "LTFM",
+   "iata": "IST",
+   "city": "Istanbul",
+   "lat": 41.2753,
+   "lon": 28.7519
+  }
+ ],
+ "_airportNote": "Origins/destinations of generated traffic. airlines[].routes: ICAO -> relative weight, a curated sketch of each airline's KUL network (the 2026-12 real-peak log plus the published networks); airport positions from the airports' AIP ARPs (rounded). Not for navigation."
 }
