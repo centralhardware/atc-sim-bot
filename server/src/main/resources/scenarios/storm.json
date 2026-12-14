@@ -1,5 +1,5 @@
-{"id": "storm", "name": "Storm", "description": "A squall line drifting through the sector, strong veering wind, lots of deviation requests.",
+{"id": "storm", "name": "Storm", "description": "Scattered storms, then a squall line sweeping through the sector; strong veering wind, lots of deviation requests.",
  "spawnIntervalStartS": 150, "spawnJitter": 0.3, "maxTraffic": 8, "heavyShare": 0.25,
- "windKtMin": 15, "windKtMax": 28, "windShiftDegPerMin": 2.5, "weatherCells": 5, "weatherLine": true,
+ "windKtMin": 15, "windKtMax": 28, "windShiftDegPerMin": 2.5, "weatherCells": 5, "weatherLine": true, "weatherPattern": [{"atMin": 0, "kind": "scattered", "cells": 2, "intensity": 0.8}, {"atMin": 3, "kind": "squall", "cells": 6}],
  "readbackErrorRate": 0.06, "emergencyRate": 0.03, "pilotInitiative": 1.3, "scoreMultiplier": 1.6, "timeLimitMin": 25, "departureIntervalS": 160, "maxDepartures": 3
 }

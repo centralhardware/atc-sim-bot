@@ -77,6 +77,10 @@ data class ApproachDto(
 )
 
 /** Sent every tick and after every change. */
+/** One weather radar contour: [level] 1 light, 2 moderate, 3 heavy, 4 extreme. */
+@Serializable
+data class WxContourDto(val level: Int, val pts: List<List<Double>>)
+
 @Serializable @SerialName("state")
 data class StateMsg(
     val running: Boolean, val speed: Int, val paused: Boolean = false,
@@ -90,8 +94,8 @@ data class StateMsg(
     val conflicts: List<List<String>> = emptyList(),
     val runwayBusy: Map<String, Double> = emptyMap(),
     val notes: List<String> = emptyList(),
-    /** Weather cells as closed polygons of [x, y] NM points. */
-    val weather: List<List<List<Double>>> = emptyList(),
+    /** Weather radar contours, lowest level first: closed polygons of [x, y] NM points. */
+    val weather: List<WxContourDto> = emptyList(),
     val planes: List<PlaneDto> = emptyList(),
 ) : ServerMsg
 

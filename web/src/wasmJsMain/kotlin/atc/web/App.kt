@@ -115,6 +115,7 @@ private fun SidePanel(store: Store, modifier: Modifier) {
             SmallButton(if (voiceOn) "VOICE ON" else "VOICE OFF", if (voiceOn) MID else DIM) { store.setVoice(!Voice.enabled); voiceOn = Voice.enabled }
             for (v in listOf(1, 2, 4)) SmallButton("${v}x", if (s.speed == v) SEL else DIM) { store.speed(v) }
             SmallButton("GND", if (store.groundView) SEL else DIM) { store.groundView = !store.groundView }
+            SmallButton("WX", if (store.showWx) SEL else DIM) { store.toggleWx() }
 
         }
         s.live?.takeIf { s.running }?.let { Text(it, color = if (it.endsWith("ok")) GREEN else ALERT, fontWeight = FontWeight.Medium) }

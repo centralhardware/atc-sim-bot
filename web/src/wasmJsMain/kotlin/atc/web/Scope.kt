@@ -65,7 +65,8 @@ private val STCA = Color(0xFFFF4040)
 private val EMERGENCY = Color(0xFFFFA040)
 private val TOOL = Color(0xFFFFE066)
 private val INFO = Color(0xFFB0C0D0)
-private val WEATHER = Color(0xFFE0A030)
+/** Weather radar levels on the dark scope (muted, TopSky-like): light, moderate, heavy, extreme. */
+private val WX_LEVELS = listOf(Color(0xFF2F5F7A), Color(0xFF3F8A5A), Color(0xFFB09A35), Color(0xFFB0485A))
 private val APPROACH = Color(0xFF4A6A5E)
 
 private fun utcClock(): String = js("new Date().toISOString().substring(11, 19)")
@@ -226,13 +227,14 @@ fun Scope(store: Store, mono: FontFamily, modifier: Modifier) {
                 }
         ) {
             hits.clear()
-            // weather cells: translucent amber with an outline, under the traffic
-            for (cell in store.state.weather) {
+            // weather radar: filled intensity contours, light → extreme, under the traffic
+            if (store.showWx) for (cell in store.state.weather) {
                 val path = Path()
-                cell.forEachIndexed { i, pt -> val o = toScreen(pt[0], pt[1]); if (i == 0) path.moveTo(o.x, o.y) else path.lineTo(o.x, o.y) }
+                cell.pts.forEachIndexed { i, pt -> val o = toScreen(pt[0], pt[1]); if (i == 0) path.moveTo(o.x, o.y) else path.lineTo(o.x, o.y) }
                 path.close()
-                drawPath(path, WEATHER.copy(alpha = 0.16f))
-                drawPath(path, WEATHER.copy(alpha = 0.6f), style = Stroke(1.2f))
+                val c = WX_LEVELS[(cell.level - 1).coerceIn(0, 3)]
+                drawPath(path, c.copy(alpha = 0.22f + 0.06f * cell.level))
+                drawPath(path, c.copy(alpha = 0.7f), style = Stroke(1f))
             }
             val conflicted = store.state.conflicts.flatten().toSet()
             val mine = planes.filter { !it.ai }

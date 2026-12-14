@@ -58,6 +58,8 @@ data class Scenario(
     val weatherCells: Int = 1,
     /** Cells in a line across the wind (a squall line) instead of scattered. */
     val weatherLine: Boolean = false,
+    /** How the weather develops over the session; empty = from [weatherCells]/[weatherLine]. */
+    val weatherPattern: List<WxPhase> = emptyList(),
     val readbackErrorRate: Double = 0.05,
     val emergencyRate: Double = 0.03,
     /** A PAN/MAYDAY is guaranteed on the arrival spawned after this many seconds. */

@@ -647,40 +647,19 @@ class Sim(val air: Airspace, val rnd: Random = Random.Default, val scenario: Sce
 
     // ---- weather ----
 
-    /** Thunderstorm cells: drift with the wind, re-form upwind when they leave the area. */
-    val weather = mutableListOf<WeatherCell>()
+    /** Thunderstorm cells, evolving through the scenario's weather pattern (see [WeatherSystem]). */
+    val weather: MutableList<WeatherCell> get() = wxSystem?.cells ?: fixedCells
+    private val fixedCells = mutableListOf<WeatherCell>()
     var weatherEnabled = true
+    /** Created on the first tick with weather on, from its own random stream: traffic stays the same with it off. */
+    var wxSystem: WeatherSystem? = null; private set
 
     private fun driftWeather(dt: Double) {
         if (!weatherEnabled) return
-        if (scenario.weatherCells == 0) return
-        if (weather.isEmpty()) weather += if (scenario.weatherLine) squallLine() else List(scenario.weatherCells) { newCell() }
-        val w = windVec()
-        for (i in weather.indices) {
-            val c = weather[i]
-            c.centre = Vec(c.centre.x + w.x * dt * 0.6, c.centre.y + w.y * dt * 0.6)
-            if (c.centre.len() > SECTOR_NM + 15 && !scenario.weatherLine) weather[i] = newCell()
-        }
-        // a squall line re-forms upwind once all of it has passed
-        if (scenario.weatherLine && weather.all { it.centre.len() > SECTOR_NM + 15 }) weather.clear()
-    }
-
-    private fun squallLine(): List<WeatherCell> {
-        val up = unit(windFrom); val across = unit(windFrom + 90)
-        val d = SECTOR_NM * 0.6
-        val n = scenario.weatherCells
-        return List(n) { i ->
-            val o = (i - (n - 1) / 2.0) * 9.0
-            WeatherCell(Vec(up.x * d + across.x * o, up.y * d + across.y * o), rnd.nextDouble(4.5, 6.5), List(10) { 0.7 + rnd.nextDouble() * 0.5 })
-        }
-    }
-
-    private fun newCell(): WeatherCell {
-        // upwind, 25-45 NM out, so it drifts across the sector
-        val brg = norm360(windFrom + rnd.nextDouble(-50.0, 50.0))
-        val d = rnd.nextDouble(25.0, 45.0)
-        val u = unit(brg)
-        return WeatherCell(Vec(u.x * d, u.y * d), rnd.nextDouble(4.0, 7.0), List(10) { 0.7 + rnd.nextDouble() * 0.5 })
+        val sys = wxSystem ?: WeatherSystem(Random(rnd.nextLong()),
+            scenario.weatherPattern.ifEmpty { WeatherSystem.legacy(scenario.weatherCells, scenario.weatherLine) }, SECTOR_NM)
+            .also { it.cells += fixedCells; wxSystem = it }
+        sys.tick(dt, windFrom, windKt)
     }
 
     /** If the plane's next 4 minutes cross a cell: the deviation it would ask for (degrees, side). */

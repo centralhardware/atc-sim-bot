@@ -84,7 +84,7 @@ class Game(
             conflicts = s.conflicts.map { listOf(it.first, it.second) },
             runwayBusy = s.runwayBusyUntil.filter { it.value > s.simTime }.mapValues { it.value - s.simTime },
             notes = s.log.toList(),
-            weather = s.weather.map { c -> c.polygon().map { listOf(it.x, it.y) } },
+            weather = WxLevel.entries.flatMap { lv -> s.weather.mapNotNull { c -> c.contour(lv)?.let { pts -> WxContourDto(lv.ordinal + 1, pts.map { listOf(it.x, it.y) }) } } },
             planes = s.active().map { p ->
                 PlaneDto(
                     cs = p.callsign, spoken = Phrase.callsign(p), type = p.type.code, heavy = p.type.heavy,

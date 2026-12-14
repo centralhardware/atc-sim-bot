@@ -111,6 +111,9 @@ class Store(private val scope: CoroutineScope) {
     fun toggleDepartures() = setPosition(!departures)
     fun setPosition(departure: Boolean) { departures = departure; storeDepartures(departure) }
     /** Timed score runs end at the scenario's limit and set a best; untimed (default) runs until stopped. */
+    /** Weather radar layer on the scope; remembered in localStorage (default on). */
+    var showWx by mutableStateOf(storedWx())
+    fun toggleWx() { showWx = !showWx; storeWx(showWx) }
     var timed by mutableStateOf(storedTimed())
     fun setTimedRun(on: Boolean) { timed = on; storeTimed(on) }
     fun start(scenario: String, seed: Long? = null) { summary = null; send(ControlMsg("start", value = if (departures) 1 else 0, scenario = scenario, seed = seed, timed = timed)) }
@@ -134,6 +137,8 @@ private fun bestRaw(scenario: String): String = js("localStorage.getItem('atc-be
 private fun saveBest(scenario: String, score: Int): Unit = js("localStorage.setItem('atc-best-' + scenario, String(score))")
 private fun storedTimed(): Boolean = js("localStorage.getItem('atc-timed') === 'timed'")
 private fun storeTimed(on: Boolean): Unit = js("localStorage.setItem('atc-timed', on ? 'timed' : 'untimed')")
+private fun storedWx(): Boolean = js("localStorage.getItem('atc-wx') !== 'off'")
+private fun storeWx(on: Boolean): Unit = js("localStorage.setItem('atc-wx', on ? 'on' : 'off')")
 private fun storedDepartures(): Boolean = js("localStorage.getItem('atc-position') === 'departure'")
 private fun storeDepartures(on: Boolean): Unit = js("localStorage.setItem('atc-position', on ? 'departure' : 'approach')")
 
