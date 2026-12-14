@@ -26,7 +26,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 class TtsTest {
-    private class Fake : Speech {
+    internal class Fake : Speech {
         var calls = 0
         override val voices = listOf("a", "b")
         override suspend fun synth(text: String, voice: Int): ByteArray { calls++; return "$voice:$text".encodeToByteArray() }
@@ -51,52 +51,5 @@ class TtsTest {
         assertEquals(2, f.calls); assertEquals(1, c.hits)
         c.synth("x", 0); c.synth("hello", 0) // evicted (LRU of 2): synthesized again
         assertEquals(4, f.calls)
-    }
-
-    @Test fun pilotLinesGetAnAudioUrlWithTheirId() = runBlocking {
-        val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
-        try {
-            val game = Game(Airspace.load(), scope, tickMs = 30, speech = Fake(), rnd = { Random(3) }) { readbackErrorRate = 0.0 }
-            game.voiceOn = true
-            val msgs = scope.async {
-                game.out.map { ProtocolJson.decodeFromString(ServerMsg.serializer(), it) }
-                    .filter { it is RadioMsg && it.from == "pilot" || it is AudioMsg }.take(2).toList()
-            }
-            kotlinx.coroutines.delay(300) // let the collector subscribe
-            game.start()
-            withTimeout(10_000) {
-                val (m, a) = msgs.await().let { it[0] as RadioMsg to it[1] as AudioMsg }
-                assertEquals(m.id, a.id)
-                val key = a.url.removePrefix("/tts/").removeSuffix(".wav")
-                assertTrue(String(AudioStore.get(key)!!).endsWith(m.text))
-            }
-        } finally { scope.cancel() }
-    }
-
-    /** A synthesis that hogs its thread for seconds must not slow the tick or hold back the state frames. */
-    @Test fun ticksKeepTheirCadenceWhileSynthesisIsSlow() = runBlocking {
-        val started = java.util.concurrent.atomic.AtomicInteger()
-        val slow = object : Speech {
-            override val voices = listOf("slow")
-            override suspend fun synth(text: String, voice: Int): ByteArray { started.incrementAndGet(); Thread.sleep(3000); return byteArrayOf(1) }
-        }
-        val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
-        try {
-            val game = Game(Airspace.load(), scope, tickMs = 50, speech = slow, rnd = { Random(3) }) { readbackErrorRate = 0.0 }
-            game.voiceOn = true
-            val stamps = java.util.concurrent.ConcurrentLinkedQueue<Long>()
-            scope.launch { game.out.collect { if (it.contains("\"type\":\"state\"")) stamps += System.nanoTime() } }
-            kotlinx.coroutines.delay(300)
-            game.start()
-            withTimeout(10_000) { while (game.sim?.active().isNullOrEmpty()) kotlinx.coroutines.delay(20) }
-            stamps.clear()
-            val cs = game.sim!!.active().first().callsign
-            repeat(5) { i -> game.command(cs, "H${(i + 1) * 30}") }
-            kotlinx.coroutines.delay(3000)
-            assertTrue(started.get() >= 1, "synthesis ran")
-            val gaps = stamps.toList().zipWithNext { a, b -> (b - a) / 1_000_000 }
-            assertTrue(gaps.size >= 30, "state frames ${gaps.size}")
-            assertTrue(gaps.max() < 500, "longest gap between state frames ${gaps.max()} ms")
-        } finally { scope.cancel() }
     }
 }

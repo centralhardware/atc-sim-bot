@@ -20,7 +20,7 @@ class ApiTest {
     }
 
     private fun ApplicationTestBuilder.setup() = application {
-        module(Sessions(this, air), air, live = { fakeLive }, speech = { null })
+        module(air, live = { fakeLive }, speech = { null })
     }
 
     @Test fun dataFilesAreServedAndNothingElse() = testApplication {
@@ -51,6 +51,17 @@ class ApiTest {
         assertEquals(setOf("WSSS", "WMKK"), d.endpoints["MAS123"]!!.toSet())
         assertEquals("WSSS", d.origins["MAS123"])
         assertFalse("AXM9" in d.endpoints)
+    }
+
+    @Test fun sayServesTheLineInTheVoiceOnceSynthesised() = testApplication {
+        val fake = TtsTest.Fake()
+        application { module(air, live = { fakeLive }, speech = { fake }) }
+        val a = client.get("/say?v=3&t=" + "Malaysian 123, heading two seven zero".encodeURLParameter())
+        assertEquals(HttpStatusCode.OK, a.status)
+        assertEquals("3:Malaysian 123, heading two seven zero", a.bodyAsText())
+        assertEquals("audio/wav", a.contentType()?.withoutParameters()?.toString())
+        client.get("/say?v=3&t=" + "Malaysian 123, heading two seven zero".encodeURLParameter())
+        assertEquals(1, fake.calls, "the second request is served from the cache")
     }
 
     @Test fun sayWithoutVoicesIsUnavailable() = testApplication {

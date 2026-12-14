@@ -59,4 +59,46 @@ class GameCoreTest {
         println("REPLAY 2h endless: ${log.size} log entries, ${b.sim!!.planes.size} planes ever, $ms ms on the JVM")
         assertEquals(deep(a.sim!!), deep(b.sim!!))
     }
+
+    @Test fun protocolRoundTrip() {
+        val out = mutableListOf<ServerMsg>()
+        val g = GameCore(air, out = { out += it }) { readbackErrorRate = 0.0; pilotCalls = false; windDrifts = false }
+        val st = g.staticMsg()
+        assertTrue(st.runways.any { it.id == "32L" && it.active })
+        assertTrue(st.stars.isNotEmpty())
+        assertFalse(g.stateMsg().running)
+        g.start(g.newSpec(null, Position.APPROACH, null, timed = true, Random(7)))
+        fun <T> last(f: (ServerMsg) -> T?) = out.asReversed().firstNotNullOf(f)
+        var guard = 0
+        while (out.none { it is RadioMsg && it.cs != null && it.text.startsWith("Kuala Lumpur Approach") } && guard++ < 2000) g.step(1.0)
+        val call = last { (it as? RadioMsg)?.takeIf { m -> m.cs != null && m.text.startsWith("Kuala Lumpur Approach") } }
+        val plane = g.stateMsg().planes.first { it.cs == call.cs }
+        assertEquals("ON_STAR", plane.phase)
+
+        // command with an explicit callsign: controller line, then the pilot readback in ICAO phraseology
+        out.clear()
+        g.command(plane.cs, "H270 A50")
+        assertEquals(listOf("atc", "pilot"), out.filterIsInstance<RadioMsg>().map { it.from })
+        assertTrue(out.filterIsInstance<RadioMsg>().last().text.contains("heading two seven zero", ignoreCase = true))
+        assertEquals("VECTORED", g.stateMsg().planes.first { it.cs == plane.cs }.phase)
+
+        // callsign spoken in the text, full phrase
+        out.clear(); g.command(null, "${plane.spoken}, reduce speed two one zero knots")
+        assertTrue(out.filterIsInstance<RadioMsg>().last().text.contains("two one zero knots"))
+        // garbage → say again; unknown callsign → error
+        out.clear(); g.command(plane.cs, "blah")
+        assertTrue(out.filterIsInstance<RadioMsg>().last().text.startsWith("Say again"))
+        out.clear(); g.command(null, "XXX999 H090")
+        assertTrue(out.filterIsInstance<ErrorMsg>().single().text.contains("unknown callsign"))
+
+        g.setSpeed(4); assertEquals(4, g.stateMsg().speed)
+        g.setPaused(true)
+        assertTrue(g.stateMsg().paused)
+        out.clear(); g.command(plane.cs, "A60")
+        assertTrue(out.filterIsInstance<RadioMsg>().any { it.from == "pilot" && it.text.contains("six thousand") })
+        g.setPaused(false)
+        g.stop()
+        assertFalse(g.stateMsg().running)
+        assertTrue(out.any { it is SummaryMsg })
+    }
 }

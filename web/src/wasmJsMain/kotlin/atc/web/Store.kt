@@ -6,24 +6,12 @@ import androidx.compose.runtime.*
 import atc.protocol.*
 import io.ktor.client.*
 import io.ktor.client.engine.js.*
-import io.ktor.client.plugins.websocket.*
 import io.ktor.client.request.*
 import io.ktor.client.statement.*
-import io.ktor.websocket.*
 import kotlinx.coroutines.*
 import kotlin.js.ExperimentalWasmJsInterop
 
-/** This browser's session id, kept in localStorage so a reload finds the same sim. */
-private fun sessionId(): String = js("""(function () {
-  var k = 'atc-sid', v = null;
-  try { v = localStorage.getItem(k); } catch (e) {}
-  if (!v) { v = (crypto.randomUUID ? crypto.randomUUID() : String(Math.random()).slice(2) + Date.now()).replace(/[^A-Za-z0-9_-]/g, ''); try { localStorage.setItem(k, v); } catch (e) {} }
-  return v;
-})()""")
-private fun wsBase(): String = js("(location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host + '/ws?sid='")
-private fun wsUrl(): String = wsBase() + sessionId()
-
-/** Client state, fed by the /ws connection. */
+/** Client state, fed by the sim running in this page. */
 class Store(private val scope: CoroutineScope) {
     var static by mutableStateOf<StaticMsg?>(null)
     var state by mutableStateOf(StateMsg(running = false, speed = 1))
@@ -37,7 +25,7 @@ class Store(private val scope: CoroutineScope) {
     var selected by mutableStateOf<String?>(null)
     var connected by mutableStateOf(false)
     var error by mutableStateOf<String?>(null)
-    /** The server runs another build than this page: reload when it won't interrupt (paused, or no session). */
+    /** The server runs another build than this page: the page reloads once no session is open. */
     var newVersion by mutableStateOf(false)
     /** Only with no session open: a reload can't rebuild a session on new code (the browser keeps it otherwise). */
     private fun reloadIfQuiet(st: StateMsg?) { if (newVersion && (st == null || !st.running)) reloadPage() }
@@ -46,14 +34,12 @@ class Store(private val scope: CoroutineScope) {
     /** Last positions per callsign, oldest first, for history trails. */
     val trails = mutableStateMapOf<String, List<Pair<Double, Double>>>()
 
-    private var session: DefaultClientWebSocketSession? = null
-    private val client = HttpClient(Js) { install(WebSockets) }
+    private val client = HttpClient(Js)
     private var lastTrailTime = -1.0
-    /** The sim in this page (default), or null with ?ws: the server's sim over the WebSocket. */
-    private val local: LocalSim? = if (useServerSim()) null else LocalSim(scope, client) { receive(it) }
+    private val local = LocalSim(scope, client) { receive(it) }
 
     fun connect() {
-        val l = local ?: run { connectWs(); return }
+        val l = local
         scope.launch {
             busy = "Loading…"
             try { l.init { busy = it }; connected = true } catch (e: CancellationException) { throw e } catch (e: Throwable) { error = "could not load the sim: ${e.message}" }
@@ -66,30 +52,6 @@ class Store(private val scope: CoroutineScope) {
                 val v = runCatching { client.get("${pageOrigin()}/version").bodyAsText().trim() }.getOrNull()
                 if (v != null && v.isNotEmpty() && v != BUILD_ID && BUILD_ID != "dev") { newVersion = true; reloadIfQuiet(state) }
             }
-        }
-    }
-
-    private fun connectWs() = scope.launch {
-        var failures = 0
-        while (isActive) {
-            try {
-                client.webSocket(wsUrl()) {
-                    session = this; connected = true; failures = 0
-                    radio.clear()
-                    send(ControlMsg("voice", if (Voice.enabled) 1 else 0))
-                    for (frame in incoming) when (frame) {
-                        is Frame.Text -> runCatching { ProtocolJson.decodeFromString(ServerMsg.serializer(), frame.readText()) }.getOrNull()?.let(::receive)
-                        else -> {}
-                    }
-                    closeReason.await()?.message?.takeIf { it.isNotEmpty() }?.let { error = it }
-                }
-            } catch (e: CancellationException) {
-                throw e
-            } catch (_: Throwable) {
-                failures++
-            }
-            session = null; connected = false
-            delay(if (failures > 3) 10_000 else 2000)
         }
     }
 
@@ -119,16 +81,11 @@ class Store(private val scope: CoroutineScope) {
             is RadioMsg -> {
                 radio.add(m); if (radio.size > 400) radio.removeRange(0, radio.size - 400) }
             is ErrorMsg -> error = m.text
-            // pilot audio is fetched and decoded by the browser, off the render path
-            is AudioMsg -> if (Voice.enabled) Voice.play(m.url)
+            else -> {}
         }
     }
 
-    private fun send(m: ClientMsg) {
-        local?.let { return it.send(m) }
-        val s = session ?: run { error = "not connected"; return }
-        scope.launch { s.send(Frame.Text(ProtocolJson.encodeToString(ClientMsg.serializer(), m))) }
-    }
+    private fun send(m: ClientMsg) = local.send(m)
 
     /** The controller position: Departure when true, else Approach (the other side is AI); remembered in localStorage. */
     var departures by mutableStateOf(storedDepartures())
@@ -167,5 +124,4 @@ private fun storedDepartures(): Boolean = js("localStorage.getItem('atc-position
 private fun storeDepartures(on: Boolean): Unit = js("localStorage.setItem('atc-position', on ? 'departure' : 'approach')")
 
 private fun reloadPage(): Unit = js("window.location.reload()")
-private fun useServerSim(): Boolean = js("new URLSearchParams(location.search).has('ws')")
 private fun pageOrigin(): String = js("location.origin")
