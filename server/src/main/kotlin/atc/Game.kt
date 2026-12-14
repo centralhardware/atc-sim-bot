@@ -21,11 +21,11 @@ class Game(
     private val rnd: () -> Random = { Random.Default },
     /** For tests: the live traffic source (default: the shared adsb.lol poller). */
     private val liveSource: LiveSource? = null,
-    private val configure: Sim.() -> Unit = {},
     /** Saves the running session so a server restart can rebuild it; [sid] is the browser's session id. */
     private val store: SessionStore? = null,
     private val sid: String? = null,
     private val flushMs: Long = 5000,
+    private val configure: Sim.() -> Unit = {},
 ) {
     private val lock = Mutex()
     private val _out = MutableSharedFlow<String>(extraBufferCapacity = 1024)
