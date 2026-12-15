@@ -305,7 +305,7 @@ private fun HistoryList(store: Store) {
     val list = store.history ?: return
     if (list.isEmpty()) return
     Text("HISTORY", color = DIM, fontSize = 11.sp, modifier = Modifier.padding(top = 6.dp))
-    for (m in list.take(50)) Row(Modifier.fillMaxWidth().border(1.dp, DIM).clickable { store.openHistory(m.sessionId) }.padding(5.dp),
+    for (m in list) Row(Modifier.fillMaxWidth().border(1.dp, DIM).clickable { store.openHistory(m.sessionId) }.padding(5.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         Text(dateTime(m.startedAt), color = DIM, fontSize = 11.sp)
         Text(m.scenario, fontSize = 11.sp, modifier = Modifier.weight(1f))
@@ -313,6 +313,7 @@ private fun HistoryList(store: Store) {
         Text("${m.score}", fontSize = 11.sp)
         Text(if (m.ended) m.grade else "…", color = MID, fontSize = 11.sp)
     }
+    if (store.historyMore) SmallButton("OLDER", MID) { store.loadHistory(more = true) }
 }
 
 /** Playback of a recorded session: play/pause, speed, scrubber. */

@@ -12,6 +12,9 @@ import kotlinx.coroutines.*
 import kotlin.js.ExperimentalWasmJsInterop
 
 /** Client state, fed by the sim running in this page. */
+/** Sessions per history page; matches the server's page size. */
+private const val HISTORY_PAGE = 50
+
 class Store(private val scope: CoroutineScope) {
     var static by mutableStateOf<StaticMsg?>(null)
     var state by mutableStateOf(StateMsg(running = false, speed = 1))
@@ -32,12 +35,20 @@ class Store(private val scope: CoroutineScope) {
     var viewer by mutableStateOf<Viewer?>(null)
     private var viewerJob: Job? = null
 
-    fun loadHistory() = scope.launch {
-        history = runCatching {
-            val r = client.get("${pageOrigin()}/sessions?sid=${browserSid()}")
+    /** True while older sessions may exist beyond the loaded pages. */
+    var historyMore by mutableStateOf(false)
+
+    /** Loads the newest page of history, or with [more] the next older page after the ones already shown. */
+    fun loadHistory(more: Boolean = false) = scope.launch {
+        val before = if (more) history?.lastOrNull()?.startedAt else null
+        val page = runCatching {
+            val r = client.get("${pageOrigin()}/sessions?sid=${browserSid()}" + (before?.let { "&before=$it" } ?: ""))
             if (r.status.value != 200) null
             else atc.HistoryJson.decodeFromString(kotlinx.serialization.builtins.ListSerializer(atc.SessionMetaDto.serializer()), r.bodyAsText())
         }.getOrNull()
+        if (page == null) { if (!more) history = null; return@launch }
+        history = if (more) history.orEmpty() + page else page
+        historyMore = page.size >= HISTORY_PAGE
     }
 
     fun openHistory(id: String) = scope.launch {

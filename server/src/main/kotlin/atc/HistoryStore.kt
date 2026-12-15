@@ -9,11 +9,14 @@ import java.net.http.HttpResponse
 import java.time.Duration
 import java.util.concurrent.ConcurrentHashMap
 
+/** Sessions per page of the HISTORY list. */
+const val HISTORY_PAGE = 50
+
 /** Where finished and running sessions are kept for the history viewer. */
 interface HistoryStore {
     fun write(sid: String, up: UploadDto)
-    /** The newest sessions of [sid] (summaries, no log). */
-    fun list(sid: String, limit: Int = 50): List<SessionMetaDto>
+    /** A page of [sid]'s sessions, newest first, started before [beforeMs] when given (summaries, no log). */
+    fun list(sid: String, limit: Int = HISTORY_PAGE, beforeMs: Long? = null): List<SessionMetaDto>
     /** The sid that owns session [id], or null if there is no such session. */
     fun owner(id: String): String?
     fun detail(id: String): SessionDetailDto?
@@ -40,7 +43,8 @@ class MemoryHistory : HistoryStore {
         tracks.getOrPut(id) { mutableListOf() } += up.track
         events.getOrPut(id) { mutableListOf() } += up.events
     }
-    override fun list(sid: String, limit: Int) = metas.values.filter { it.first == sid }.map { it.second.copy(cmdLog = "") }
+    override fun list(sid: String, limit: Int, beforeMs: Long?) = metas.values
+        .filter { it.first == sid && (beforeMs == null || it.second.startedAt < beforeMs) }.map { it.second.copy(cmdLog = "") }
         .sortedByDescending { it.startedAt }.take(limit)
     override fun owner(id: String) = metas[id]?.first
     override fun detail(id: String) = metas[id]?.let { (_, m) ->
@@ -112,9 +116,10 @@ class ClickHouseHistory(private val url: String, private val user: String, priva
     private val META_COLS = "toString(session_id) AS session_id, build, scenario, position, timed, seed, rng_seed, " +
         "toUnixTimestamp64Milli(started_at) AS started_ms, ended, end_reason, duration_s, score, landed, sep_losses, go_arounds, missing_handoffs, grade"
 
-    override fun list(sid: String, limit: Int) = rows(run(
-        "SELECT $META_COLS FROM atc_sim.sessions FINAL WHERE sid = {sid:String} ORDER BY started_at DESC LIMIT {n:UInt32} FORMAT JSONEachRow",
-        params = mapOf("sid" to sid, "n" to limit.toString()),
+    override fun list(sid: String, limit: Int, beforeMs: Long?) = rows(run(
+        "SELECT $META_COLS FROM atc_sim.sessions FINAL WHERE sid = {sid:String} AND started_at < fromUnixTimestamp64Milli({before:Int64}, 'UTC') " +
+            "ORDER BY started_at DESC LIMIT {n:UInt32} FORMAT JSONEachRow",
+        params = mapOf("sid" to sid, "n" to limit.toString(), "before" to (beforeMs ?: Long.MAX_VALUE / 2).toString()),
     )).map(::meta)
 
     override fun owner(id: String): String? = rows(run(

@@ -87,7 +87,7 @@ private fun ApplicationCall.clientIp() = request.headers["X-Real-Ip"]?.takeIf { 
 
 /**
  * Session history: POST /sessions/{id}?sid= (UploadDto as JSON; X-Body-Encoding: gzip when packed), GET /sessions?sid=
- * (this browser's newest 50), GET /sessions/{id}?sid= (everything, only for the sid that recorded it).
+ * (this browser's sessions, newest first, a page at a time: &before=<started ms>), GET /sessions/{id}?sid= (everything, only for the sid that recorded it).
  */
 fun Route.historyRoutes(store: () -> HistoryStore?, build: String, clock: () -> Long = System::currentTimeMillis) {
     val bySid = RateLimiter(HistoryLimits.UPLOADS_PER_MIN_SID, clock)
@@ -126,7 +126,7 @@ fun Route.historyRoutes(store: () -> HistoryStore?, build: String, clock: () -> 
         val st = store() ?: return@get call.respond(HttpStatusCode.ServiceUnavailable, "history off")
         val sid = call.request.queryParameters["sid"]?.takeIf { SID_RE.matches(it) } ?: return@get call.respond(HttpStatusCode.BadRequest, "sid")
         if (!reads.allow(call.clientIp())) return@get call.respond(HttpStatusCode.TooManyRequests, "slow down")
-        val list = withContext(Dispatchers.IO) { st.list(sid) }
+        val list = withContext(Dispatchers.IO) { st.list(sid, HISTORY_PAGE, call.request.queryParameters["before"]?.toLongOrNull()) }
         call.response.header(HttpHeaders.CacheControl, "no-store")
         call.respondText(HistoryJson.encodeToString(kotlinx.serialization.builtins.ListSerializer(SessionMetaDto.serializer()), list), ContentType.Application.Json)
     }

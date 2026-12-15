@@ -96,6 +96,22 @@ class HistoryTest {
         assertTrue(store.list(sid).isEmpty())
     }
 
+    @Test fun theListPagesThroughEverySession() {
+        val st = MemoryHistory()
+        val n = HISTORY_PAGE * 2 + 7
+        repeat(n) { st.write(sid, UploadDto(SessionMetaDto("00000000-0000-4000-8000-%012d".format(it), BUILD_ID, "s", "approach", true, startedAt = 1000L + it))) }
+        val seen = mutableListOf<SessionMetaDto>()
+        var before: Long? = null
+        while (true) {
+            val page = st.list(sid, HISTORY_PAGE, before)
+            seen += page
+            if (page.size < HISTORY_PAGE) break
+            before = page.last().startedAt
+        }
+        assertEquals(n, seen.size); assertEquals(n, seen.map { it.sessionId }.toSet().size)
+        assertEquals(seen.sortedByDescending { it.startedAt }, seen)
+    }
+
     @Test fun valuesAreClampedAndJunkDropped() {
         val up = UploadDto(SessionMetaDto(id, BUILD_ID, "x".repeat(500), "weird", true, startedAt = 1, score = Int.MAX_VALUE),
             track = listOf(
