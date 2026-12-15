@@ -5,6 +5,7 @@ import io.ktor.client.statement.*
 import io.ktor.http.*
 import io.ktor.server.testing.*
 import kotlinx.serialization.json.Json
+import kotlin.test.assertTrue
 import kotlin.test.*
 
 /** The HTTP API the browser's sim uses: data files, the NLU fallback, the live feed, pilot voices. */
@@ -30,8 +31,18 @@ class ApiTest {
         assertEquals(resourceText("airspace.json"), a.bodyAsText())
         assertEquals(HttpStatusCode.OK, client.get("/data/scenarios/index.json").status)
         assertEquals(HttpStatusCode.OK, client.get("/data/wmkk_ground.json").status)
-        for (bad in listOf("/data/nlu/model.onnx", "/data/../application.conf", "/data/scenarios/../airspace.json", "/data/x.json"))
-            assertEquals(HttpStatusCode.NotFound, client.get(bad).status, bad)
+        for (f in DATA_FILES) assertEquals(HttpStatusCode.OK, client.get("/data/$f").status, f)
+        val bad = listOf(
+            "/data/nlu/model.onnx", "/data/x.json", "/data/application.conf", "/data/logback.xml", "/data/scenarios/", "/data/",
+            "/data/../application.conf", "/data/scenarios/../airspace.json", "/data//airspace.json",
+            "/data/%2e%2e/application.conf", "/data/scenarios/%2e%2e/airspace.json", "/data/%2E%2E%2Fapplication.conf",
+            "/data/..%2fapplication.conf", "/data/%252e%252e/application.conf",
+            "/data/airspace.json%00", "/data/AIRSPACE.JSON",
+        )
+        // every scenario the client can pick is listed
+        val ids = json.decodeFromString<List<String>>(resourceText("scenarios/index.json")!!)
+        for (id in ids) assertTrue("scenarios/$id.json" in DATA_FILES, id)
+        for (b in bad) assertEquals(HttpStatusCode.NotFound, client.get(b).status, b)
     }
 
     @Test fun nluIsServedToTheBrowserAndNotRunHere() = testApplication {

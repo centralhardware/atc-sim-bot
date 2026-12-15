@@ -23,7 +23,22 @@ private const val FAVICON_SVG =
 private val CALLSIGN = Regex("[A-Z0-9]{2,8}")
 
 /** The data files the browser's sim loads (everything else on the classpath stays private). */
-private val DATA = Regex("(airspace|coastline|wmkk_ground)\\.json|scenarios/[a-z0-9_]+\\.json|nlu/(vocab|weights)\\.json")
+val DATA_FILES = setOf(
+    "airspace.json",
+    "coastline.json",
+    "wmkk_ground.json",
+    "nlu/vocab.json",
+    "nlu/weights.json",
+    "scenarios/index.json",
+    "scenarios/emergency.json",
+    "scenarios/endless.json",
+    "scenarios/live.json",
+    "scenarios/peak.json",
+    "scenarios/quiet.json",
+    "scenarios/real_kul_peak.json",
+    "scenarios/storm.json",
+    "scenarios/training.json",
+)
 
 private val apiJson = kotlinx.serialization.json.Json { ignoreUnknownKeys = true; encodeDefaults = false }
 
@@ -42,7 +57,7 @@ fun Application.module(air: Airspace = Airspace.load(), live: () -> LiveSource =
         // ---- the browser's sim: its data, and what only the server has (voices, the live feeds) ----
         get("/data/{path...}") {
             val path = call.parameters.getAll("path").orEmpty().joinToString("/")
-            if (!DATA.matches(path)) return@get call.respond(HttpStatusCode.NotFound)
+            if (path !in DATA_FILES) return@get call.respond(HttpStatusCode.NotFound)
             // the files change only with the build: a reload revalidates and gets 304 (the NLU weights are 1.4 MB)
             val tag = "\"${atc.protocol.BUILD_ID}\""
             call.response.header(HttpHeaders.CacheControl, "no-cache")
