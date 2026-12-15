@@ -105,7 +105,7 @@ class ClickHouseHistory(private val url: String, private val user: String, priva
     private val JsonObject.s get() = { k: String -> this[k]?.jsonPrimitive?.contentOrNull.orEmpty() }
 
     private fun meta(o: JsonObject) = SessionMetaDto(
-        sessionId = o.s("session_id"), build = o.s("build"), scenario = o.s("scenario"), position = o.s("position"),
+        sessionId = o.s("session_key"), build = o.s("build"), scenario = o.s("scenario"), position = o.s("position"),
         timed = o.s("timed") == "true", seed = o["seed"]?.jsonPrimitive?.longOrNull, rngSeed = o.s("rng_seed").toLongOrNull() ?: 0,
         startedAt = o.s("started_ms").toLongOrNull() ?: 0, ended = o.s("ended") == "true", endReason = o.s("end_reason"),
         durationS = o.s("duration_s").toDoubleOrNull() ?: 0.0, score = o.s("score").toIntOrNull() ?: 0, landed = o.s("landed").toIntOrNull() ?: 0,
@@ -113,7 +113,7 @@ class ClickHouseHistory(private val url: String, private val user: String, priva
         missingHandoffs = o.s("missing_handoffs").toIntOrNull() ?: 0, grade = o.s("grade"), cmdLog = o.s("cmd_log"),
     )
 
-    private val META_COLS = "toString(session_id) AS session_id, build, scenario, position, timed, seed, rng_seed, " +
+    private val META_COLS = "toString(session_id) AS session_key, build, scenario, position, timed, seed, rng_seed, " +
         "toUnixTimestamp64Milli(started_at) AS started_ms, ended, end_reason, duration_s, score, landed, sep_losses, go_arounds, missing_handoffs, grade"
 
     override fun list(sid: String, limit: Int, beforeMs: Long?) = rows(run(
