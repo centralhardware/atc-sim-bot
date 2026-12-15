@@ -18,11 +18,11 @@ import kotlin.test.assertTrue
  * SELECT on atc_sim.*), a second start applies nothing, and an upload reads back the same through every query.
  */
 class ClickHouseHistoryTest {
-    @Test fun migratesWithProductionGrantsAndRoundTrips() = check(preFlyway = false)
+    @Test fun migratesWithProductionGrantsAndRoundTrips() = runCase(preFlyway = false)
 
-    @Test fun tablesFromBeforeFlywayAreBaselined() = check(preFlyway = true)
+    @Test fun tablesFromBeforeFlywayAreBaselined() = runCase(preFlyway = true)
 
-    private fun check(preFlyway: Boolean) {
+    private fun runCase(preFlyway: Boolean) {
         assumeTrue(runCatching { DockerClientFactory.instance().isDockerAvailable }.getOrDefault(false), "no docker")
         ClickHouseContainer("clickhouse/clickhouse-server:26.11").withEnv("CLICKHOUSE_DEFAULT_ACCESS_MANAGEMENT", "1").use { ch ->
             ch.start()
