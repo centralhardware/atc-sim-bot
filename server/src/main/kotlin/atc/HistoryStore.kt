@@ -25,10 +25,9 @@ interface HistoryStore {
 
     companion object {
         /** ClickHouse from CH_URL / CH_USER / CH_PASSWORD; null (history off) when not configured. */
-        fun fromEnv(): HistoryStore? {
+        fun fromEnv(): ClickHouseHistory? {
             val url = System.getenv("CH_URL")?.takeIf { it.isNotBlank() } ?: return null
             return ClickHouseHistory(url.trimEnd('/'), System.getenv("CH_USER").orEmpty(), System.getenv("CH_PASSWORD").orEmpty())
-                .also { s -> Thread { runCatching { s.migrate() }.onFailure { System.err.println("history migrations: ${it.message}") } }.start() }
         }
     }
 }

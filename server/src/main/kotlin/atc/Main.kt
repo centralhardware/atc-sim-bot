@@ -105,10 +105,24 @@ fun Application.module(air: Airspace = Airspace.load(), live: () -> LiveSource =
 
 fun main() {
     val port = System.getenv("PORT")?.toIntOrNull() ?: 8080
+    DefaultHistory.start()
     embeddedServer(Netty, port = port) {
         module()
     }.start(wait = true)
 }
 
 /** The history store from the environment, opened on first use. */
-object DefaultHistory { val store: HistoryStore? by lazy { HistoryStore.fromEnv() } }
+/** History from the environment: migrated at startup, and offered (else 503) only once the schema is in place. */
+object DefaultHistory {
+    @Volatile var store: HistoryStore? = null
+        private set
+
+    fun start() {
+        val s = HistoryStore.fromEnv() ?: return
+        Thread {
+            runCatching { s.migrate() }
+                .onSuccess { store = s }
+                .onFailure { System.err.println("history migrations failed, history off: ${it.message}") }
+        }.start()
+    }
+}
