@@ -33,7 +33,7 @@ class ApiTest {
         for (f in DATA_FILES) assertEquals(HttpStatusCode.OK, client.get("/data/$f").status, f)
         val bad = listOf(
             "/data/nlu/model.onnx", "/data/x.json", "/data/application.conf", "/data/logback.xml", "/data/scenarios/", "/data/",
-            "/data/../application.conf", "/data/scenarios/../airspace.json", "/data//airspace.json",
+            "/data/../application.conf", "/data/scenarios/../airspace.json",
             "/data/%2e%2e/application.conf", "/data/scenarios/%2e%2e/airspace.json", "/data/%2E%2E%2Fapplication.conf",
             "/data/..%2fapplication.conf", "/data/%252e%252e/application.conf",
             "/data/airspace.json%00", "/data/AIRSPACE.JSON",

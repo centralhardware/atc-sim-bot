@@ -72,9 +72,16 @@ class ClickHouseHistory(private val url: String, private val user: String, priva
         return r.body()
     }
 
-    /** Applies pending Flyway migrations to atc_sim (history table atc_sim.flyway_schema_history). */
+    /**
+     * Applies pending Flyway migrations to atc_sim (history table atc_sim.flyway_schema_history). Tables made before
+     * Flyway (the same three, created at startup by earlier builds) are baselined as V1 instead of failing; on an empty
+     * database the baseline is skipped and V1 runs.
+     */
     fun migrate() {
         Flyway.configure()
+            .baselineOnMigrate(true)
+            .baselineVersion("1")
+            .baselineDescription("tables created before Flyway")
             .dataSource("jdbc:clickhouse:$url/atc_sim", user, password)
             .locations("classpath:db/clickhouse")
             .defaultSchema("atc_sim")

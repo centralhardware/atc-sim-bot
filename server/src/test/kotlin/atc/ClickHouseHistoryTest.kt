@@ -18,7 +18,11 @@ import kotlin.test.assertTrue
  * SELECT on atc_sim.*), a second start applies nothing, and an upload reads back the same through every query.
  */
 class ClickHouseHistoryTest {
-    @Test fun migratesWithProductionGrantsAndRoundTrips() {
+    @Test fun migratesWithProductionGrantsAndRoundTrips() = check(preFlyway = false)
+
+    @Test fun tablesFromBeforeFlywayAreBaselined() = check(preFlyway = true)
+
+    private fun check(preFlyway: Boolean) {
         assumeTrue(runCatching { DockerClientFactory.instance().isDockerAvailable }.getOrDefault(false), "no docker")
         ClickHouseContainer("clickhouse/clickhouse-server:26.11").withEnv("CLICKHOUSE_DEFAULT_ACCESS_MANAGEMENT", "1").use { ch ->
             ch.start()
@@ -34,12 +38,19 @@ class ClickHouseHistoryTest {
             admin("CREATE DATABASE atc_sim")
             admin("CREATE USER atc_sim_rw IDENTIFIED BY 'pw'")
             admin("GRANT CREATE TABLE, INSERT, SELECT ON atc_sim.* TO atc_sim_rw")
+            if (preFlyway) {
+                // what builds before Flyway created: the same tables, seed still Nullable
+                val v1 = resourceText("db/clickhouse/V1__init.sql")!!.lines().filterNot { it.trimStart().startsWith("--") }.joinToString("\n")
+                for (st in v1.split(';').map { it.trim() }.filter { it.isNotEmpty() })
+                    admin(st.replace("seed             Int64 DEFAULT 0,", "seed             Nullable(Int64),"))
+            }
 
             val store = ClickHouseHistory(url, "atc_sim_rw", "pw")
             store.migrate()
             store.migrate() // nothing pending: a no-op
-            assertEquals("1\t1\n", admin("SELECT version, toUInt8(success) FROM atc_sim.flyway_schema_history WHERE version IS NOT NULL"))
-            assertEquals("", admin("SELECT name FROM system.columns WHERE database = 'atc_sim' AND table != 'flyway_schema_history' AND type LIKE 'Nullable%'"))
+            assertEquals(if (preFlyway) "1\tBASELINE\t1\n" else "1\tSQL\t1\n",
+                admin("SELECT version, type, toUInt8(success) FROM atc_sim.flyway_schema_history WHERE version IS NOT NULL"))
+            if (!preFlyway) assertEquals("", admin("SELECT name FROM system.columns WHERE database = 'atc_sim' AND table != 'flyway_schema_history' AND type LIKE 'Nullable%'"))
 
             val sid = "browser-sid-1"
             val id = "6f1c7a52-2c43-4bb0-9b51-0a1f6d3e9c11"
