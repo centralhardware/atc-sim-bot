@@ -1,17 +1,12 @@
 package atc
 
-import ai.onnxruntime.OnnxTensor
-import ai.onnxruntime.OrtEnvironment
-import ai.onnxruntime.OrtSession
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
-import java.nio.FloatBuffer
-import java.nio.LongBuffer
 import kotlin.math.exp
 
 /**
  * Neural fallback for free-text instructions ("Malaysian one two tree, turn left heading two seven zero, descend
- * and maintain five thousand feet", "left 270 down 5k"). A char-CNN + BiGRU (ml/, ~1.3 MB ONNX) tags each word
+ * and maintain five thousand feet", "left 270 down 5k"). A char-CNN + BiGRU (ml/, ~1.3 MB weights) tags each word
  * with a BIO slot and predicts multi-label intents; this file turns the tags into [Cmd]s. It is tried only after
  * the strict grammar in [parseCommands] fails; a low-confidence or incomplete parse becomes [NluResult.SayAgain].
  */
@@ -31,13 +26,12 @@ data class Tagged(val word: String, val tag: String, val p: Double)
 class Nlu(private val def: AirspaceDef) {
     /** Hook for [parseLine]: one lazily loaded model per airspace. */
     object Shared {
-        @Volatile private var cached: Nlu? = null
-        fun get(def: AirspaceDef): Nlu = cached?.takeIf { it.def === def } ?: synchronized(this) { Nlu(def).also { cached = it } }
+        private var cached: Nlu? = null
+        fun get(def: AirspaceDef): Nlu = cached?.takeIf { it.def === def } ?: Nlu(def).also { cached = it }
     }
 
-    private val vocab = Json.decodeFromString<Vocab>(resource("vocab.json").decodeToString())
-    private val env = OrtEnvironment.getEnvironment()
-    private val session: OrtSession = env.createSession(resource("model.onnx"), OrtSession.SessionOptions())
+    private val vocab = Json.decodeFromString<Vocab>(resource("vocab.json"))
+    private val model = NluModel(resource("weights.json"))
 
     /** Raw model output: tagged words and intent probabilities. */
     fun infer(text: String): Pair<List<Tagged>, Map<String, Double>> {
@@ -48,22 +42,12 @@ class Nlu(private val def: AirspaceDef) {
         toks.forEachIndexed { w, t ->
             t.take(c).forEachIndexed { i, ch -> ids[w * c + i] = vocab.chars.indexOf(ch).let { if (it < 0) vocab.unk.toLong() else it + 2L } }
         }
-        val shape = longArrayOf(1, toks.size.toLong())
-        OnnxTensor.createTensor(env, LongBuffer.wrap(ids), longArrayOf(1, toks.size.toLong(), c.toLong())).use { chars ->
-            OnnxTensor.createTensor(env, FloatBuffer.wrap(FloatArray(toks.size) { 1f }), shape).use { mask ->
-                session.run(mapOf("chars" to chars, "mask" to mask)).use { out ->
-                    @Suppress("UNCHECKED_CAST")
-                    val tags = (out[0].value as Array<Array<FloatArray>>)[0]
-                    @Suppress("UNCHECKED_CAST")
-                    val ints = (out[1].value as Array<FloatArray>)[0]
-                    val tagged = toks.mapIndexed { w, t ->
-                        val sm = softmax(tags[w]); val k = sm.indices.maxBy { sm[it] }
-                        Tagged(t, vocab.tags[k], sm[k])
-                    }
-                    return tagged to vocab.intents.withIndex().associate { (i, n) -> n to 1.0 / (1 + exp(-ints[i].toDouble())) }
-                }
-            }
+        val (tags, ints) = model.run(Array(toks.size) { w -> IntArray(c) { i -> ids[w * c + i].toInt() } })
+        val tagged = toks.mapIndexed { w, t ->
+            val sm = softmax(tags[w]); val k = sm.indices.maxBy { sm[it] }
+            Tagged(t, vocab.tags[k], sm[k])
         }
+        return tagged to vocab.intents.withIndex().associate { (i, n) -> n to 1.0 / (1 + exp(-ints[i].toDouble())) }
     }
 
     fun parse(text: String): NluResult {
@@ -78,8 +62,7 @@ class Nlu(private val def: AirspaceDef) {
 
         fun tokenize(s: String) = s.lowercase().split(Regex("[^a-z0-9]+")).filter { it.isNotEmpty() }
 
-        private fun resource(name: String) =
-            Nlu::class.java.getResourceAsStream("/nlu/$name")?.readBytes() ?: error("missing /nlu/$name")
+        private fun resource(name: String) = resourceText("nlu/$name") ?: error("missing nlu/$name")
 
         private fun softmax(x: FloatArray): DoubleArray {
             val m = x.max(); val e = x.map { exp((it - m).toDouble()) }; val s = e.sum()
@@ -294,6 +277,6 @@ object Normalize {
     }
 }
 
-/** The full resolution order on the server: short grammar → phrases → the NLU model. */
+/** The full resolution order: short grammar → phrases → the NLU model. */
 fun parseLine(text: String, air: Airspace): List<Cmd>? =
     parseLine(text) { (Nlu.Shared.get(air.def).parse(it) as? NluResult.Commands)?.cmds }
