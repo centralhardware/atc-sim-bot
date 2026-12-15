@@ -41,6 +41,9 @@ class ClickHouseHistoryTest {
             // for V3, and nothing more
             admin("GRANT ALTER ADD COLUMN ON atc_sim.sessions TO atc_sim_rw")
             admin("GRANT DROP TABLE ON atc_sim.session_owner TO atc_sim_rw")
+            // for V4
+            admin("GRANT DROP TABLE ON atc_sim.track TO atc_sim_rw")
+            admin("GRANT DROP TABLE ON atc_sim.events TO atc_sim_rw")
             if (preFlyway) {
                 // what builds before Flyway created: the same tables, seed still Nullable
                 val v1 = resourceText("db/clickhouse/V1__init.sql")!!.lines().filterNot { it.trimStart().startsWith("--") }.joinToString("\n")
@@ -54,6 +57,8 @@ class ClickHouseHistoryTest {
             val c1 = "6f1c7a52-2c43-4bb0-9b51-0a1f6d3e9c21"; val c2 = "6f1c7a52-2c43-4bb0-9b51-0a1f6d3e9c22"
             for (c in listOf(c1, c2)) admin("INSERT INTO atc_sim.sessions (sid, session_id, build, scenario, position, started_at, updated_at) " +
                 "VALUES ('old-sid', '$c', 'b', 'quiet', 'approach', now64(3), now64(3))")
+            admin("INSERT INTO atc_sim.track (session_id, t, callsign, x, y, alt, hdg, gs, vs, recorded_at) VALUES ('$c1', 12.5, 'AXM1', 1, 2, 5000, 90, 250, 0, now())")
+            admin("INSERT INTO atc_sim.events (session_id, t, kind, text, callsigns, recorded_at) VALUES ('$c1', 13, 'radio', 'hello', ['AXM1'], now())")
             admin("INSERT INTO atc_sim.session_owner VALUES ('$c1', 55, now64(3) - 10), ('$c1', 66, now64(3))")
             store.migrate()
             store.migrate() // nothing pending: a no-op
@@ -61,8 +66,12 @@ class ClickHouseHistoryTest {
             assertEquals(0, store.userOf(c2))
             assertEquals(listOf(c1), store.listUser(55).map { it.sessionId })
             assertEquals(listOf(c2), store.list("old-sid").map { it.sessionId })
-            assertEquals("0\n", admin("SELECT count() FROM system.tables WHERE database = 'atc_sim' AND name = 'session_owner'"))
-            assertEquals(if (preFlyway) "1\tBASELINE\t1\n2\tSQL\t1\n3\tSQL\t1\n" else "1\tSQL\t1\n2\tSQL\t1\n3\tSQL\t1\n",
+            assertEquals("0\n", admin("SELECT count() FROM system.tables WHERE database = 'atc_sim' AND name IN ('session_owner', 'track', 'events')"))
+            // V4: the old rows, with sim time in milliseconds
+            val old = store.detail(c1)!!
+            assertEquals(12.5, old.track.single().t); assertEquals("AXM1", old.track.single().cs)
+            assertEquals(13.0, old.events.single().t); assertEquals("hello", old.events.single().text)
+            assertEquals(if (preFlyway) "1\tBASELINE\t1\n2\tSQL\t1\n3\tSQL\t1\n4\tSQL\t1\n" else "1\tSQL\t1\n2\tSQL\t1\n3\tSQL\t1\n4\tSQL\t1\n",
                 admin("SELECT version, type, toUInt8(success) FROM atc_sim.flyway_schema_history WHERE version IS NOT NULL ORDER BY installed_rank"))
             if (!preFlyway) assertEquals("", admin("SELECT name FROM system.columns WHERE database = 'atc_sim' AND table != 'flyway_schema_history' AND type LIKE 'Nullable%'"))
 

@@ -135,7 +135,7 @@ class ClickHouseHistory(private val url: String, private val user: String, priva
         if (up.track.isNotEmpty()) run(INSERT_TRACK, up.track.joinToString("\n") { r ->
             buildJsonObject {
                 put("session_id", m.sessionId)
-                put("t", r.t)
+                put("t_ms", Math.round(r.t * 1000))
                 put("callsign", r.cs)
                 put("type", r.type)
                 put("x", r.x)
@@ -160,7 +160,7 @@ class ClickHouseHistory(private val url: String, private val user: String, priva
         if (up.events.isNotEmpty()) run(INSERT_EVENTS, up.events.joinToString("\n") { e ->
             buildJsonObject {
                 put("session_id", m.sessionId)
-                put("t", e.t)
+                put("t_ms", Math.round(e.t * 1000))
                 put("kind", e.kind)
                 put("source", e.source)
                 put("callsigns", JsonArray(e.cs.map(::JsonPrimitive)))
@@ -212,7 +212,7 @@ class ClickHouseHistory(private val url: String, private val user: String, priva
         val track = rows(run(SESSION_TRACK, params = p)).map { o ->
             fun i(k: String) = o.s(k).toDoubleOrNull()?.toInt() ?: 0
             TrackRowDto(
-                t = o.s("t").toDouble(), cs = o.s("callsign"), type = o.s("type"), x = o.s("x").toDouble(), y = o.s("y").toDouble(),
+                t = o.s("t_ms").toLong() / 1000.0, cs = o.s("callsign"), type = o.s("type"), x = o.s("x").toDouble(), y = o.s("y").toDouble(),
                 alt = i("alt"), hdg = i("hdg"), gs = i("gs"), vs = i("vs"), cmdAlt = i("cmd_alt"), cmdHdg = i("cmd_hdg"), cmdIas = i("cmd_ias"),
                 phase = o.s("phase"), label = o.s("label"), rwy = o.s("rwy"), route = o.s("route"),
                 ai = o.s("ai") == "true", departure = o.s("departure") == "true", emergency = o.s("emergency"),
@@ -220,7 +220,7 @@ class ClickHouseHistory(private val url: String, private val user: String, priva
         }
         val events = rows(run(SESSION_EVENTS, params = p)).map { o ->
             EventRowDto(
-                t = o.s("t").toDouble(), kind = o.s("kind"), source = o.s("source"),
+                t = o.s("t_ms").toLong() / 1000.0, kind = o.s("kind"), source = o.s("source"),
                 cs = o["callsigns"]?.jsonArray?.map { it.jsonPrimitive.content }.orEmpty(),
                 delta = o.s("delta").toIntOrNull() ?: 0, reason = o.s("reason"), text = o.s("text"),
             )
@@ -270,12 +270,12 @@ class ClickHouseHistory(private val url: String, private val user: String, priva
         """.trimIndent()
 
         val INSERT_TRACK = """
-            INSERT INTO atc_sim.track
+            INSERT INTO atc_sim.track_points
             FORMAT JSONEachRow
         """.trimIndent()
 
         val INSERT_EVENTS = """
-            INSERT INTO atc_sim.events
+            INSERT INTO atc_sim.session_events
             FORMAT JSONEachRow
         """.trimIndent()
 
@@ -313,7 +313,7 @@ class ClickHouseHistory(private val url: String, private val user: String, priva
 
         val SESSION_TRACK = """
             SELECT
-                t,
+                t_ms,
                 callsign,
                 type,
                 x,
@@ -332,31 +332,31 @@ class ClickHouseHistory(private val url: String, private val user: String, priva
                 ai,
                 departure,
                 emergency
-            FROM atc_sim.track
+            FROM atc_sim.track_points
             WHERE session_id = {id:UUID}
-            ORDER BY t, callsign
+            ORDER BY t_ms, callsign
             FORMAT JSONEachRow
         """.trimIndent()
 
         val SESSION_EVENTS = """
             SELECT
-                t,
+                t_ms,
                 kind,
                 source,
                 callsigns,
                 delta,
                 reason,
                 text
-            FROM atc_sim.events
+            FROM atc_sim.session_events
             WHERE session_id = {id:UUID}
-            ORDER BY t
+            ORDER BY t_ms
             FORMAT JSONEachRow
         """.trimIndent()
 
         val TRACK_ROWS = """
             SELECT
                 count() AS n
-            FROM atc_sim.track
+            FROM atc_sim.track_points
             WHERE session_id = {id:UUID}
             FORMAT JSONEachRow
         """.trimIndent()
