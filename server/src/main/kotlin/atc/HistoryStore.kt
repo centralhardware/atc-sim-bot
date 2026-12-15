@@ -52,7 +52,7 @@ class MemoryHistory : HistoryStore {
         events.getOrPut(id) { mutableListOf() } += up.events
     }
     override fun list(sid: String, limit: Int, beforeMs: Long?) = metas.values
-        .filter { it.first == sid && it.second.sessionId !in users && (beforeMs == null || it.second.startedAt < beforeMs) }.map { it.second.copy(cmdLog = "") }
+        .filter { it.first == sid && !users.containsKey(it.second.sessionId) && (beforeMs == null || it.second.startedAt < beforeMs) }.map { it.second.copy(cmdLog = "") }
         .sortedByDescending { it.startedAt }.take(limit)
     override fun owner(id: String) = metas[id]?.first
     override fun detail(id: String) = metas[id]?.let { (_, m) ->
