@@ -15,7 +15,7 @@ permissions:
   packages: write
 
 jobs:
-  build:
+  test:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
@@ -23,10 +23,12 @@ jobs:
         with:
           distribution: temurin
           java-version: '25'
-          cache: gradle
       - uses: gradle/actions/setup-gradle@v6
+        with:
+          cache-read-only: ${{ github.ref != 'refs/heads/main' }}
       - name: Test
-        run: ./gradlew --no-daemon test
+        # the web client is compiled (errors, warnings) but not bundled: the image job builds the optimised bundle
+        run: ./gradlew --no-daemon test :web:compileKotlinWasmJs
       - name: Check the FSM diagrams render with Mermaid
         run: |
           echo '{"args":["--no-sandbox"]}' > /tmp/pp.json
@@ -39,14 +41,39 @@ jobs:
           name: fsm-diagram
           path: server/build/fsm/
           if-no-files-found: ignore
+
+  image:
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '25'
+      - uses: gradle/actions/setup-gradle@v6
+        with:
+          cache-read-only: ${{ github.ref != 'refs/heads/main' }}
       - name: Build and push image
-        if: github.event_name == 'push'
         env:
           JIB_USER: ${{ github.actor }}
           JIB_PASS: ${{ secrets.GITHUB_TOKEN }}
-        run: ./gradlew --no-daemon :server:jib -Djib.to.auth.username="$JIB_USER" -Djib.to.auth.password="$JIB_PASS"
+        # pushed as sha-<commit> only; the deploy job tags it latest once the tests passed too
+        run: ./gradlew --no-daemon --no-configuration-cache :server:jib -PwebBundle=true -Djib.to.auth.username="$JIB_USER" -Djib.to.auth.password="$JIB_PASS"
+
+  deploy:
+    needs: [test, image]
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Tag the tested image latest
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          repo="ghcr.io/${GITHUB_REPOSITORY,,}"
+          echo "$GH_TOKEN" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
+          docker buildx imagetools create -t "$repo:latest" "$repo:sha-${GITHUB_SHA::7}"
       - name: Trigger Coolify deploy
-        if: github.event_name == 'push'
         env:
           HOOK: ${{ secrets.COOLIFY_DEPLOY_HOOK_URL }}
           TOKEN: ${{ secrets.COOLIFY_DEPLOY_BEARER_TOKEN }}

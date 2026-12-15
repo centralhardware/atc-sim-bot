@@ -94,8 +94,8 @@ jib {
     }
     to {
         val repo = System.getenv("GITHUB_REPOSITORY")?.lowercase() ?: "local/atc-sim-bot"
-        image = "ghcr.io/$repo:latest"
-        tags = setOf("sha-${System.getenv("GITHUB_SHA")?.take(7) ?: "dev"}")
+        // only the commit tag: CI moves "latest" (what Coolify runs) after the tests passed
+        image = "ghcr.io/$repo:sha-${System.getenv("GITHUB_SHA")?.take(7) ?: "dev"}"
     }
     container {
         mainClass = "atc.MainKt"
@@ -105,9 +105,12 @@ jib {
     }
 }
 
-// The Compose for Web bundle (wasmJs) is served from the jar under /static.
+// The Compose for Web bundle (wasmJs) is served from the jar under /static. Only with -PwebBundle=true (the image
+// build): the optimised bundle takes minutes and no test needs it.
+val webBundle = providers.gradleProperty("webBundle").map { it.toBoolean() }.getOrElse(false)
 tasks.named<ProcessResources>("processResources") {
-    from(project(":web").tasks.named("wasmJsBrowserDistribution")) { into("static"); exclude("**/*.map") }
+    inputs.property("webBundle", webBundle)
+    if (webBundle) from(project(":web").tasks.named("wasmJsBrowserDistribution")) { into("static"); exclude("**/*.map") }
     // precompressed copies, served by staticResources' preCompressed(GZIP): the wasm shrinks to about a third
     val staticDir = destinationDir.resolve("static")
     doLast {
