@@ -17,9 +17,14 @@ dependencies {
     implementation("com.microsoft.onnxruntime:onnxruntime:1.32.0")
     implementation("io.github.nsk90:kstatemachine:0.40.0")
     implementation("org.slf4j:slf4j-simple:2.0.17")
+    // history schema migrations (ClickHouse is a community database: the plugin is built against Flyway 13.12)
+    implementation("org.flywaydb:flyway-core:13.12.2")
+    implementation("org.flywaydb:flyway-database-clickhouse:10.26.5")
+    implementation("com.clickhouse:clickhouse-jdbc:0.11.3")
     testImplementation(kotlin("test"))
     testImplementation("io.ktor:ktor-server-test-host:$ktorVersion")
     testImplementation("org.jetbrains.kotlinx:kotlinx-coroutines-test:1.11.0")
+    testImplementation("org.testcontainers:testcontainers-clickhouse:2.0.5")
 }
 
 kotlin {

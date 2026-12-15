@@ -7,6 +7,7 @@ import java.net.http.HttpClient
 import java.net.http.HttpRequest
 import java.net.http.HttpResponse
 import java.time.Duration
+import org.flywaydb.core.Flyway
 import java.util.concurrent.ConcurrentHashMap
 
 /** Sessions per page of the HISTORY list. */
@@ -53,7 +54,10 @@ class MemoryHistory : HistoryStore {
     override fun trackRows(id: String) = tracks[id]?.size?.toLong() ?: 0
 }
 
-/** ClickHouse over HTTP: database atc_sim (created by the admin), tables created here if missing. */
+/**
+ * ClickHouse over HTTP: database atc_sim (created by the admin). The schema is Flyway's (db/clickhouse/V*__*.sql),
+ * applied over JDBC at startup; reads and writes use the HTTP interface with query parameters.
+ */
 class ClickHouseHistory(private val url: String, private val user: String, private val password: String) : HistoryStore {
     private val http = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(10)).build()
 
@@ -68,92 +72,260 @@ class ClickHouseHistory(private val url: String, private val user: String, priva
         return r.body()
     }
 
-    /** Applies pending migrations (db/clickhouse/) and records them in atc_sim.schema_migrations. */
-    fun migrate() = Migrator(object : Migrator.Db {
-        override fun exec(sql: String) { run(sql) }
-        override fun applied() = rows(run("SELECT version, name, checksum FROM atc_sim.schema_migrations ORDER BY version FORMAT JSONEachRow"))
-            .associate { it.s("version").toInt() to it.s("checksum") }
-        override fun record(m: Migration) {
-            val row = buildJsonObject { put("version", m.version); put("name", m.name); put("checksum", m.checksum); put("applied_at", System.currentTimeMillis() / 1000.0) }
-            run("INSERT INTO atc_sim.schema_migrations (version, name, checksum, applied_at) FORMAT JSONEachRow", row.toString())
-        }
-    }).migrate(Migration.load())
+    /** Applies pending Flyway migrations to atc_sim (history table atc_sim.flyway_schema_history). */
+    fun migrate() {
+        Flyway.configure()
+            .dataSource("jdbc:clickhouse:$url/atc_sim", user, password)
+            .locations("classpath:db/clickhouse")
+            .defaultSchema("atc_sim")
+            .schemas("atc_sim")
+            .createSchemas(false)
+            .load()
+            .migrate()
+    }
 
     override fun write(sid: String, up: UploadDto) {
         val now = System.currentTimeMillis()
         val m = up.meta
         val meta = buildJsonObject {
-            put("sid", sid); put("session_id", m.sessionId); put("build", m.build); put("scenario", m.scenario); put("position", m.position)
-            put("timed", m.timed); put("seed", m.seed); put("rng_seed", m.rngSeed)
-            put("started_at", m.startedAt / 1000.0); put("updated_at", now / 1000.0)
-            put("ended", m.ended); put("end_reason", m.endReason); put("duration_s", m.durationS)
-            put("score", m.score); put("landed", m.landed); put("sep_losses", m.sepLosses); put("go_arounds", m.goArounds)
-            put("missing_handoffs", m.missingHandoffs); put("grade", m.grade); put("cmd_log", m.cmdLog)
+            put("sid", sid)
+            put("session_id", m.sessionId)
+            put("build", m.build)
+            put("scenario", m.scenario)
+            put("position", m.position)
+            put("timed", m.timed)
+            put("seed", m.seed ?: 0L)
+            put("rng_seed", m.rngSeed)
+            put("started_at", m.startedAt / 1000.0)
+            put("updated_at", now / 1000.0)
+            put("ended", m.ended)
+            put("end_reason", m.endReason)
+            put("duration_s", m.durationS)
+            put("score", m.score)
+            put("landed", m.landed)
+            put("sep_losses", m.sepLosses)
+            put("go_arounds", m.goArounds)
+            put("missing_handoffs", m.missingHandoffs)
+            put("grade", m.grade)
+            put("cmd_log", m.cmdLog)
         }
         val rec = now / 1000
-        if (up.track.isNotEmpty()) run("INSERT INTO atc_sim.track FORMAT JSONEachRow", up.track.joinToString("\n") { r ->
+        if (up.track.isNotEmpty()) run(INSERT_TRACK, up.track.joinToString("\n") { r ->
             buildJsonObject {
-                put("session_id", m.sessionId); put("t", r.t); put("callsign", r.cs); put("type", r.type); put("x", r.x); put("y", r.y)
-                put("alt", r.alt); put("hdg", r.hdg); put("gs", r.gs); put("vs", r.vs); put("cmd_alt", r.cmdAlt); put("cmd_hdg", r.cmdHdg)
-                put("cmd_ias", r.cmdIas); put("phase", r.phase); put("label", r.label); put("rwy", r.rwy); put("route", r.route)
-                put("ai", r.ai); put("departure", r.departure); put("emergency", r.emergency); put("recorded_at", rec)
+                put("session_id", m.sessionId)
+                put("t", r.t)
+                put("callsign", r.cs)
+                put("type", r.type)
+                put("x", r.x)
+                put("y", r.y)
+                put("alt", r.alt)
+                put("hdg", r.hdg)
+                put("gs", r.gs)
+                put("vs", r.vs)
+                put("cmd_alt", r.cmdAlt)
+                put("cmd_hdg", r.cmdHdg)
+                put("cmd_ias", r.cmdIas)
+                put("phase", r.phase)
+                put("label", r.label)
+                put("rwy", r.rwy)
+                put("route", r.route)
+                put("ai", r.ai)
+                put("departure", r.departure)
+                put("emergency", r.emergency)
+                put("recorded_at", rec)
             }.toString()
         })
-        if (up.events.isNotEmpty()) run("INSERT INTO atc_sim.events FORMAT JSONEachRow", up.events.joinToString("\n") { e ->
+        if (up.events.isNotEmpty()) run(INSERT_EVENTS, up.events.joinToString("\n") { e ->
             buildJsonObject {
-                put("session_id", m.sessionId); put("t", e.t); put("kind", e.kind); put("source", e.source)
-                put("callsigns", JsonArray(e.cs.map(::JsonPrimitive))); put("delta", e.delta); put("reason", e.reason); put("text", e.text)
+                put("session_id", m.sessionId)
+                put("t", e.t)
+                put("kind", e.kind)
+                put("source", e.source)
+                put("callsigns", JsonArray(e.cs.map(::JsonPrimitive)))
+                put("delta", e.delta)
+                put("reason", e.reason)
+                put("text", e.text)
                 put("recorded_at", rec)
             }.toString()
         })
         // the summary last: a session is listed once its rows are in
-        run("INSERT INTO atc_sim.sessions FORMAT JSONEachRow", meta.toString())
+        run(INSERT_SESSION, meta.toString())
     }
 
     private fun rows(out: String) = out.lineSequence().filter { it.isNotBlank() }.map { Json.parseToJsonElement(it).jsonObject }.toList()
     private val JsonObject.s get() = { k: String -> this[k]?.jsonPrimitive?.contentOrNull.orEmpty() }
 
     private fun meta(o: JsonObject) = SessionMetaDto(
-        sessionId = o.s("session_key"), build = o.s("build"), scenario = o.s("scenario"), position = o.s("position"),
-        timed = o.s("timed") == "true", seed = o["seed"]?.jsonPrimitive?.longOrNull, rngSeed = o.s("rng_seed").toLongOrNull() ?: 0,
-        startedAt = o.s("started_ms").toLongOrNull() ?: 0, ended = o.s("ended") == "true", endReason = o.s("end_reason"),
-        durationS = o.s("duration_s").toDoubleOrNull() ?: 0.0, score = o.s("score").toIntOrNull() ?: 0, landed = o.s("landed").toIntOrNull() ?: 0,
-        sepLosses = o.s("sep_losses").toIntOrNull() ?: 0, goArounds = o.s("go_arounds").toIntOrNull() ?: 0,
-        missingHandoffs = o.s("missing_handoffs").toIntOrNull() ?: 0, grade = o.s("grade"), cmdLog = o.s("cmd_log"),
+        sessionId = o.s("session_key"),
+        build = o.s("build"),
+        scenario = o.s("scenario"),
+        position = o.s("position"),
+        timed = o.s("timed") == "true",
+        seed = o.s("seed").toLongOrNull()?.takeIf { it != 0L },
+        rngSeed = o.s("rng_seed").toLongOrNull() ?: 0,
+        startedAt = o.s("started_ms").toLongOrNull() ?: 0,
+        ended = o.s("ended") == "true",
+        endReason = o.s("end_reason"),
+        durationS = o.s("duration_s").toDoubleOrNull() ?: 0.0,
+        score = o.s("score").toIntOrNull() ?: 0,
+        landed = o.s("landed").toIntOrNull() ?: 0,
+        sepLosses = o.s("sep_losses").toIntOrNull() ?: 0,
+        goArounds = o.s("go_arounds").toIntOrNull() ?: 0,
+        missingHandoffs = o.s("missing_handoffs").toIntOrNull() ?: 0,
+        grade = o.s("grade"),
+        cmdLog = o.s("cmd_log"),
     )
 
-    private val META_COLS = "toString(session_id) AS session_key, build, scenario, position, timed, seed, rng_seed, " +
-        "toUnixTimestamp64Milli(started_at) AS started_ms, ended, end_reason, duration_s, score, landed, sep_losses, go_arounds, missing_handoffs, grade"
-
     override fun list(sid: String, limit: Int, beforeMs: Long?) = rows(run(
-        "SELECT $META_COLS FROM atc_sim.sessions FINAL WHERE sid = {sid:String} AND started_at < fromUnixTimestamp64Milli({before:Int64}, 'UTC') " +
-            "ORDER BY started_at DESC LIMIT {n:UInt32} FORMAT JSONEachRow",
+        LIST_SESSIONS,
         params = mapOf("sid" to sid, "n" to limit.toString(), "before" to (beforeMs ?: Long.MAX_VALUE / 2).toString()),
     )).map(::meta)
 
-    override fun owner(id: String): String? = rows(run(
-        "SELECT sid FROM atc_sim.sessions FINAL WHERE session_id = {id:UUID} LIMIT 1 FORMAT JSONEachRow", params = mapOf("id" to id),
-    )).firstOrNull()?.s?.invoke("sid")
+    override fun owner(id: String): String? =
+        rows(run(SESSION_OWNER, params = mapOf("id" to id))).firstOrNull()?.s?.invoke("sid")
 
     override fun detail(id: String): SessionDetailDto? {
         val p = mapOf("id" to id)
-        val m = rows(run("SELECT $META_COLS, cmd_log FROM atc_sim.sessions FINAL WHERE session_id = {id:UUID} LIMIT 1 FORMAT JSONEachRow", params = p))
-            .firstOrNull()?.let(::meta) ?: return null
-        val track = rows(run("SELECT t, callsign, type, x, y, alt, hdg, gs, vs, cmd_alt, cmd_hdg, cmd_ias, phase, label, rwy, route, ai, departure, emergency " +
-            "FROM atc_sim.track WHERE session_id = {id:UUID} ORDER BY t, callsign FORMAT JSONEachRow", params = p)).map { o ->
+        val m = rows(run(SESSION_DETAIL, params = p)).firstOrNull()?.let(::meta) ?: return null
+        val track = rows(run(SESSION_TRACK, params = p)).map { o ->
             fun i(k: String) = o.s(k).toDoubleOrNull()?.toInt() ?: 0
-            TrackRowDto(o.s("t").toDouble(), o.s("callsign"), o.s("type"), o.s("x").toDouble(), o.s("y").toDouble(), i("alt"), i("hdg"), i("gs"),
-                i("vs"), i("cmd_alt"), i("cmd_hdg"), i("cmd_ias"), o.s("phase"), o.s("label"), o.s("rwy"), o.s("route"),
-                o.s("ai") == "true", o.s("departure") == "true", o.s("emergency"))
+            TrackRowDto(
+                t = o.s("t").toDouble(), cs = o.s("callsign"), type = o.s("type"), x = o.s("x").toDouble(), y = o.s("y").toDouble(),
+                alt = i("alt"), hdg = i("hdg"), gs = i("gs"), vs = i("vs"), cmdAlt = i("cmd_alt"), cmdHdg = i("cmd_hdg"), cmdIas = i("cmd_ias"),
+                phase = o.s("phase"), label = o.s("label"), rwy = o.s("rwy"), route = o.s("route"),
+                ai = o.s("ai") == "true", departure = o.s("departure") == "true", emergency = o.s("emergency"),
+            )
         }
-        val events = rows(run("SELECT t, kind, source, callsigns, delta, reason, text FROM atc_sim.events WHERE session_id = {id:UUID} ORDER BY t FORMAT JSONEachRow", params = p)).map { o ->
-            EventRowDto(o.s("t").toDouble(), o.s("kind"), o.s("source"), o["callsigns"]?.jsonArray?.map { it.jsonPrimitive.content }.orEmpty(),
-                o.s("delta").toIntOrNull() ?: 0, o.s("reason"), o.s("text"))
+        val events = rows(run(SESSION_EVENTS, params = p)).map { o ->
+            EventRowDto(
+                t = o.s("t").toDouble(), kind = o.s("kind"), source = o.s("source"),
+                cs = o["callsigns"]?.jsonArray?.map { it.jsonPrimitive.content }.orEmpty(),
+                delta = o.s("delta").toIntOrNull() ?: 0, reason = o.s("reason"), text = o.s("text"),
+            )
         }
         return SessionDetailDto(m, track, events)
     }
 
-    override fun trackRows(id: String): Long = rows(run(
-        "SELECT count() AS n FROM atc_sim.track WHERE session_id = {id:UUID} FORMAT JSONEachRow", params = mapOf("id" to id),
-    )).firstOrNull()?.s?.invoke("n")?.toLongOrNull() ?: 0
+    override fun trackRows(id: String): Long =
+        rows(run(TRACK_ROWS, params = mapOf("id" to id))).firstOrNull()?.s?.invoke("n")?.toLongOrNull() ?: 0
+
+    companion object {
+        private val META_COLUMNS = """
+            toString(session_id) AS session_key,
+            build,
+            scenario,
+            position,
+            timed,
+            seed,
+            rng_seed,
+            toUnixTimestamp64Milli(started_at) AS started_ms,
+            ended,
+            end_reason,
+            duration_s,
+            score,
+            landed,
+            sep_losses,
+            go_arounds,
+            missing_handoffs,
+            grade
+        """.trimIndent().replace("\n", "\n    ")
+
+        val INSERT_SESSION = """
+            INSERT INTO atc_sim.sessions
+            FORMAT JSONEachRow
+        """.trimIndent()
+
+        val INSERT_TRACK = """
+            INSERT INTO atc_sim.track
+            FORMAT JSONEachRow
+        """.trimIndent()
+
+        val INSERT_EVENTS = """
+            INSERT INTO atc_sim.events
+            FORMAT JSONEachRow
+        """.trimIndent()
+
+        val LIST_SESSIONS = """
+            |SELECT
+            |    $META_COLUMNS
+            |FROM atc_sim.sessions FINAL
+            |WHERE sid = {sid:String}
+            |  AND started_at < fromUnixTimestamp64Milli({before:Int64}, 'UTC')
+            |ORDER BY started_at DESC
+            |LIMIT {n:UInt32}
+            |FORMAT JSONEachRow
+        """.trimMargin()
+
+        val SESSION_OWNER = """
+            SELECT
+                sid
+            FROM atc_sim.sessions FINAL
+            WHERE session_id = {id:UUID}
+            LIMIT 1
+            FORMAT JSONEachRow
+        """.trimIndent()
+
+        val SESSION_DETAIL = """
+            |SELECT
+            |    $META_COLUMNS,
+            |    cmd_log
+            |FROM atc_sim.sessions FINAL
+            |WHERE session_id = {id:UUID}
+            |LIMIT 1
+            |FORMAT JSONEachRow
+        """.trimMargin()
+
+        val SESSION_TRACK = """
+            SELECT
+                t,
+                callsign,
+                type,
+                x,
+                y,
+                alt,
+                hdg,
+                gs,
+                vs,
+                cmd_alt,
+                cmd_hdg,
+                cmd_ias,
+                phase,
+                label,
+                rwy,
+                route,
+                ai,
+                departure,
+                emergency
+            FROM atc_sim.track
+            WHERE session_id = {id:UUID}
+            ORDER BY t, callsign
+            FORMAT JSONEachRow
+        """.trimIndent()
+
+        val SESSION_EVENTS = """
+            SELECT
+                t,
+                kind,
+                source,
+                callsigns,
+                delta,
+                reason,
+                text
+            FROM atc_sim.events
+            WHERE session_id = {id:UUID}
+            ORDER BY t
+            FORMAT JSONEachRow
+        """.trimIndent()
+
+        val TRACK_ROWS = """
+            SELECT
+                count() AS n
+            FROM atc_sim.track
+            WHERE session_id = {id:UUID}
+            FORMAT JSONEachRow
+        """.trimIndent()
+
+        /** Every query this class sends, for validation. */
+        val QUERIES get() = listOf(INSERT_SESSION, INSERT_TRACK, INSERT_EVENTS, LIST_SESSIONS, SESSION_OWNER, SESSION_DETAIL, SESSION_TRACK, SESSION_EVENTS, TRACK_ROWS)
+    }
 }

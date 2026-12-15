@@ -10,7 +10,7 @@ Modules:
   - `GET /live?cs=A,B`: the adsb.lol snapshot, the WMKK METAR and adsbdb route data for the given callsigns.
   - `GET /say?v=<voice>&t=<text>`: a pilot line as WAV (Piper voices, cached).
   - `GET /version`: the deployed build.
-  - `/sessions…`: session history in ClickHouse (`CH_URL`, `CH_USER`, `CH_PASSWORD`; off when unset). The schema is migrated at startup from `server/src/main/resources/db/clickhouse/NNN_name.sql`, listed in `index.txt`, each applied once and recorded in `atc_sim.schema_migrations`. Never edit an applied migration: add the next number, and keep its statements re-runnable (`IF NOT EXISTS`).
+  - `/sessions…`: session history in ClickHouse (`CH_URL`, `CH_USER`, `CH_PASSWORD`; off when unset). The schema is migrated at startup by Flyway (ClickHouse plugin) from `server/src/main/resources/db/clickhouse/V<n>__<name>.sql`, recorded in `atc_sim.flyway_schema_history`. Never edit an applied migration: add the next version. `ClickHouseHistoryTest` runs them in a container as a user with only the production grants.
 
 Commands use the short grammar `H270 L270 R270 A50 FL120 S210 DCT VKL ILS 32L GA HO RS` or full phrases ("Malaysian one two tree, turn left heading two seven zero").
 

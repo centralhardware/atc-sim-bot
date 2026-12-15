@@ -5,7 +5,6 @@ import io.ktor.client.statement.*
 import io.ktor.http.*
 import io.ktor.server.testing.*
 import kotlinx.serialization.json.Json
-import kotlin.test.assertTrue
 import kotlin.test.*
 
 /** The HTTP API the browser's sim uses: data files, the NLU fallback, the live feed, pilot voices. */
