@@ -116,7 +116,7 @@ class LocalSim(private val scope: CoroutineScope, private val client: HttpClient
     /** Sends what the recorder has (all of it, with the summary, when [final]). */
     private fun upload(final: Boolean = false, leaving: Boolean = false) {
         val r = recorder ?: return
-        val up = r.take(spec?.let { json.encodeToString(SavedRun.serializer(), SavedRun(it, log.toList())) }.orEmpty(), force = final) ?: return
+        val up = r.take(log.toList(), force = final) ?: return
         queueUpload("${origin()}/sessions/${r.sessionId}?sid=$sid", HistoryJson.encodeToString(UploadDto.serializer(), up), leaving)
         dirty = true
     }

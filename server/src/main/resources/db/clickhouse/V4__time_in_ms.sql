@@ -1,5 +1,5 @@
 -- Sim time as whole milliseconds (UInt32) instead of Float32: lossless, and Delta works on exact steps.
--- t is in the sorting key, so the type can't be altered in place: new tables, copy, drop the old ones.
+-- t is in the sorting key, so the type cannot be altered in place: new tables, copy, drop the old ones.
 -- Retry-safe: CREATE IF NOT EXISTS, and a copy skips sessions already copied.
 -- Needs, besides CREATE TABLE / INSERT / SELECT: DROP TABLE on atc_sim.track and atc_sim.events.
 
@@ -129,6 +129,6 @@ WHERE session_id NOT IN (
     FROM atc_sim.session_events
 );
 
-DROP TABLE atc_sim.track;
+DROP TABLE IF EXISTS atc_sim.track;
 
-DROP TABLE atc_sim.events;
+DROP TABLE IF EXISTS atc_sim.events;

@@ -6,14 +6,41 @@ import kotlinx.serialization.json.Json
 import kotlin.math.floor
 import kotlin.math.roundToInt
 
-/** One session in the history: what it was and how it went. [cmdLog]: its RunSpec and log (JSON), for an exact re-run. */
+/**
+ * One session in the history: what it was and how it went. With [rngSeed], [seed], [scenario], [position], [timed] and
+ * [simVersion] it is its RunSpec: with its log ([LogRowDto]) it re-runs exactly on the same [SIM_VERSION].
+ * [parentSessionId] (empty: none) and [forkTMs]: the recording it was continued from, and where.
+ */
 @Serializable
 data class SessionMetaDto(
     val sessionId: String, val build: String, val scenario: String, val position: String, val timed: Boolean,
     val seed: Long? = null, val rngSeed: Long = 0, val startedAt: Long, val ended: Boolean = false, val endReason: String = "",
     val durationS: Double = 0.0, val score: Int = 0, val landed: Int = 0, val sepLosses: Int = 0, val goArounds: Int = 0,
-    val missingHandoffs: Int = 0, val grade: String = "", val cmdLog: String = "",
+    val missingHandoffs: Int = 0, val grade: String = "", val simVersion: Int = 0,
+    val parentSessionId: String = "", val forkTMs: Long = 0,
 )
+
+/** The RunSpec these columns hold (the classic sim is the one run with no scenario id). */
+fun SessionMetaDto.runSpec() = RunSpec(scenario.takeIf { it != Scenario.CLASSIC.id }, position == "departure", seed, rngSeed, timed, build, simVersion)
+
+/** One entry of a run's log, in order ([seq]): kind "t" = [n] ticks of [dtMs], kind "c" = a command ([nlu]: Cmds as JSON, or ""). */
+@Serializable
+data class LogRowDto(
+    val seq: Int, val kind: String, val dtMs: Int = 0, val n: Int = 0, val callsign: String = "", val text: String = "", val nlu: String = "",
+)
+
+fun LogEntry.toRow(seq: Int) = when (this) {
+    is LogEntry.Ticks -> LogRowDto(seq, "t", dtMs = kotlin.math.round(dt * 1000).toInt(), n = n)
+    is LogEntry.Command -> LogRowDto(seq, "c", callsign = callsign.orEmpty(), text = text,
+        nlu = nlu?.let { HistoryJson.encodeToString(kotlinx.serialization.builtins.ListSerializer(Cmd.serializer()), it) }.orEmpty())
+}
+
+fun LogRowDto.toEntry(): LogEntry? = when (kind) {
+    "t" -> LogEntry.Ticks(dtMs / 1000.0, n)
+    "c" -> LogEntry.Command(callsign.ifEmpty { null }, text,
+        nlu.takeIf { it.isNotEmpty() }?.let { runCatching { HistoryJson.decodeFromString(kotlinx.serialization.builtins.ListSerializer(Cmd.serializer()), it) }.getOrNull() })
+    else -> null
+}
 
 /** A plane as recorded every [TRACK_EVERY_S] seconds of sim time: what the scope needs to draw it again. */
 @Serializable
@@ -32,11 +59,13 @@ data class EventRowDto(
 
 /** POST /sessions/{id}: the session's current summary and the rows recorded since the last upload. */
 @Serializable
-data class UploadDto(val meta: SessionMetaDto, val track: List<TrackRowDto> = emptyList(), val events: List<EventRowDto> = emptyList())
+data class UploadDto(val meta: SessionMetaDto, val track: List<TrackRowDto> = emptyList(), val events: List<EventRowDto> = emptyList(),
+    /** Log entries from the last one sent before (it may have grown) onward. */
+    val log: List<LogRowDto> = emptyList())
 
 /** GET /sessions/{id}: everything recorded, for the viewer. */
 @Serializable
-data class SessionDetailDto(val meta: SessionMetaDto, val track: List<TrackRowDto>, val events: List<EventRowDto>)
+data class SessionDetailDto(val meta: SessionMetaDto, val track: List<TrackRowDto>, val events: List<EventRowDto>, val log: List<LogRowDto> = emptyList())
 
 const val TRACK_EVERY_S = 2.0
 const val WEATHER_EVERY_S = 10.0
@@ -48,7 +77,10 @@ val HistoryJson = Json { ignoreUnknownKeys = true; encodeDefaults = false }
  * every 10 s) and the new radio and score lines. Rows up to [uploadedUntil] were sent already: a session rebuilt
  * from its log records again only what came after.
  */
-class Recorder(private val core: GameCore, val sessionId: String, val startedAt: Long, var uploadedUntil: Double = -1.0) {
+class Recorder(private val core: GameCore, val sessionId: String, val startedAt: Long, var uploadedUntil: Double = -1.0,
+    private val parentSessionId: String = "", private val forkTMs: Long = 0) {
+    /** Log entries sent so far (the last of them is sent again: a tick run grows). */
+    private var logSent = 0
     private val track = mutableListOf<TrackRowDto>()
     private val events = mutableListOf<EventRowDto>()
     private var nextSample = 0.0
@@ -87,17 +119,21 @@ class Recorder(private val core: GameCore, val sessionId: String, val startedAt:
     }
 
     /** The rows since the last upload and the session's summary now; null if nothing new. */
-    fun take(cmdLog: String, force: Boolean = false): UploadDto? {
+    fun take(log: List<LogEntry>, force: Boolean = false): UploadDto? {
         val s = core.sim ?: return null
         val spec = core.spec ?: return null
-        if (!force && track.isEmpty() && events.isEmpty()) return null
+        if (!force && track.isEmpty() && events.isEmpty() && log.size <= logSent) return null
+        val from = (logSent - 1).coerceAtLeast(0)
+        val rows = log.drop(from).mapIndexed { i, e -> e.toRow(from + i) }
+        logSent = log.size
         val sum = summary(s, core.endReason ?: "")
         val up = UploadDto(
             SessionMetaDto(sessionId, spec.build, s.scenario.id, if (spec.departure) "departure" else "approach", spec.timed,
                 spec.seed, spec.rngSeed, startedAt, ended = !core.running, endReason = core.endReason.orEmpty(), durationS = s.simTime,
                 score = s.score, landed = s.landed, sepLosses = s.sepLosses, goArounds = s.goArounds,
-                missingHandoffs = s.missingHandoffs, grade = sum.grade, cmdLog = cmdLog),
-            track.toList(), events.toList(),
+                missingHandoffs = s.missingHandoffs, grade = sum.grade, simVersion = spec.sim,
+                parentSessionId = parentSessionId, forkTMs = forkTMs),
+            track.toList(), events.toList(), rows,
         )
         track.clear(); events.clear()
         uploadedUntil = s.simTime

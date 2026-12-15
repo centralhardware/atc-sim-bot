@@ -10,6 +10,9 @@ import java.time.Duration
 import org.flywaydb.core.Flyway
 import java.util.concurrent.ConcurrentHashMap
 
+/** The UUID column default: no parent session. */
+const val ZERO_UUID = "00000000-0000-0000-0000-000000000000"
+
 /** Sessions per page of the HISTORY list. */
 const val HISTORY_PAGE = 50
 
@@ -44,26 +47,30 @@ class MemoryHistory : HistoryStore {
     private val metas = ConcurrentHashMap<String, Pair<String, SessionMetaDto>>()
     private val tracks = ConcurrentHashMap<String, MutableList<TrackRowDto>>()
     private val events = ConcurrentHashMap<String, MutableList<EventRowDto>>()
+    private val logs = ConcurrentHashMap<String, java.util.TreeMap<Int, LogRowDto>>()
     override fun write(sid: String, up: UploadDto, userId: Long) {
         val id = up.meta.sessionId
         if (userId != 0L) users.putIfAbsent(id, userId)
         metas[id] = sid to up.meta
         tracks.getOrPut(id) { mutableListOf() } += up.track
         events.getOrPut(id) { mutableListOf() } += up.events
+        val l = logs.getOrPut(id) { java.util.TreeMap() }
+        synchronized(l) { up.log.forEach { r -> if ((l[r.seq]?.n ?: -1) <= r.n) l[r.seq] = r } }
     }
     override fun list(sid: String, limit: Int, beforeMs: Long?) = metas.values
-        .filter { it.first == sid && !users.containsKey(it.second.sessionId) && (beforeMs == null || it.second.startedAt < beforeMs) }.map { it.second.copy(cmdLog = "") }
+        .filter { it.first == sid && !users.containsKey(it.second.sessionId) && (beforeMs == null || it.second.startedAt < beforeMs) }.map { it.second }
         .sortedByDescending { it.startedAt }.take(limit)
     override fun owner(id: String) = metas[id]?.first
     override fun detail(id: String) = metas[id]?.let { (_, m) ->
-        SessionDetailDto(m, tracks[id].orEmpty().sortedWith(compareBy({ it.t }, { it.cs })), events[id].orEmpty().sortedBy { it.t })
+        SessionDetailDto(m, tracks[id].orEmpty().sortedWith(compareBy({ it.t }, { it.cs })), events[id].orEmpty().sortedBy { it.t },
+            logs[id]?.let { l -> synchronized(l) { l.values.toList() } }.orEmpty())
     }
     override fun trackRows(id: String) = tracks[id]?.size?.toLong() ?: 0
     private val users = ConcurrentHashMap<String, Long>()
     override fun userOf(id: String) = users[id] ?: 0L
     override fun attach(sid: String, userId: Long) = metas.filter { it.value.first == sid }.keys.forEach { users.putIfAbsent(it, userId) }
     override fun listUser(userId: Long, limit: Int, beforeMs: Long?) = metas.filter { users[it.key] == userId }.values
-        .filter { beforeMs == null || it.second.startedAt < beforeMs }.map { it.second.copy(cmdLog = "") }
+        .filter { beforeMs == null || it.second.startedAt < beforeMs }.map { it.second }
         .sortedByDescending { it.startedAt }.take(limit)
 }
 
@@ -128,7 +135,9 @@ class ClickHouseHistory(private val url: String, private val user: String, priva
             put("go_arounds", m.goArounds)
             put("missing_handoffs", m.missingHandoffs)
             put("grade", m.grade)
-            put("cmd_log", m.cmdLog)
+            put("sim_version", m.simVersion)
+            put("parent_session_id", m.parentSessionId.ifEmpty { ZERO_UUID })
+            put("fork_t_ms", m.forkTMs)
             put("user_id", userId)
         }
         val rec = now / 1000
@@ -171,6 +180,19 @@ class ClickHouseHistory(private val url: String, private val user: String, priva
             }.toString()
         })
         // the summary last: a session is listed once its rows are in
+        if (up.log.isNotEmpty()) run(INSERT_LOG, up.log.joinToString("\n") { r ->
+            buildJsonObject {
+                put("session_id", m.sessionId)
+                put("seq", r.seq)
+                put("kind", r.kind)
+                put("dt_ms", r.dtMs)
+                put("n", r.n)
+                put("callsign", r.callsign)
+                put("text", r.text)
+                put("nlu", r.nlu)
+                put("recorded_at", rec)
+            }.toString()
+        })
         run(INSERT_SESSION, meta.toString())
     }
 
@@ -195,7 +217,9 @@ class ClickHouseHistory(private val url: String, private val user: String, priva
         goArounds = o.s("go_arounds").toIntOrNull() ?: 0,
         missingHandoffs = o.s("missing_handoffs").toIntOrNull() ?: 0,
         grade = o.s("grade"),
-        cmdLog = o.s("cmd_log"),
+        simVersion = o.s("sim_version").toIntOrNull() ?: 0,
+        parentSessionId = o.s("parent_key").takeIf { it != ZERO_UUID }.orEmpty(),
+        forkTMs = o.s("fork_t_ms").toLongOrNull() ?: 0,
     )
 
     override fun list(sid: String, limit: Int, beforeMs: Long?) = rows(run(
@@ -225,7 +249,13 @@ class ClickHouseHistory(private val url: String, private val user: String, priva
                 delta = o.s("delta").toIntOrNull() ?: 0, reason = o.s("reason"), text = o.s("text"),
             )
         }
-        return SessionDetailDto(m, track, events)
+        val log = rows(run(SESSION_LOG, params = p)).map { o ->
+            LogRowDto(
+                seq = o.s("seq").toInt(), kind = o.s("kind"), dtMs = o.s("dt_ms").toIntOrNull() ?: 0, n = o.s("n").toIntOrNull() ?: 0,
+                callsign = o.s("callsign"), text = o.s("text"), nlu = o.s("nlu"),
+            )
+        }
+        return SessionDetailDto(m, track, events, log)
     }
 
     override fun trackRows(id: String): Long =
@@ -261,7 +291,10 @@ class ClickHouseHistory(private val url: String, private val user: String, priva
             sep_losses,
             go_arounds,
             missing_handoffs,
-            grade
+            grade,
+            sim_version,
+            toString(parent_session_id) AS parent_key,
+            fork_t_ms
         """.trimIndent().replace("\n", "\n    ")
 
         val INSERT_SESSION = """
@@ -271,6 +304,26 @@ class ClickHouseHistory(private val url: String, private val user: String, priva
 
         val INSERT_TRACK = """
             INSERT INTO atc_sim.track_points
+            FORMAT JSONEachRow
+        """.trimIndent()
+
+        val INSERT_LOG = """
+            INSERT INTO atc_sim.run_log
+            FORMAT JSONEachRow
+        """.trimIndent()
+
+        val SESSION_LOG = """
+            SELECT
+                seq,
+                kind,
+                dt_ms,
+                n,
+                callsign,
+                text,
+                nlu
+            FROM atc_sim.run_log FINAL
+            WHERE session_id = {id:UUID}
+            ORDER BY seq
             FORMAT JSONEachRow
         """.trimIndent()
 
@@ -303,8 +356,7 @@ class ClickHouseHistory(private val url: String, private val user: String, priva
 
         val SESSION_DETAIL = """
             |SELECT
-            |    $META_COLUMNS,
-            |    cmd_log
+            |    $META_COLUMNS
             |FROM atc_sim.sessions FINAL
             |WHERE session_id = {id:UUID}
             |LIMIT 1
@@ -384,7 +436,9 @@ class ClickHouseHistory(private val url: String, private val user: String, priva
             |    go_arounds,
             |    missing_handoffs,
             |    grade,
-            |    cmd_log,
+            |    sim_version,
+            |    parent_session_id,
+            |    fork_t_ms,
             |    user_id
             |)
             |SELECT
@@ -407,7 +461,9 @@ class ClickHouseHistory(private val url: String, private val user: String, priva
             |    go_arounds,
             |    missing_handoffs,
             |    grade,
-            |    cmd_log,
+            |    sim_version,
+            |    parent_session_id,
+            |    fork_t_ms,
             |    {u:Int64}
             |FROM atc_sim.sessions FINAL
             |WHERE sid = {sid:String}
@@ -426,7 +482,7 @@ class ClickHouseHistory(private val url: String, private val user: String, priva
         """.trimMargin()
 
         /** Every query this class sends, for validation. */
-        val QUERIES get() = listOf(INSERT_SESSION, INSERT_TRACK, INSERT_EVENTS, LIST_SESSIONS, SESSION_OWNER, SESSION_DETAIL, SESSION_TRACK, SESSION_EVENTS, TRACK_ROWS,
+        val QUERIES get() = listOf(INSERT_SESSION, INSERT_TRACK, INSERT_EVENTS, INSERT_LOG, SESSION_LOG, LIST_SESSIONS, SESSION_OWNER, SESSION_DETAIL, SESSION_TRACK, SESSION_EVENTS, TRACK_ROWS,
             ATTACH_SID, LIST_USER_SESSIONS)
     }
 }

@@ -19,7 +19,7 @@ object HistoryLimits {
     const val MAX_JSON = 24 * 1024 * 1024         // unpacked
     const val MAX_TRACK_ROWS = 300_000            // per session
     const val MAX_ROWS_PER_UPLOAD = 20_000
-    const val MAX_CMD_LOG = 1024 * 1024
+    const val MAX_LOG_ROWS = 20_000              // per upload
     const val UPLOADS_PER_MIN_SID = 12
     const val UPLOADS_PER_MIN_IP = 40
     const val READS_PER_MIN_IP = 60
@@ -52,14 +52,16 @@ private fun Double.clampTo(lo: Double, hi: Double) = if (isNaN()) lo else coerce
 fun sanitize(up: UploadDto): UploadDto? {
     val m = up.meta
     if (!UUID_RE.matches(m.sessionId) || !BUILD_RE.matches(m.build)) return null
-    if (m.cmdLog.length > HistoryLimits.MAX_CMD_LOG) return null
+    if (up.log.size > HistoryLimits.MAX_LOG_ROWS) return null
     if (up.track.size + up.events.size > HistoryLimits.MAX_ROWS_PER_UPLOAD) return null
     val meta = m.copy(
         scenario = m.scenario.cap(32), position = if (m.position == "departure") "departure" else "approach",
         startedAt = m.startedAt.coerceIn(0, System.currentTimeMillis() + 3_600_000), endReason = m.endReason.cap(200),
         durationS = m.durationS.clampTo(0.0, 7 * 86400.0), score = m.score.coerceIn(-1_000_000, 1_000_000),
         landed = m.landed.coerceIn(0, 60_000), sepLosses = m.sepLosses.coerceIn(0, 60_000), goArounds = m.goArounds.coerceIn(0, 60_000),
-        missingHandoffs = m.missingHandoffs.coerceIn(0, 60_000), grade = m.grade.cap(2),
+        missingHandoffs = m.missingHandoffs.coerceIn(0, 60_000), grade = m.grade.cap(2), simVersion = m.simVersion.coerceIn(0, 65_535),
+        parentSessionId = m.parentSessionId.lowercase().takeIf { UUID_RE.matches(it) }.orEmpty(),
+        forkTMs = m.forkTMs.coerceIn(0, 7 * 86_400_000L),
     )
     val track = up.track.filter { CS_RE.matches(it.cs) }.map { r ->
         r.copy(t = r.t.clampTo(0.0, 7 * 86400.0), type = r.type.cap(8), x = r.x.clampTo(-500.0, 500.0), y = r.y.clampTo(-500.0, 500.0),
@@ -71,7 +73,11 @@ fun sanitize(up: UploadDto): UploadDto? {
         e.copy(t = e.t.clampTo(0.0, 7 * 86400.0), source = e.source.cap(16), cs = e.cs.filter { CS_RE.matches(it) }.take(4),
             delta = e.delta.coerceIn(-10_000, 10_000), reason = e.reason.cap(24), text = e.text.cap(if (e.kind == "weather") 64_000 else 500))
     }
-    return UploadDto(meta, track, events)
+    val log = up.log.filter { it.kind == "t" || it.kind == "c" }.map { r ->
+        r.copy(seq = r.seq.coerceIn(0, 10_000_000), dtMs = r.dtMs.coerceIn(0, 60_000), n = r.n.coerceIn(0, 10_000_000),
+            callsign = r.callsign.filter { it.isLetterOrDigit() }.cap(8), text = r.text.cap(500), nlu = r.nlu.cap(4000))
+    }
+    return UploadDto(meta, track, events, log)
 }
 
 private fun InputStream.readCapped(max: Int): ByteArray? {

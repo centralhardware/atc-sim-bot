@@ -21,7 +21,8 @@ class HistoryTest {
 
     /** A recorded session: the uploads, and what the scope showed at each sample time. */
     private fun record(scenario: String, seconds: Int, uploadEvery: Int = 60, seed: Int = 3): Pair<List<UploadDto>, Map<Double, List<PlaneDto>>> {
-        val g = GameCore(air, out = {})
+        val g = GameCore(air, out = {}); val log = mutableListOf<LogEntry>()
+        g.record = { e -> val last = log.lastOrNull(); if (e is LogEntry.Ticks && last is LogEntry.Ticks && last.dt == e.dt) log[log.lastIndex] = last.copy(n = last.n + e.n) else log += e }
         g.start(g.newSpec(scenario, Position.APPROACH, null, timed = false, Random(seed)))
         val rec = Recorder(g, id, 1_700_000_000_000)
         val shown = mutableMapOf<Double, List<PlaneDto>>()
@@ -29,15 +30,32 @@ class HistoryTest {
         rec.afterStep(); shown[0.0] = g.planeDtos(g.sim!!)
         for (i in 1..seconds) {
             if (!g.running) break
-            g.step(1.0); rec.afterStep()
+            g.step(if (i % 200 < 100) 1.0 else 2.0); if (i % 37 == 0) g.command(null, "SAY AGAIN"); rec.afterStep()
             val t = g.sim!!.simTime
             if (t % TRACK_EVERY_S == 0.0) shown[t] = g.planeDtos(g.sim!!)
-            if (i % uploadEvery == 0) rec.take("{}")?.let { ups += it }
+            if (i % uploadEvery == 0) rec.take(log)?.let { ups += it }
         }
         if (g.running) g.stop()
         rec.afterStep()
-        rec.take("{}", force = true)?.let { ups += it }
+        rec.take(log, force = true)?.let { ups += it }
+        lastLog = log; lastSpec = g.spec
         return ups to shown
+    }
+
+    /** The log of the last [record]ed session. */
+    private var lastLog: List<LogEntry> = emptyList()
+    private var lastSpec: RunSpec? = null
+
+    @Test fun theUploadedLogRebuildsTheRun() {
+        val (ups, _) = record("peak", 700, uploadEvery = 90)
+        // rows by seq, a later upload replacing an earlier one (the growing tick run), as the store keeps them
+        val rows = ups.flatMap { it.log }.associateBy { it.seq }.toSortedMap().values.toList()
+        assertEquals(rows.indices.toList(), rows.map { it.seq })
+        assertEquals(lastLog, rows.map { it.toEntry()!! })
+        assertTrue(rows.any { it.kind == "c" } && rows.any { it.kind == "t" && it.dtMs == 2000 })
+        // the session columns are the whole RunSpec
+        assertEquals(lastSpec, ups.last().meta.runSpec())
+        assertEquals(SIM_VERSION, ups.last().meta.simVersion)
     }
 
     private fun ApplicationTestBuilder.app(store: HistoryStore) = application {
@@ -156,15 +174,15 @@ class HistoryTest {
         g.start(spec)
         val rec = Recorder(g, id, 1)
         repeat(300) { g.step(1.0); rec.afterStep() }
-        val first = rec.take("{}")!!
+        val first = rec.take(log)!!
         repeat(100) { g.step(1.0); rec.afterStep() }
-        val second = rec.take("{}")!!
+        val second = rec.take(log)!!
         // a reload after the first upload: rebuilt from the log, recording from where the upload stopped
         val b = GameCore(air, out = {}); b.replaying = true; b.start(spec)
         val rec2 = Recorder(b, id, 1, uploadedUntil = first.meta.durationS)
         for (e in log) if (e is LogEntry.Ticks) repeat(e.n) { b.step(e.dt); rec2.afterStep() } else if (e is LogEntry.Command) b.command(e.callsign, e.text, e.nlu)
         b.replaying = false
-        val again = rec2.take("{}")!!
+        val again = rec2.take(log)!!
         assertEquals(second.track, again.track)
         assertEquals(second.events.filter { it.kind != "atis" }.map { it.t to it.text }, again.events.filter { it.kind != "atis" }.map { it.t to it.text })
     }

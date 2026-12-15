@@ -64,7 +64,7 @@ class AuthTest {
     }
 
     private fun upload(sessionId: String) = UploadDto(SessionMetaDto(sessionId, BUILD_ID, "quiet", "approach", timed = false, seed = null, rngSeed = 1,
-        startedAt = now - 60_000, durationS = 30.0, score = 1, grade = "", cmdLog = ""))
+        startedAt = now - 60_000, durationS = 30.0, score = 1, grade = ""))
 
     private suspend fun ApplicationTestBuilder.login(id: Long, sid: String): String {
         val r = client.post("/auth/telegram?sid=$sid") { setBody(JsonObject(widget(id).mapValues { JsonPrimitive(it.value) }).toString()) }
