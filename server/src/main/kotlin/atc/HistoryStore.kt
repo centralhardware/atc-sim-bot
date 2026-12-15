@@ -303,7 +303,7 @@ class ClickHouseHistory(private val url: String, private val user: String, priva
         """.trimIndent()
 
         val INSERT_TRACK = """
-            INSERT INTO atc_sim.track_points
+            INSERT INTO atc_sim.plane_track
             FORMAT JSONEachRow
         """.trimIndent()
 
@@ -384,7 +384,7 @@ class ClickHouseHistory(private val url: String, private val user: String, priva
                 ai,
                 departure,
                 emergency
-            FROM atc_sim.track_points
+            FROM atc_sim.plane_track
             WHERE session_id = {id:UUID}
             ORDER BY t_ms, callsign
             FORMAT JSONEachRow
@@ -408,7 +408,7 @@ class ClickHouseHistory(private val url: String, private val user: String, priva
         val TRACK_ROWS = """
             SELECT
                 count() AS n
-            FROM atc_sim.track_points
+            FROM atc_sim.plane_track
             WHERE session_id = {id:UUID}
             FORMAT JSONEachRow
         """.trimIndent()
