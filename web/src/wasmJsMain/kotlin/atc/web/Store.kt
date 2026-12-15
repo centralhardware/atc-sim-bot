@@ -9,6 +9,8 @@ import io.ktor.client.engine.js.*
 import io.ktor.client.request.*
 import io.ktor.client.statement.*
 import kotlinx.coroutines.*
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
 import kotlin.js.ExperimentalWasmJsInterop
 
 /** Client state, fed by the sim running in this page. */
@@ -39,6 +41,31 @@ class Store(private val scope: CoroutineScope) {
     var historyMore by mutableStateOf(false)
     /** False once the server said history is off (503) or could not be reached. */
     var historyAvailable by mutableStateOf(true)
+
+    /** Telegram login: null when the server has it off (or is unreachable); [Login.user] null = not logged in. */
+    var login by mutableStateOf<Login?>(null)
+
+    fun loadLogin() = scope.launch {
+        login = runCatching {
+            val r = client.get("${pageOrigin()}/auth/me")
+            if (r.status.value == 200) parseLogin(r.bodyAsText()) else null
+        }.getOrNull()
+    }
+
+    /** Opens Telegram's login popup; on success this browser's sessions become the user's and the list reloads. */
+    fun logIn() {
+        val l = login ?: return
+        telegramLogin(l.botId.toString(), "${pageOrigin()}/auth/telegram?sid=${browserSid()}") { body ->
+            if (body.isNotEmpty()) runCatching { parseLogin(body) }.getOrNull()?.let { login = it; loadHistory() }
+            else error = "Telegram login failed"
+        }
+    }
+
+    fun logOut() = scope.launch {
+        runCatching { client.post("${pageOrigin()}/auth/logout") }
+        login = login?.copy(user = null)
+        loadHistory()
+    }
 
     /** Loads the newest page of history, or with [more] the next older page after the ones already shown. */
     fun loadHistory(more: Boolean = false) = scope.launch {
@@ -186,6 +213,32 @@ class Store(private val scope: CoroutineScope) {
         send(CommandMsg(text.trim(), selected))
     }
 }
+
+/** The login state from /auth/me: the bot for the button, and the logged-in user's name (null: nobody). */
+data class Login(val bot: String, val botId: Long, val user: String?)
+
+private fun parseLogin(text: String): Login {
+    val o = kotlinx.serialization.json.Json.parseToJsonElement(text).jsonObject
+    val u = o["user"] as? kotlinx.serialization.json.JsonObject
+    val name = u?.let { it["username"]?.jsonPrimitive?.content?.takeIf { n -> n.isNotEmpty() }?.let { n -> "@$n" } ?: it["name"]?.jsonPrimitive?.content }
+    return Login(o["bot"]!!.jsonPrimitive.content, o["botId"]!!.jsonPrimitive.content.toLong(), name)
+}
+
+/** Loads telegram.org's widget script, opens its login popup, POSTs the signed user to [url]; [done] gets the answer ('' on failure or cancel). */
+private fun telegramLogin(botId: String, url: String, done: (String) -> Unit): Unit = js("""{
+    var go = function () {
+        window.Telegram.Login.auth({ bot_id: botId, request_access: 'write' }, function (user) {
+            if (!user) { done(''); return; }
+            fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(user), credentials: 'same-origin' })
+                .then(function (r) { return r.ok ? r.text() : ''; }).then(function (t) { done(t); }, function () { done(''); });
+        });
+    };
+    if (window.Telegram && window.Telegram.Login) { go(); return; }
+    var s = document.createElement('script');
+    s.src = 'https://telegram.org/js/telegram-widget.js?22';
+    s.onload = go; s.onerror = function () { done(''); };
+    document.head.appendChild(s);
+}""")
 
 fun bestScore(scenario: String): Int? = bestRaw(scenario).toIntOrNull()
 private fun bestRaw(scenario: String): String = js("localStorage.getItem('atc-best-' + scenario) || ''")

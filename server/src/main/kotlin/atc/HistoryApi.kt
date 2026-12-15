@@ -88,8 +88,10 @@ private fun ApplicationCall.clientIp() = request.headers["X-Real-Ip"]?.takeIf { 
 /**
  * Session history: POST /sessions/{id}?sid= (UploadDto as JSON; X-Body-Encoding: gzip when packed), GET /sessions?sid=
  * (this browser's sessions, newest first, a page at a time: &before=<started ms>), GET /sessions/{id}?sid= (everything, only for the sid that recorded it).
+ * With a Telegram login ([userId] not 0) sessions belong to the user: the list is the user's, and a session claimed by a
+ * user is open to that user only, whichever browser asks.
  */
-fun Route.historyRoutes(store: () -> HistoryStore?, build: String, clock: () -> Long = System::currentTimeMillis) {
+fun Route.historyRoutes(store: () -> HistoryStore?, build: String, clock: () -> Long = System::currentTimeMillis, userId: (ApplicationCall) -> Long = { 0 }) {
     val bySid = RateLimiter(HistoryLimits.UPLOADS_PER_MIN_SID, clock)
     val byIp = RateLimiter(HistoryLimits.UPLOADS_PER_MIN_IP, clock)
     val reads = RateLimiter(HistoryLimits.READS_PER_MIN_IP, clock)
@@ -112,32 +114,45 @@ fun Route.historyRoutes(store: () -> HistoryStore?, build: String, clock: () -> 
         if (parsed.meta.build != build) return@post call.respond(HttpStatusCode.BadRequest, "unknown build")
         val up = sanitize(parsed, build) ?: return@post call.respond(HttpStatusCode.BadRequest, "bad upload")
         withContext(Dispatchers.IO) {
-            // a session belongs to the sid that first sent it
-            st.owner(id)?.let { if (it != sid) return@withContext HttpStatusCode.Forbidden }
+            // a session belongs to the user that claimed it, else to the sid that first sent it
+            val user = userId(call)
+            st.owner(id)?.let { if (!mayAccess(st, id, it, sid, user)) return@withContext HttpStatusCode.Forbidden }
             val have = rowCounts[id] ?: st.trackRows(id)
             if (have + up.track.size > HistoryLimits.MAX_TRACK_ROWS) return@withContext HttpStatusCode.PayloadTooLarge
             st.write(sid, up)
             rowCounts[id] = have + up.track.size
+            if (user != 0L) st.claim(id, user)
             HttpStatusCode.NoContent
         }.let { call.respond(it) }
     }
 
     get("/sessions") {
         val st = store() ?: return@get call.respond(HttpStatusCode.ServiceUnavailable, "history off")
-        val sid = call.request.queryParameters["sid"]?.takeIf { SID_RE.matches(it) } ?: return@get call.respond(HttpStatusCode.BadRequest, "sid")
+        val user = userId(call)
+        val sid = call.request.queryParameters["sid"]?.takeIf { SID_RE.matches(it) }
+        if (sid == null && user == 0L) return@get call.respond(HttpStatusCode.BadRequest, "sid")
         if (!reads.allow(call.clientIp())) return@get call.respond(HttpStatusCode.TooManyRequests, "slow down")
-        val list = withContext(Dispatchers.IO) { st.list(sid, HISTORY_PAGE, call.request.queryParameters["before"]?.toLongOrNull()) }
+        val before = call.request.queryParameters["before"]?.toLongOrNull()
+        val list = withContext(Dispatchers.IO) { if (user != 0L) st.listUser(user, HISTORY_PAGE, before) else st.list(sid!!, HISTORY_PAGE, before) }
         call.response.header(HttpHeaders.CacheControl, "no-store")
         call.respondText(HistoryJson.encodeToString(kotlinx.serialization.builtins.ListSerializer(SessionMetaDto.serializer()), list), ContentType.Application.Json)
     }
 
     get("/sessions/{id}") {
         val st = store() ?: return@get call.respond(HttpStatusCode.ServiceUnavailable, "history off")
-        val sid = call.request.queryParameters["sid"]?.takeIf { SID_RE.matches(it) } ?: return@get call.respond(HttpStatusCode.BadRequest, "sid")
+        val user = userId(call)
+        val sid = call.request.queryParameters["sid"]?.takeIf { SID_RE.matches(it) }
+        if (sid == null && user == 0L) return@get call.respond(HttpStatusCode.BadRequest, "sid")
         val id = call.parameters["id"]!!.lowercase().takeIf { UUID_RE.matches(it) } ?: return@get call.respond(HttpStatusCode.NotFound)
         if (!reads.allow(call.clientIp())) return@get call.respond(HttpStatusCode.TooManyRequests, "slow down")
-        val d = withContext(Dispatchers.IO) { if (st.owner(id) == sid) st.detail(id) else null } ?: return@get call.respond(HttpStatusCode.NotFound)
+        val d = withContext(Dispatchers.IO) { st.owner(id)?.takeIf { mayAccess(st, id, it, sid, user) }?.let { st.detail(id) } } ?: return@get call.respond(HttpStatusCode.NotFound)
         call.response.header(HttpHeaders.CacheControl, "no-store")
         call.respondText(HistoryJson.encodeToString(SessionDetailDto.serializer(), d), ContentType.Application.Json)
     }
+}
+
+/** A claimed session is its user's only; an unclaimed one belongs to the browser (sid) that recorded it. */
+private fun mayAccess(st: HistoryStore, id: String, ownerSid: String, sid: String?, user: Long): Boolean {
+    val claimedBy = st.userOf(id)
+    return if (claimedBy != 0L) claimedBy == user else ownerSid == sid
 }

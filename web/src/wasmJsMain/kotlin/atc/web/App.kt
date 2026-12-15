@@ -130,6 +130,7 @@ private fun SidePanel(store: Store, modifier: Modifier) {
             Modifier.weight(4f).fillMaxWidth().verticalScroll(rememberScrollState()),
             verticalArrangement = Arrangement.spacedBy(4.dp),
         ) {
+            LoginRow(store)
             // the controller position: its own row, a two-way segmented control
             Text("YOUR POSITION", color = DIM, fontSize = 11.sp)
             Row(Modifier.fillMaxWidth().border(1.dp, SEL, MaterialTheme.shapes.small)) {
@@ -298,6 +299,20 @@ private fun ScoreLog(store: Store, modifier: Modifier) {
                 Text(e.text, fontSize = 11.sp, modifier = Modifier.weight(1f))
                 Text(" ${totals[i]}", color = DIM, fontSize = 11.sp)
             }
+        }
+    }
+}
+
+/** Optional Telegram login (only when the server offers it): history then follows the user, not the browser. */
+@Composable
+private fun LoginRow(store: Store) {
+    LaunchedEffect(Unit) { store.loadLogin() }
+    val l = store.login ?: return
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+        if (l.user == null) SmallButton("LOG IN WITH TELEGRAM", SEL) { store.logIn() }
+        else {
+            Text(l.user, color = MID, fontSize = 11.sp)
+            SmallButton("LOG OUT", DIM) { store.logOut() }
         }
     }
 }

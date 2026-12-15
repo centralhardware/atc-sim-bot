@@ -48,8 +48,8 @@ class ClickHouseHistoryTest {
             val store = ClickHouseHistory(url, "atc_sim_rw", "pw")
             store.migrate()
             store.migrate() // nothing pending: a no-op
-            assertEquals(if (preFlyway) "1\tBASELINE\t1\n" else "1\tSQL\t1\n",
-                admin("SELECT version, type, toUInt8(success) FROM atc_sim.flyway_schema_history WHERE version IS NOT NULL"))
+            assertEquals(if (preFlyway) "1\tBASELINE\t1\n2\tSQL\t1\n" else "1\tSQL\t1\n2\tSQL\t1\n",
+                admin("SELECT version, type, toUInt8(success) FROM atc_sim.flyway_schema_history WHERE version IS NOT NULL ORDER BY installed_rank"))
             if (!preFlyway) assertEquals("", admin("SELECT name FROM system.columns WHERE database = 'atc_sim' AND table != 'flyway_schema_history' AND type LIKE 'Nullable%'"))
 
             val sid = "browser-sid-1"
@@ -72,6 +72,17 @@ class ClickHouseHistoryTest {
             assertEquals(listOf("MAS1"), d.events.single().cs); assertEquals(5, d.events.single().delta)
             assertEquals(1, store.trackRows(id))
             assertTrue(store.list("someone-else").isEmpty())
+
+            // V2: a login claims the browser's sessions; the anonymous list then no longer shows them
+            assertEquals(0, store.userOf(id))
+            store.claim(id, 42)
+            store.claim(id, 77) // the first claim wins
+            assertEquals(42, store.userOf(id))
+            store.attach(sid, 42)
+            assertEquals(42, store.userOf("6f1c7a52-2c43-4bb0-9b51-0a1f6d3e9c12"))
+            assertEquals(2, store.listUser(42).size)
+            assertTrue(store.listUser(77).isEmpty())
+            assertTrue(store.list(sid).isEmpty())
         }
     }
 }

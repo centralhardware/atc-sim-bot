@@ -43,7 +43,8 @@ val DATA_FILES = setOf(
 private val apiJson = kotlinx.serialization.json.Json { ignoreUnknownKeys = true; encodeDefaults = false }
 
 fun Application.module(air: Airspace = Airspace.load(), live: () -> LiveSource = { LiveFeed.shared(air) }, speech: () -> Speech? = { CachedSpeech.shared },
-    history: () -> HistoryStore? = { DefaultHistory.store }, build: String = atc.protocol.BUILD_ID) {
+    history: () -> HistoryStore? = { DefaultHistory.store }, build: String = atc.protocol.BUILD_ID,
+    auth: TelegramAuth? = TelegramAuth.fromEnv()) {
     install(AutoHeadResponse)
     // on-the-fly compression for what has no precompressed copy (static files are served from .gz below)
     install(Compression) {
@@ -88,7 +89,8 @@ fun Application.module(air: Airspace = Airspace.load(), live: () -> LiveSource =
             call.response.header(HttpHeaders.CacheControl, "public, max-age=86400, immutable")
             call.respondBytes(wav, ContentType("audio", "wav"))
         }
-        historyRoutes(history, build)
+        historyRoutes(history, build, userId = { call -> auth?.userId(call) ?: 0 })
+        authRoutes(auth, history)
         get("/favicon.ico") { call.respondBytes(FAVICON_SVG.encodeToByteArray(), ContentType.Image.SVG) }
         // the Compose for Web bundle, built by :web
         staticResources("/", "static") {
