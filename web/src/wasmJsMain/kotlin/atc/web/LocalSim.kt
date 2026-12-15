@@ -57,16 +57,16 @@ private data class SavedRun(
     val sessionId: String = "", val startedAt: Long = 0, val uploadedUntil: Double = -1.0,
 )
 
-/** Fetches the sim's data files (airspace, ground, coastline, scenarios) before the sim is touched. */
+/** Fetches the sim's data files (airspace, ground, coastline, NLU model, scenarios) before the sim is touched. */
 suspend fun loadDataFiles(client: HttpClient) = coroutineScope {
     suspend fun get(path: String) { DataFiles.texts[path] = client.get("${origin()}/data/$path").also { check(it.status == HttpStatusCode.OK) { "$path: ${it.status}" } }.bodyAsText() }
-    listOf("airspace.json", "coastline.json", "wmkk_ground.json", "scenarios/index.json").map { async { get(it) } }.awaitAll()
+    listOf("airspace.json", "coastline.json", "wmkk_ground.json", "nlu/vocab.json", "nlu/weights.json", "scenarios/index.json").map { async { get(it) } }.awaitAll()
     json.decodeFromString<List<String>>(DataFiles.texts.getValue("scenarios/index.json")).map { async { get("scenarios/$it.json") } }.awaitAll()
 }
 
 /**
  * The sim, run in this browser: [GameCore] on a one-second timer, its messages delivered straight to the UI. The
- * server is asked only for what it alone has: the NLU model for lines the parsers can't read, pilot voices, live feeds.
+ * server is asked only for what it alone has: pilot voices and live feeds.
  * The open session is saved in localStorage (every few seconds and when the page goes away) and rebuilt on reload.
  */
 class LocalSim(private val scope: CoroutineScope, private val client: HttpClient, private val deliver: (ServerMsg) -> Unit) {
@@ -205,12 +205,13 @@ class LocalSim(private val scope: CoroutineScope, private val client: HttpClient
         startLoop()
     }
 
-    private fun command(callsign: String?, text: String) = scope.launch {
-        // a line the parsers can't read goes to the server's model first; its answer is logged with the command
+    private fun command(callsign: String?, text: String) {
+        // a line the parsers can't read goes to the NLU model; its answer is logged with the command, so a replay
+        // reads the line the same way after the model is retrained
         val line = core.lineOf(callsign, text)
-        val nlu = if (line != null && line.isNotBlank() && parseLine(line) == null) runCatching {
-            json.decodeFromString(NluReply.serializer(), client.post("${origin()}/nlu") { setBody(line) }.bodyAsText()).cmds
-        }.getOrNull() else null
+        val nlu = if (line != null && line.isNotBlank() && parseLine(line) == null)
+            (runCatching { Nlu.Shared.get(core.air.def).parse(line) }.getOrNull() as? NluResult.Commands)?.cmds
+        else null
         core.command(callsign, text, nlu)
     }
 }

@@ -23,7 +23,7 @@ private const val FAVICON_SVG =
 private val CALLSIGN = Regex("[A-Z0-9]{2,8}")
 
 /** The data files the browser's sim loads (everything else on the classpath stays private). */
-private val DATA = Regex("(airspace|coastline|wmkk_ground)\\.json|scenarios/[a-z0-9_]+\\.json")
+private val DATA = Regex("(airspace|coastline|wmkk_ground)\\.json|scenarios/[a-z0-9_]+\\.json|nlu/(vocab|weights)\\.json")
 
 private val apiJson = kotlinx.serialization.json.Json { ignoreUnknownKeys = true; encodeDefaults = false }
 
@@ -39,18 +39,17 @@ fun Application.module(air: Airspace = Airspace.load(), live: () -> LiveSource =
         get("/health") { call.respondText("ok") }
         // the deployed build: an open page compares it with its own
         get("/version") { call.response.header(HttpHeaders.CacheControl, "no-store"); call.respondText(atc.protocol.BUILD_ID) }
-        // ---- the browser's sim: its data, and what only the server has (the NLU model, voices, the live feeds) ----
+        // ---- the browser's sim: its data, and what only the server has (voices, the live feeds) ----
         get("/data/{path...}") {
             val path = call.parameters.getAll("path").orEmpty().joinToString("/")
             if (!DATA.matches(path)) return@get call.respond(HttpStatusCode.NotFound)
-            val text = resourceText(path) ?: return@get call.respond(HttpStatusCode.NotFound)
+            // the files change only with the build: a reload revalidates and gets 304 (the NLU weights are 1.4 MB)
+            val tag = "\"${atc.protocol.BUILD_ID}\""
             call.response.header(HttpHeaders.CacheControl, "no-cache")
+            call.response.header(HttpHeaders.ETag, tag)
+            if (call.request.headers[HttpHeaders.IfNoneMatch] == tag) return@get call.respond(HttpStatusCode.NotModified)
+            val text = resourceText(path) ?: return@get call.respond(HttpStatusCode.NotFound)
             call.respondText(text, ContentType.Application.Json)
-        }
-        post("/nlu") {
-            val text = call.receiveText().take(300)
-            val cmds = (Nlu.Shared.get(air.def).parse(text) as? NluResult.Commands)?.cmds
-            call.respondText(apiJson.encodeToString(NluReply.serializer(), NluReply(cmds)), ContentType.Application.Json)
         }
         get("/live") {
             val src = live()

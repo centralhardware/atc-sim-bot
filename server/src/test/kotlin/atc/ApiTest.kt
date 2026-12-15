@@ -34,13 +34,13 @@ class ApiTest {
             assertEquals(HttpStatusCode.NotFound, client.get(bad).status, bad)
     }
 
-    @Test fun nluAnswersWithCommandsOrNull() = testApplication {
+    @Test fun nluIsServedToTheBrowserAndNotRunHere() = testApplication {
         setup()
-        val r = json.decodeFromString(NluReply.serializer(), client.post("/nlu") { setBody("descend to three thousand feet please") }.bodyAsText())
-        assertEquals(listOf<Cmd>(Cmd.Altitude(3000)), r.cmds)
-        // the reply round-trips any command list
-        val all = listOf(Cmd.Heading(270, 'L'), Cmd.Altitude(3000), Cmd.Ils("32R", "MOTKA"), Cmd.GoAround, Cmd.Report(ReportKind.LEVEL), Cmd.Ack(AckKind.ROGER))
-        assertEquals(all, json.decodeFromString(NluReply.serializer(), json.encodeToString(NluReply.serializer(), NluReply(all))).cmds)
+        val w = client.get("/data/nlu/weights.json")
+        assertEquals(HttpStatusCode.OK, w.status)
+        assertEquals(HttpStatusCode.NotModified, client.get("/data/nlu/weights.json") { header(HttpHeaders.IfNoneMatch, w.headers[HttpHeaders.ETag]!!) }.status)
+        assertEquals(HttpStatusCode.OK, client.get("/data/nlu/vocab.json").status)
+        assertEquals(HttpStatusCode.NotFound, client.post("/nlu") { setBody("descend 3000") }.status)
     }
 
     @Test fun liveFeedWithRoutes() = testApplication {

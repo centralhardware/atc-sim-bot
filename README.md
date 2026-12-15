@@ -6,8 +6,7 @@ Modules:
 - `shared` (Kotlin Multiplatform, JVM + wasmJs): the sim core, a [KStateMachine](https://github.com/KStateMachine/kstatemachine) state machine per plane (`Fsm.kt`), ICAO phraseology and the phrase parser (`Phrase.kt`), weather, scenarios, and `GameCore` (one controller session: radio, state, scoring). Also the message DTOs between the session and the UI.
 - `web`: Compose Multiplatform for Web (Kotlin/Wasm). It runs the sim itself (`LocalSim`), and draws the radar scope, flight strips, radio log, command input and sim controls.
 - `server`: Ktor/Netty. It serves the web bundle and what only it has (HTTP):
-  - `GET /data/{airspace,coastline,wmkk_ground}.json`, `/data/scenarios/*.json`: the sim's data files.
-  - `POST /nlu` (body: a line the parsers could not read) → `{"cmds": [...]}` from the ONNX model, or null.
+  - `GET /data/{airspace,coastline,wmkk_ground}.json`, `/data/scenarios/*.json`, `/data/nlu/{vocab,weights}.json`: the sim's data files, including the NLU model, which runs in the browser (`NluModel.kt`, a plain-Kotlin forward pass; after retraining run `python3 tools/nlu_weights.py` to regenerate `weights.json` from `model.onnx`).
   - `GET /live?cs=A,B`: the adsb.lol snapshot, the WMKK METAR and adsbdb route data for the given callsigns.
   - `GET /say?v=<voice>&t=<text>`: a pilot line as WAV (Piper voices, cached).
   - `GET /version`: the deployed build.

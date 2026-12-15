@@ -75,10 +75,6 @@ data class LiveDto(
     val endpoints: Map<String, List<String>> = emptyMap(), val origins: Map<String, String> = emptyMap(),
 )
 
-/** POST /nlu: the model's reading of a line the deterministic parsers could not read (null = say again). */
-@Serializable
-data class NluReply(val cmds: List<Cmd>? = null)
-
 object LiveParse {
     private val json = Json { ignoreUnknownKeys = true }
 
