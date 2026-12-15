@@ -105,6 +105,7 @@ private fun SidePanel(store: Store, modifier: Modifier) {
         Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             Text(if (store.departures) "KUL DEP" else "KUL APP", fontWeight = FontWeight.Medium, fontSize = 15.sp)
             Text(if (store.connected) "●" else "○ offline", color = if (store.connected) MID else ALERT)
+            if (store.historyNotSaving) Text("HISTORY NOT SAVING" + (if (store.unsavedUploads > 0) " · ${store.unsavedUploads} queued" else ""), color = ALERT, fontSize = 11.sp)
             Spacer(Modifier.weight(1f))
             Text("SCORE ${s.score}", fontWeight = FontWeight.Medium)
         }

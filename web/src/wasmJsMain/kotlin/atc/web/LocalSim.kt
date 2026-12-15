@@ -35,18 +35,49 @@ fun browserSid(): String = js("""(function () {
   if (!v) { v = (crypto.randomUUID ? crypto.randomUUID() : String(Math.random()).slice(2) + Date.now()).replace(/[^A-Za-z0-9_-]/g, ''); try { localStorage.setItem(k, v); } catch (e) {} }
   return v;
 })()""")
-/** Gzips [body] in the browser and POSTs it; fire and forget ([keepalive] for a page that is going away). */
-private fun postGzip(url: String, body: String, keepalive: Boolean): Unit = js("""{
-    try {
-        var send = function (data, gz) {
-            var h = { 'Content-Type': 'application/json' }; if (gz) h['X-Body-Encoding'] = 'gzip';
-            fetch(url, { method: 'POST', body: data, headers: h, keepalive: keepalive && data.byteLength < 60000 }).catch(function (e) { console.log('[atc] upload', e); });
-        };
-        if (typeof CompressionStream !== 'undefined') {
-            new Response(new Blob([body]).stream().pipeThrough(new CompressionStream('gzip'))).arrayBuffer().then(function (b) { send(b, true); });
-        } else send(new TextEncoder().encode(body), false);
-    } catch (e) { console.log('[atc] upload', e); }
+/**
+ * The history upload queue, kept in localStorage ('atc-upq') so nothing is lost to a failed request, a deploy or a closed
+ * tab: uploads go out one at a time in order (gzipped), and a failure leaves them queued for the next try. Answers the
+ * server refuses for good (400/403/404/413) are dropped from the queue and reported. [status] gets (ok, still queued).
+ */
+private fun installUploadQueue(status: (Boolean, Int) -> Unit): Unit = js("""{
+    var K = 'atc-upq', MAX = 4000000;
+    var load = function () { try { return JSON.parse(localStorage.getItem(K) || '[]'); } catch (e) { return []; } };
+    var store = function (q) {
+        var t = JSON.stringify(q);
+        while (t.length > MAX && q.length > 1) { q.splice(1, 1); t = JSON.stringify(q); }
+        try { localStorage.setItem(K, t); } catch (e) { console.log('[atc] upload queue', e); }
+    };
+    var busy = false;
+    var gz = function (body) {
+        if (typeof CompressionStream === 'undefined') return Promise.resolve([new TextEncoder().encode(body), false]);
+        return new Response(new Blob([body]).stream().pipeThrough(new CompressionStream('gzip'))).arrayBuffer().then(function (b) { return [b, true]; });
+    };
+    var flush = function (keepalive) {
+        if (busy) return; var q = load();
+        if (!q.length) { status(true, 0); return; }
+        busy = true;
+        var item = q[0];
+        gz(item.body).then(function (p) {
+            var h = { 'Content-Type': 'application/json' }; if (p[1]) h['X-Body-Encoding'] = 'gzip';
+            return fetch(item.url, { method: 'POST', body: p[0], headers: h, credentials: 'same-origin', keepalive: !!keepalive && p[0].byteLength < 60000 });
+        }).then(function (r) {
+            var q2 = load();
+            var gone = r.ok || r.status === 400 || r.status === 403 || r.status === 404 || r.status === 413;
+            if (gone && q2.length && q2[0].id === item.id) { q2.shift(); store(q2); }
+            busy = false;
+            if (r.ok) { if (q2.length) flush(keepalive); else status(true, 0); }
+            else { console.log('[atc] upload refused', r.status); status(false, q2.length); if (gone && q2.length) flush(keepalive); }
+        }, function (e) { busy = false; console.log('[atc] upload', e); status(false, load().length); });
+    };
+    window.__atcUpload = function (url, body, keepalive) {
+        var q = load(); q.push({ id: Date.now() + '-' + Math.random(), url: url, body: body }); store(q); flush(keepalive);
+    };
+    window.__atcFlush = function () { flush(false); };
+    flush(false);
 }""")
+private fun queueUpload(url: String, body: String, keepalive: Boolean): Unit = js("window.__atcUpload(url, body, keepalive)")
+private fun flushUploads(): Unit = js("window.__atcFlush && window.__atcFlush()")
 private fun consoleLog(s: String): Unit = js("console.log(s)")
 
 /** The open session as kept in localStorage: replaying [log] from [spec] on the same build rebuilds it exactly. */
@@ -69,7 +100,8 @@ suspend fun loadDataFiles(client: HttpClient) = coroutineScope {
  * server is asked only for what it alone has: pilot voices and live feeds.
  * The open session is saved in localStorage (every few seconds and when the page goes away) and rebuilt on reload.
  */
-class LocalSim(private val scope: CoroutineScope, private val client: HttpClient, private val deliver: (ServerMsg) -> Unit) {
+class LocalSim(private val scope: CoroutineScope, private val client: HttpClient, private val uploadStatus: (Boolean, Int) -> Unit = { _, _ -> },
+    private val deliver: (ServerMsg) -> Unit) {
     private lateinit var core: GameCore
     private val live = BrowserLive(scope, client)
     private var spec: RunSpec? = null
@@ -85,12 +117,13 @@ class LocalSim(private val scope: CoroutineScope, private val client: HttpClient
     private fun upload(final: Boolean = false, leaving: Boolean = false) {
         val r = recorder ?: return
         val up = r.take(spec?.let { json.encodeToString(SavedRun.serializer(), SavedRun(it, log.toList())) }.orEmpty(), force = final) ?: return
-        postGzip("${origin()}/sessions/${r.sessionId}?sid=$sid", HistoryJson.encodeToString(UploadDto.serializer(), up), leaving)
+        queueUpload("${origin()}/sessions/${r.sessionId}?sid=$sid", HistoryJson.encodeToString(UploadDto.serializer(), up), leaving)
         dirty = true
     }
     private fun step(dt: Double) { core.step(dt); recorder?.afterStep() }
 
     suspend fun init(onProgress: (String?) -> Unit) {
+        installUploadQueue(uploadStatus)
         loadDataFiles(client)
         core = GameCore(Airspace.load(), out = deliver, parse = { parseLine(it) }, live = { live.also { it.start() } })
         core.record = { e ->
@@ -112,7 +145,7 @@ class LocalSim(private val scope: CoroutineScope, private val client: HttpClient
         restore(onProgress)
         onLeave { upload(leaving = true); save() }
         scope.launch { while (isActive) { delay(5000); if (dirty) save() } }
-        scope.launch { while (isActive) { delay(30_000); if (core.running) upload() } }
+        scope.launch { while (isActive) { delay(30_000); if (core.running) upload() else flushUploads() } }
     }
 
     private fun save() {

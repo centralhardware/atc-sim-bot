@@ -132,7 +132,10 @@ class Store(private val scope: CoroutineScope) {
 
     private val client = HttpClient(Js)
     private var lastTrailTime = -1.0
-    private val local = LocalSim(scope, client) { receive(it) }
+    /** History uploads are failing; [unsavedUploads] wait in this browser and are retried. */
+    var historyNotSaving by mutableStateOf(false)
+    var unsavedUploads by mutableStateOf(0)
+    private val local = LocalSim(scope, client, uploadStatus = { ok, queued -> historyNotSaving = !ok; unsavedUploads = queued }) { receive(it) }
 
     fun connect() {
         val l = local

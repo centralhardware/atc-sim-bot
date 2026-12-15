@@ -82,11 +82,19 @@ class HistoryTest {
         assertEquals(HttpStatusCode.Forbidden, client.post("/sessions/$id?sid=$other") { setBody(HistoryJson.encodeToString(UploadDto.serializer(), up)) }.status)
     }
 
+    @Test fun aTabFromBeforeADeployKeepsSaving() = testApplication {
+        val store = MemoryHistory(); app(store)
+        val up = record("quiet", 120, uploadEvery = 1000).first.last()
+        val old = up.copy(meta = up.meta.copy(build = "6895a81"))
+        assertEquals(HttpStatusCode.NoContent, client.post("/sessions/$id?sid=$sid") { setBody(HistoryJson.encodeToString(UploadDto.serializer(), old)) }.status)
+        assertEquals("6895a81", store.detail(id)!!.meta.build)
+    }
+
     @Test fun badUploadsAreRefused() = testApplication {
         val store = MemoryHistory(); app(store)
         val up = record("quiet", 120, uploadEvery = 1000).first.last()
         fun body(u: UploadDto) = HistoryJson.encodeToString(UploadDto.serializer(), u)
-        assertEquals(HttpStatusCode.BadRequest, client.post("/sessions/$id?sid=$sid") { setBody(body(up.copy(meta = up.meta.copy(build = "someoldbuild")))) }.status, "unknown build")
+        assertEquals(HttpStatusCode.BadRequest, client.post("/sessions/$id?sid=$sid") { setBody(body(up.copy(meta = up.meta.copy(build = "not a build id!")))) }.status, "junk build")
         assertEquals(HttpStatusCode.BadRequest, client.post("/sessions/$id?sid=$sid") { setBody("{not json") }.status)
         assertEquals(HttpStatusCode.BadRequest, client.post("/sessions/$id?sid=x") { setBody(body(up)) }.status, "bad sid")
         assertEquals(HttpStatusCode.BadRequest, client.post("/sessions/0f8fad5b-d9cb-469f-a165-000000000000?sid=$sid") { setBody(body(up)) }.status, "id mismatch")
@@ -119,12 +127,12 @@ class HistoryTest {
                 TrackRowDto(10.0, "<script>", "A320", 0.0, 0.0, 0, 0, 0, 0, 0, 0, 0, "VECTORED", ""),
             ),
             events = listOf(EventRowDto(1.0, "radio", "pilot", text = "y".repeat(5000)), EventRowDto(1.0, "evil", text = "z")))
-        val s = sanitize(up, BUILD_ID)!!
+        val s = sanitize(up)!!
         assertEquals(32, s.meta.scenario.length); assertEquals("approach", s.meta.position); assertEquals(1_000_000, s.meta.score)
         assertEquals(listOf("MAS1"), s.track.map { it.cs })
         with(s.track.single()) { assertEquals(500.0, x); assertEquals(-500.0, y); assertEquals(70_000, alt); assertEquals(360, hdg); assertEquals(1500, gs) }
         assertEquals(listOf("radio"), s.events.map { it.kind }); assertEquals(500, s.events.single().text.length)
-        assertNull(sanitize(up.copy(meta = up.meta.copy(sessionId = "../../x")), BUILD_ID))
+        assertNull(sanitize(up.copy(meta = up.meta.copy(sessionId = "../../x"))))
     }
 
     @Test fun rateLimitAndRowCap() = testApplication {

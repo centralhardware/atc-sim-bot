@@ -27,6 +27,7 @@ object HistoryLimits {
 
 private val UUID_RE = Regex("[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}")
 val SID_RE = Regex("[A-Za-z0-9_-]{8,64}")
+private val BUILD_RE = Regex("[A-Za-z0-9._-]{1,40}")
 private val CS_RE = Regex("[A-Z0-9]{2,8}")
 private val KINDS = setOf("radio", "score", "weather", "atis")
 
@@ -48,9 +49,9 @@ private fun String.cap(n: Int) = take(n)
 private fun Double.clampTo(lo: Double, hi: Double) = if (isNaN()) lo else coerceIn(lo, hi)
 
 /** Drops what can't be right and clamps the rest; null = reject the whole upload. */
-fun sanitize(up: UploadDto, build: String): UploadDto? {
+fun sanitize(up: UploadDto): UploadDto? {
     val m = up.meta
-    if (!UUID_RE.matches(m.sessionId) || m.build != build) return null
+    if (!UUID_RE.matches(m.sessionId) || !BUILD_RE.matches(m.build)) return null
     if (m.cmdLog.length > HistoryLimits.MAX_CMD_LOG) return null
     if (up.track.size + up.events.size > HistoryLimits.MAX_ROWS_PER_UPLOAD) return null
     val meta = m.copy(
@@ -82,6 +83,12 @@ private fun InputStream.readCapped(max: Int): ByteArray? {
     return out.toByteArray()
 }
 
+/** Refuses an upload and logs why: a silent refusal once cost a player the rest of a session. */
+private suspend fun ApplicationCall.refuse(status: HttpStatusCode, why: String, id: String) {
+    System.err.println("history upload refused: ${status.value} $why session=$id")
+    respond(status, why)
+}
+
 /** The client's address behind Traefik (it sets X-Real-Ip), else the socket's. */
 private fun ApplicationCall.clientIp() = request.headers["X-Real-Ip"]?.takeIf { it.isNotBlank() } ?: request.local.remoteAddress
 
@@ -111,12 +118,12 @@ fun Route.historyRoutes(store: () -> HistoryStore?, build: String, clock: () -> 
         val parsed = runCatching { HistoryJson.decodeFromString(UploadDto.serializer(), text) }.getOrNull()
             ?: return@post call.respond(HttpStatusCode.BadRequest, "bad upload")
         if (parsed.meta.sessionId != id) return@post call.respond(HttpStatusCode.BadRequest, "id mismatch")
-        if (parsed.meta.build != build) return@post call.respond(HttpStatusCode.BadRequest, "unknown build")
-        val up = sanitize(parsed, build) ?: return@post call.respond(HttpStatusCode.BadRequest, "bad upload")
+        // any build: a tab opened before a deploy keeps saving its session (the build is only recorded)
+        val up = sanitize(parsed) ?: return@post call.refuse(HttpStatusCode.BadRequest, "bad upload", id)
         withContext(Dispatchers.IO) {
             // a session belongs to the user that claimed it, else to the sid that first sent it
             val user = userId(call)
-            st.owner(id)?.let { if (!mayAccess(st, id, it, sid, user)) return@withContext HttpStatusCode.Forbidden }
+            st.owner(id)?.let { if (!mayAccess(st, id, it, sid, user)) { System.err.println("history upload refused: 403 not the owner session=$id"); return@withContext HttpStatusCode.Forbidden } }
             val have = rowCounts[id] ?: st.trackRows(id)
             if (have + up.track.size > HistoryLimits.MAX_TRACK_ROWS) return@withContext HttpStatusCode.PayloadTooLarge
             st.write(sid, up)
