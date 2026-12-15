@@ -306,10 +306,14 @@ private fun ScoreLog(store: Store, modifier: Modifier) {
 @Composable
 private fun HistoryList(store: Store) {
     LaunchedEffect(Unit) { store.loadHistory() }
-    val list = store.history ?: return
-    if (list.isEmpty()) return
     Text("HISTORY", color = DIM, fontSize = 11.sp, modifier = Modifier.padding(top = 6.dp))
-    for (m in list) Row(Modifier.fillMaxWidth().border(1.dp, DIM).clickable { store.openHistory(m.sessionId) }.padding(5.dp),
+    val list = store.history
+    when {
+        list == null && !store.historyAvailable -> return Text("History unavailable right now.", color = DIM, fontSize = 11.sp)
+        list == null -> return Text("Loading…", color = DIM, fontSize = 11.sp)
+        list.isEmpty() -> return Text("No recorded games yet. Games you finish, or play for 30 s or more, appear here.", color = DIM, fontSize = 11.sp)
+    }
+    for (m in list.orEmpty()) Row(Modifier.fillMaxWidth().border(1.dp, DIM).clickable { store.openHistory(m.sessionId) }.padding(5.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         Text(dateTime(m.startedAt), color = DIM, fontSize = 11.sp)
         Text(m.scenario, fontSize = 11.sp, modifier = Modifier.weight(1f))

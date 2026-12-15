@@ -37,6 +37,8 @@ class Store(private val scope: CoroutineScope) {
 
     /** True while older sessions may exist beyond the loaded pages. */
     var historyMore by mutableStateOf(false)
+    /** False once the server said history is off (503) or could not be reached. */
+    var historyAvailable by mutableStateOf(true)
 
     /** Loads the newest page of history, or with [more] the next older page after the ones already shown. */
     fun loadHistory(more: Boolean = false) = scope.launch {
@@ -46,7 +48,8 @@ class Store(private val scope: CoroutineScope) {
             if (r.status.value != 200) null
             else atc.HistoryJson.decodeFromString(kotlinx.serialization.builtins.ListSerializer(atc.SessionMetaDto.serializer()), r.bodyAsText())
         }.getOrNull()
-        if (page == null) { if (!more) history = null; return@launch }
+        if (page == null) { if (!more) { history = null; historyAvailable = false }; return@launch }
+        historyAvailable = true
         history = if (more) history.orEmpty() + page else page
         historyMore = page.size >= HISTORY_PAGE
     }
