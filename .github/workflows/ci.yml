@@ -34,6 +34,13 @@ jobs:
           echo '{"args":["--no-sandbox"]}' > /tmp/pp.json
           npx -y @mermaid-js/mermaid-cli@11 -p /tmp/pp.json -i docs/fsm.mmd -o /tmp/fsm.svg
           npx -y @mermaid-js/mermaid-cli@11 -p /tmp/pp.json -i docs/fsm.md -o /tmp/fsm-out.md
+      - name: Upload the track codec benchmark
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: track-codec-benchmark
+          path: server/build/bench/
+          if-no-files-found: ignore
       - name: Upload the golden replay snapshots
         if: always()
         uses: actions/upload-artifact@v4
