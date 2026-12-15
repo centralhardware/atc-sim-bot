@@ -207,10 +207,10 @@ private fun SidePanel(store: Store, modifier: Modifier) {
             }
         }
 
-        // command input
+        // command input: only while a session runs (not on the picker or in the history viewer)
         var text by remember { mutableStateOf("") }
         fun send() { store.command(text); text = "" }
-        OutlinedTextField(
+        if (s.running && store.viewer == null) OutlinedTextField(
             value = text, onValueChange = { text = it },
             label = { Text(store.selected?.let { "→ $it" } ?: "→ callsign + instruction") },
             placeholder = { Text("H270 A50 S210 · ILS 32L · descend four thousand feet", color = DIM) },
