@@ -15,7 +15,7 @@ import kotlin.test.Test
 /**
  * Not a check: measures the track table's compressed size for the current order (session_id, t_ms, callsign) and
  * the per-plane order (session_id, callsign, t_ms), with codec variants per column, on recorded sessions. Writes the
- * table to build/bench/track-codecs.txt (CI artifact track-codec-benchmark).
+ * table to build/bench/track-codecs.txt (CI artifact track-codec-benchmark). Wide parts: compact ones report no per-column sizes.
  */
 class TrackCodecBenchmark {
     private val variants = linkedMapOf(
@@ -60,7 +60,7 @@ class TrackCodecBenchmark {
             val cols = variants.flatMap { (c, v) -> v.flatMap { (type, codecs) -> codecs.map { "    ${colName(c, it)} $type CODEC($it)" } } }
             val layouts = mapOf("by_time" to "session_id, t_ms__deltazstd, callsign", "by_plane" to "session_id, callsign, t_ms__deltazstd")
             for ((name, order) in layouts) q("CREATE TABLE bench_$name (\n    session_id UUID,\n    callsign LowCardinality(String),\n" +
-                cols.joinToString(",\n") + "\n) ENGINE = MergeTree ORDER BY ($order)")
+                cols.joinToString(",\n") + "\n) ENGINE = MergeTree ORDER BY ($order) SETTINGS min_bytes_for_wide_part = 0, min_rows_for_wide_part = 0")
             val body = rows.joinToString("\n") { (id, r) ->
                 val tMs = Math.round(r.t * 1000)
                 val rec = 1_765_000_000L + (r.t / 30).toLong() * 30
