@@ -33,6 +33,7 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.ComposeViewport
+import atc.SIM_VERSION
 import atc.protocol.PlaneDto
 import atc.protocol.RadioMsg
 import atc.protocol.ScoreEventDto
@@ -400,6 +401,10 @@ private fun ViewerControls(store: Store, v: Viewer) {
             Text("%d:%02d / %d:%02d".fmt((v.t / 60).toInt(), (v.t % 60).toInt(), (v.end / 60).toInt(), (v.end % 60).toInt()), color = MID, fontSize = 11.sp)
         }
         Scrubber(v.t / v.end.coerceAtLeast(1.0)) { f -> store.seek(f * v.end) }
+        // a live session from here: only on the sim version that recorded it (it is re-run, not just drawn)
+        if (v.detail.meta.simVersion == SIM_VERSION && v.detail.log.isNotEmpty()) SmallButton("CONTINUE FROM HERE", SEL) { store.continueFromViewer() }
+        else Text(if (v.detail.meta.simVersion != SIM_VERSION) "Continue from here: recorded on an older sim version" else "Continue from here: this recording has no log",
+            color = DIM, fontSize = 11.sp)
         Text("Final score ${v.detail.meta.score} · ${v.detail.meta.landed} landed" + (v.detail.meta.endReason.takeIf { it.isNotEmpty() }?.let { " · $it" } ?: ""),
             color = DIM, fontSize = 11.sp)
     }

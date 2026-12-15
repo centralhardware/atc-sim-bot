@@ -109,6 +109,15 @@ class Store(private val scope: CoroutineScope) {
         scoreEvents.clear(); scoreEvents += v.scoreAt(v.t)
     }
 
+    /** CONTINUE FROM HERE: a live session from the viewer's position (null result: it started). */
+    fun continueFromViewer() {
+        val v = viewer ?: return
+        val why = local.continueFrom(v.detail, v.t)
+        if (why != null) { error = why; return }
+        viewerJob?.cancel(); viewer = null
+        trails.clear(); lastTrailTime = -1.0
+    }
+
     fun closeViewer() {
         viewerJob?.cancel(); viewer = null
         radio.clear(); scoreEvents.clear(); trails.clear(); lastTrailTime = -1.0

@@ -46,6 +46,41 @@ class HistoryTest {
     private var lastLog: List<LogEntry> = emptyList()
     private var lastSpec: RunSpec? = null
 
+    /** The recording as the store returns it: the uploads merged. */
+    private fun detailOf(ups: List<UploadDto>): SessionDetailDto {
+        val st = MemoryHistory(); ups.forEach { st.write(sid, it) }
+        return st.detail(id)!!
+    }
+
+    @Test fun continuingFromTheMiddleRebuildsTheRecordedState() {
+        val (ups, shown) = record("peak", 800, uploadEvery = 100)
+        val d = detailOf(ups)
+        val mid = d.meta.durationS / 2 + 0.7 // between samples: snaps back to the sample before
+        val g = GameCore(air, out = {})
+        val r = rebuildTo(g, d, mid)
+        assertTrue(r is ForkResult.Rebuilt, r.toString())
+        val at = r.t
+        assertTrue(at <= mid && at > mid - 2 * TRACK_EVERY_S * 2, "$at")
+        // the planes as the original showed them then, and the score as it stood
+        val want = shown.getValue(at).associateBy { it.cs }
+        val got = g.planeDtos(g.sim!!).associateBy { it.cs }
+        assertEquals(want.keys, got.keys)
+        for ((cs, p) in want) { val q = got.getValue(cs); assertEquals(p.x, q.x, 1e-9); assertEquals(p.y, q.y, 1e-9); assertEquals(p.alt, q.alt, 1e-9); assertEquals(p.phase, q.phase) }
+        assertEquals(d.events.filter { it.kind == "score" && it.t <= at }.sumOf { it.delta }, g.sim!!.score)
+        // and it goes on live
+        assertTrue(g.running); g.step(1.0); assertTrue(g.sim!!.simTime > at)
+    }
+
+    @Test fun aRecordingThatDoesNotReplayIsRefused() {
+        val (ups, _) = record("peak", 400, uploadEvery = 100)
+        val d = detailOf(ups)
+        val t = d.track.last { it.t < 300 }.t
+        val bent = d.copy(track = d.track.map { if (it.t == t) it.copy(x = it.x + 0.5) else it })
+        assertEquals(ForkResult.Refused("can't reproduce this session exactly"), rebuildTo(GameCore(air, out = {}), bent, t))
+        assertEquals(ForkResult.Refused("recorded on an older sim version"),
+            rebuildTo(GameCore(air, out = {}), d.copy(meta = d.meta.copy(simVersion = SIM_VERSION - 1)), t))
+    }
+
     @Test fun theUploadedLogRebuildsTheRun() {
         val (ups, _) = record("peak", 700, uploadEvery = 90)
         // rows by seq, a later upload replacing an earlier one (the growing tick run), as the store keeps them

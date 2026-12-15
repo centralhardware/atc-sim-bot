@@ -239,6 +239,34 @@ class LocalSim(private val scope: CoroutineScope, private val client: HttpClient
         startLoop()
     }
 
+    /**
+     * CONTINUE FROM HERE: rebuilds the recorded run [d] up to [at] and goes on live from there, as a new history entry
+     * (its parent and fork time recorded). Null when it worked, else why not (the sim is left as it was: no session).
+     */
+    fun continueFrom(d: SessionDetailDto, at: Double): String? {
+        if (core.running) return "a session is open"
+        return when (val r = rebuildTo(core, d, at)) {
+            is ForkResult.Refused -> { if (core.running) { core.replaying = true; core.stop(); core.replaying = false }; r.reason }
+            is ForkResult.Rebuilt -> {
+                val sp = r.spec.copy(build = BUILD_ID)
+                log.clear(); log += r.log
+                spec = sp.takeIf { Scenario.byId(sp.scenario).source != "live" }
+                recorder = Recorder(core, newUuid(), nowMs(), uploadedUntil = r.t - 1e-6,
+                    parentSessionId = d.meta.sessionId, forkTMs = kotlin.math.round(r.t * 1000).toLong())
+                core.radio.forEach(deliver)
+                deliver(core.scoreHistory())
+                core.setPaused(true, announce = false)
+                core.emit(null, "system", "Continuing ${d.meta.scenario} from T+%d:%02d with the score at %d. Paused: resume when ready."
+                    .fmt(r.t.toInt() / 60, r.t.toInt() % 60, core.sim!!.score))
+                core.pushState()
+                recorder?.afterStep()
+                save()
+                startLoop()
+                null
+            }
+        }
+    }
+
     private fun command(callsign: String?, text: String) {
         // a line the parsers can't read goes to the NLU model; its answer is logged with the command, so a replay
         // reads the line the same way after the model is retrained

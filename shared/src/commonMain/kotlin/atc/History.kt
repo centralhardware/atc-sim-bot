@@ -140,3 +140,52 @@ class Recorder(private val core: GameCore, val sessionId: String, val startedAt:
         return up
     }
 }
+
+/** Why a recording can't be continued, or the log of the run rebuilt up to the chosen time. */
+sealed interface ForkResult {
+    data class Rebuilt(val spec: RunSpec, val log: List<LogEntry>, val t: Double) : ForkResult
+    data class Refused(val reason: String) : ForkResult
+}
+
+/**
+ * Rebuilds the recorded run [d] on [core] up to the last track sample at or before [at] (a deterministic re-run of its
+ * log), and checks the planes then match the recording (position 0.01 NM, altitude 2 ft, phase). On success [core]
+ * holds the run at that moment, ready to go on live; commands given at that very moment are left out.
+ */
+fun rebuildTo(core: GameCore, d: SessionDetailDto, at: Double): ForkResult {
+    if (d.meta.simVersion != SIM_VERSION) return ForkResult.Refused("recorded on an older sim version")
+    val entries = d.log.sortedBy { it.seq }.map { it.toEntry() ?: return ForkResult.Refused("can't reproduce this session exactly") }
+    if (entries.isEmpty()) return ForkResult.Refused("this recording has no log")
+    val target = d.track.map { it.t }.filter { it <= at + 1e-9 }.maxOrNull() ?: return ForkResult.Refused("nothing recorded yet at that point")
+    val spec = d.meta.runSpec()
+    val out = mutableListOf<LogEntry>()
+    core.replaying = true
+    try {
+        val s = core.start(spec)
+        loop@ for (e in entries) {
+            when (e) {
+                is LogEntry.Ticks -> {
+                    var k = 0
+                    while (k < e.n && s.simTime + e.dt <= target + 1e-6 && core.running) { core.step(e.dt); k++ }
+                    if (k > 0) out += LogEntry.Ticks(e.dt, k)
+                    if (k < e.n) break@loop
+                }
+                is LogEntry.Command -> {
+                    if (s.simTime >= target - 1e-6) break@loop
+                    core.command(e.callsign, e.text, e.nlu); out += e
+                }
+            }
+        }
+    } finally { core.replaying = false }
+    val s = core.sim
+    if (s == null || !core.running || kotlin.math.abs(s.simTime - target) > 1e-6) return ForkResult.Refused("can't reproduce this session exactly")
+    val want = d.track.filter { kotlin.math.abs(it.t - target) < 1e-6 }.associateBy { it.cs }
+    val got = core.planeDtos(s).associateBy { it.cs }
+    if (want.keys != got.keys) return ForkResult.Refused("can't reproduce this session exactly")
+    for ((cs, w) in want) {
+        val g = got.getValue(cs)
+        if (kotlin.math.abs(w.x - g.x) > 0.01 || kotlin.math.abs(w.y - g.y) > 0.01 || kotlin.math.abs(w.alt - g.alt) > 2 || w.phase != g.phase)
+            return ForkResult.Refused("can't reproduce this session exactly")
+    }
+    return ForkResult.Rebuilt(spec, out, target)
+}
