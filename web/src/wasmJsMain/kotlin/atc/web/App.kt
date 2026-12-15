@@ -182,7 +182,7 @@ private fun SidePanel(store: Store, modifier: Modifier) {
         store.error?.let { Text("! $it", color = ALERT) }
         store.busy?.let { Text(it, color = MID) }
         if (store.newVersion) Text("Update available: the page reloads when this session ends", color = EMERG)
-        store.static?.credits?.takeIf { it.isNotEmpty() }?.let { Text(it.joinToString(" · "), color = DIM, fontSize = 9.sp) }
+        if (!s.running && store.viewer == null) store.static?.credits?.takeIf { it.isNotEmpty() }?.let { Sources(it) }
 
         // flight strips
         Text("STRIPS", color = DIM, fontSize = 11.sp)
@@ -302,6 +302,21 @@ private fun ScoreLog(store: Store, modifier: Modifier) {
         }
     }
 }
+
+/** Data attribution on the picker: one small line; a tap shows every source and the ODbL licence link. */
+@Composable
+private fun Sources(credits: List<String>) {
+    var open by remember { mutableStateOf(false) }
+    Text("Data: © OSM · adsb.lol · AWC · NE · CAAM  " + if (open) "▴" else "SOURCES ▾", color = DIM, fontSize = 9.sp, lineHeight = 10.sp,
+        modifier = Modifier.clickable { open = !open })
+    if (open) {
+        for (c in credits) Text(c, color = DIM, fontSize = 9.sp, lineHeight = 10.sp)
+        Text("ODbL licence: opendatacommons.org/licenses/odbl/1-0/", color = MID, fontSize = 9.sp, lineHeight = 10.sp,
+            modifier = Modifier.clickable { openUrl("https://opendatacommons.org/licenses/odbl/1-0/") })
+    }
+}
+
+private fun openUrl(url: String): Unit = js("window.open(url, '_blank', 'noopener')")
 
 /** Optional Telegram login (only when the server offers it): history then follows the user, not the browser. */
 @Composable
