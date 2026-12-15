@@ -247,9 +247,13 @@ fun Sim.apply(p: Plane, cmds: List<Cmd>): Pair<String, Event?> {
                 refusal = "speed ${Phrase.speed(c.kt.toDouble())}, " +
                     if (c.kt < p.type.vmin) "minimum speed ${Phrase.speed(p.type.vmin.toDouble())}" else "maximum speed ${Phrase.speed(p.type.vmax.toDouble())}"
             }
-            is Cmd.Direct -> (c.then.firstOrNull { air.fix(it) == null } ?: c.fix.takeIf { air.fix(it) == null })
-                ?.let { refusal = "unknown fix $it"; null }
-                ?: air.fix(c.fix)!!.let { f -> DirectEvent(f, starLegOf(p, f).takeIf { c.then.isEmpty() }) }
+            is Cmd.Direct -> {
+                // an unknown fix is refused (a `?.let { …; null } ?:` here once fell through to `!!` and threw)
+                val unknown = c.fix.takeIf { air.fix(it) == null } ?: c.then.firstOrNull { air.fix(it) == null }
+                val f = air.fix(c.fix)
+                if (unknown != null || f == null) { refusal = "unknown fix ${unknown ?: c.fix}"; null }
+                else DirectEvent(f, starLegOf(p, f).takeIf { c.then.isEmpty() })
+            }
             is Cmd.Ils -> air.runway(c.runway)?.let { r ->
                 // far above the glide path and already close in: a real crew can't make it
                 if (p.phase != Phase.ON_STAR && aboveGlidePath(p, r) > TOO_HIGH_FT && (p.pos - r.thr).len() < 15) { refusal = "too high for the approach"; null }

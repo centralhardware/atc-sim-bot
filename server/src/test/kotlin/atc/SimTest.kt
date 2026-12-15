@@ -425,6 +425,18 @@ class SimTest {
         assertTrue(calls.any { "request further routing" in it }, calls.toString())
     }
 
+    @Test fun anUnknownFixIsRefused() {
+        val sim = sim()
+        val f1 = air.fix("PUGER")!!
+        val p = plane(sim, "THA360", Vec(f1.pos.x + 10, f1.pos.y), 8000.0, 270.0)
+        for (cmds in listOf(listOf(Cmd.Direct("NOSUCH")), listOf(Cmd.Direct("PUGER", listOf("NOSUCH"))),
+            parseCommands("DCT NOSUCH"), parseCommands("DCT PUGER NOSUCH"))) {
+            val reply = sim.apply(p, cmds ?: continue).first
+            assertTrue("unknown fix NOSUCH" in reply, reply)
+            assertTrue(p.phase != Phase.DIRECT, "${p.phase}")
+        }
+    }
+
     @Test fun weatherDeviation() {
         assertEquals(listOf(Cmd.Deviation(true)), parseCommands("DEV OK"))
         assertEquals(listOf(Cmd.Deviation(true, 20, 'L')), parseCommands("DEV OK L20"))
