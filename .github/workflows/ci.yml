@@ -54,6 +54,12 @@ jobs:
       - uses: gradle/actions/setup-gradle@v6
         with:
           cache-read-only: ${{ github.ref != 'refs/heads/main' }}
+      - name: Cache the pilot voices (about 370 MB of downloads)
+        uses: actions/cache@v4
+        with:
+          path: server/build/tts-dist
+          key: tts-${{ hashFiles('server/build.gradle.kts') }}
+          restore-keys: tts-
       - name: Build and push image
         env:
           JIB_USER: ${{ github.actor }}

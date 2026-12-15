@@ -125,7 +125,11 @@ private fun SidePanel(store: Store, modifier: Modifier) {
         s.timeLeftS?.takeIf { s.running }?.let { Text("TIME LEFT %d:%02d".fmt((it / 60).toInt(), (it % 60).toInt()), color = if (it < 120) EMERG else MID) }
         // scenario picker: replaces the plain Start
         store.viewer?.let { ViewerControls(store, it) }
-        if (!s.running && store.viewer == null) Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        // scrolls on its own: on a short screen (a phone) the scenarios and HISTORY don't fit; the radio log below keeps a fifth
+        if (!s.running && store.viewer == null) Column(
+            Modifier.weight(4f).fillMaxWidth().verticalScroll(rememberScrollState()),
+            verticalArrangement = Arrangement.spacedBy(4.dp),
+        ) {
             // the controller position: its own row, a two-way segmented control
             Text("YOUR POSITION", color = DIM, fontSize = 11.sp)
             Row(Modifier.fillMaxWidth().border(1.dp, SEL, MaterialTheme.shapes.small)) {
