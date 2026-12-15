@@ -100,6 +100,7 @@ internal fun String.fmt(vararg args: Any): String {
 @Composable
 private fun SidePanel(store: Store, modifier: Modifier) {
     val s = store.state
+    if (!s.running && store.viewer == null) return Picker(store, modifier)
     Column(modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         // header
         Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -126,55 +127,6 @@ private fun SidePanel(store: Store, modifier: Modifier) {
         s.timeLeftS?.takeIf { s.running }?.let { Text("TIME LEFT %d:%02d".fmt((it / 60).toInt(), (it % 60).toInt()), color = if (it < 120) EMERG else MID) }
         // scenario picker: replaces the plain Start
         store.viewer?.let { ViewerControls(store, it) }
-        // scrolls on its own: on a short screen (a phone) the scenarios and HISTORY don't fit; the radio log below keeps a fifth
-        if (!s.running && store.viewer == null) Column(
-            Modifier.weight(4f).fillMaxWidth().verticalScroll(rememberScrollState()),
-            verticalArrangement = Arrangement.spacedBy(4.dp),
-        ) {
-            LoginRow(store)
-            // the controller position: its own row, a two-way segmented control
-            Text("YOUR POSITION", color = DIM, fontSize = 11.sp)
-            Row(Modifier.fillMaxWidth().border(1.dp, SEL, MaterialTheme.shapes.small)) {
-                for ((dep, label) in listOf(false to "APPROACH", true to "DEPARTURE")) {
-                    val on = store.departures == dep
-                    Box(Modifier.weight(1f).background(if (on) SEL else Color.Transparent).clickable { store.setPosition(dep) }.padding(vertical = 7.dp),
-                        contentAlignment = Alignment.Center) {
-                        Text(label, color = if (on) Color.Black else SEL, fontWeight = FontWeight.Medium)
-                    }
-                }
-            }
-            Text("RUN", color = DIM, fontSize = 11.sp, modifier = Modifier.padding(top = 4.dp))
-            Row(Modifier.fillMaxWidth().border(1.dp, SEL, MaterialTheme.shapes.small)) {
-                for ((t, label) in listOf(true to "TIMED", false to "UNTIMED")) {
-                    val on = store.timed == t
-                    Box(Modifier.weight(1f).background(if (on) SEL else Color.Transparent).clickable { store.setTimedRun(t) }.padding(vertical = 7.dp),
-                        contentAlignment = Alignment.Center) {
-                        Text(label, color = if (on) Color.Black else SEL, fontWeight = FontWeight.Medium)
-                    }
-                }
-            }
-            Text(if (store.timed) "Score run: each scenario's time limit applies and a best score is kept."
-                else "Runs until you stop it; scored, but no best is saved.", color = DIM, fontSize = 11.sp)
-            Text(if (store.departures) "You work departures from takeoff to the SID end; Approach (AI) works the arrivals, shown dimmed."
-                else "You work arrivals from the STAR to tower; Departure (AI) works the departures, shown dimmed.", color = DIM, fontSize = 11.sp)
-            Text("CHOOSE A SCENARIO", color = DIM, fontSize = 11.sp, modifier = Modifier.padding(top = 6.dp))
-            for (sc in store.static?.scenarios.orEmpty()) Column(
-                Modifier.fillMaxWidth().border(1.dp, MID).clickable { store.start(sc.id) }.padding(6.dp),
-            ) {
-                if (sc.real) Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    SmallButton("RANDOMIZED", MID) { store.start(sc.id) }
-                    SmallButton("EXACT REPLAY", DIM) { store.start(sc.id, 0L) }
-                }
-                Row {
-                    Text(sc.name, fontWeight = FontWeight.Medium)
-                    Spacer(Modifier.weight(1f))
-                    bestScore(sc.id)?.let { Text("best $it", color = DIM, fontSize = 11.sp) }
-                    sc.timeLimitMin?.takeIf { store.timed }?.let { Text("  ${it.roundToInt()} min", color = DIM, fontSize = 11.sp) }
-                }
-                Text(sc.description, color = DIM, fontSize = 11.sp)
-            }
-            HistoryList(store)
-        }
         // alerts
         s.gameOver?.let { Text("$it — GAME OVER", color = ALERT, fontWeight = FontWeight.Medium) }
         if (s.conflicts.isNotEmpty()) Text("⚠ CONFLICT " + s.conflicts.joinToString { it.joinToString("/") }, color = ALERT)
@@ -183,7 +135,6 @@ private fun SidePanel(store: Store, modifier: Modifier) {
         store.error?.let { Text("! $it", color = ALERT) }
         store.busy?.let { Text(it, color = MID) }
         if (store.newVersion) Text("Update available: the page reloads when this session ends", color = EMERG)
-        if (!s.running && store.viewer == null) store.static?.credits?.takeIf { it.isNotEmpty() }?.let { Sources(it) }
 
         // flight strips
         Text("STRIPS", color = DIM, fontSize = 11.sp)
@@ -304,6 +255,83 @@ private fun ScoreLog(store: Store, modifier: Modifier) {
     }
 }
 
+/** The main screen before a game: two tabs (SCENARIOS, HISTORY), the login line, and the data credits at the bottom. */
+@Composable
+private fun Picker(store: Store, modifier: Modifier) {
+    var tab by remember { mutableStateOf(storedTab()) }
+    Column(modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            Text("KUL APPROACH / DEPARTURE", fontWeight = FontWeight.Medium, fontSize = 15.sp)
+            if (!store.connected) Text("○ offline", color = ALERT)
+            Spacer(Modifier.weight(1f))
+            LoginRow(store)
+        }
+        if (store.historyNotSaving) Text("HISTORY NOT SAVING" + (if (store.unsavedUploads > 0) " · ${store.unsavedUploads} queued" else ""), color = ALERT, fontSize = 11.sp)
+        Row(Modifier.fillMaxWidth().border(1.dp, SEL, MaterialTheme.shapes.small)) {
+            for (t in listOf("SCENARIOS", "HISTORY")) {
+                val on = tab == t
+                Box(Modifier.weight(1f).background(if (on) SEL else Color.Transparent).clickable { tab = t; storeTab(t) }.padding(vertical = 7.dp),
+                    contentAlignment = Alignment.Center) {
+                    Text(t, color = if (on) Color.Black else SEL, fontWeight = FontWeight.Medium)
+                }
+            }
+        }
+        // scrolls on its own: on a short screen (a phone) the list doesn't fit
+        Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            if (tab == "HISTORY") HistoryList(store) else {
+                // the controller position: its own row, a two-way segmented control
+                Text("YOUR POSITION", color = DIM, fontSize = 11.sp)
+                Row(Modifier.fillMaxWidth().border(1.dp, SEL, MaterialTheme.shapes.small)) {
+                    for ((dep, label) in listOf(false to "APPROACH", true to "DEPARTURE")) {
+                        val on = store.departures == dep
+                        Box(Modifier.weight(1f).background(if (on) SEL else Color.Transparent).clickable { store.setPosition(dep) }.padding(vertical = 7.dp),
+                            contentAlignment = Alignment.Center) {
+                            Text(label, color = if (on) Color.Black else SEL, fontWeight = FontWeight.Medium)
+                        }
+                    }
+                }
+                Text("RUN", color = DIM, fontSize = 11.sp, modifier = Modifier.padding(top = 4.dp))
+                Row(Modifier.fillMaxWidth().border(1.dp, SEL, MaterialTheme.shapes.small)) {
+                    for ((t, label) in listOf(true to "TIMED", false to "UNTIMED")) {
+                        val on = store.timed == t
+                        Box(Modifier.weight(1f).background(if (on) SEL else Color.Transparent).clickable { store.setTimedRun(t) }.padding(vertical = 7.dp),
+                            contentAlignment = Alignment.Center) {
+                            Text(label, color = if (on) Color.Black else SEL, fontWeight = FontWeight.Medium)
+                        }
+                    }
+                }
+                Text(if (store.timed) "Score run: each scenario's time limit applies and a best score is kept."
+                    else "Runs until you stop it; scored, but no best is saved.", color = DIM, fontSize = 11.sp)
+                Text(if (store.departures) "You work departures from takeoff to the SID end; Approach (AI) works the arrivals, shown dimmed."
+                    else "You work arrivals from the STAR to tower; Departure (AI) works the departures, shown dimmed.", color = DIM, fontSize = 11.sp)
+                Text("CHOOSE A SCENARIO", color = DIM, fontSize = 11.sp, modifier = Modifier.padding(top = 6.dp))
+                for (sc in store.static?.scenarios.orEmpty()) Column(
+                    Modifier.fillMaxWidth().border(1.dp, MID).clickable { store.start(sc.id) }.padding(6.dp),
+                ) {
+                    if (sc.real) Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        SmallButton("RANDOMIZED", MID) { store.start(sc.id) }
+                        SmallButton("EXACT REPLAY", DIM) { store.start(sc.id, 0L) }
+                    }
+                    Row {
+                        Text(sc.name, fontWeight = FontWeight.Medium)
+                        Spacer(Modifier.weight(1f))
+                        bestScore(sc.id)?.let { Text("best $it", color = DIM, fontSize = 11.sp) }
+                        sc.timeLimitMin?.takeIf { store.timed }?.let { Text("  ${it.roundToInt()} min", color = DIM, fontSize = 11.sp) }
+                    }
+                    Text(sc.description, color = DIM, fontSize = 11.sp)
+                }
+            }
+        }
+        store.error?.let { Text("! $it", color = ALERT) }
+        store.busy?.let { Text(it, color = MID) }
+        if (store.newVersion) Text("Update available: the page reloads in a moment", color = EMERG)
+        store.static?.credits?.takeIf { it.isNotEmpty() }?.let { Sources(it) }
+    }
+}
+
+private fun storedTab(): String = js("localStorage.getItem('atc-tab') === 'HISTORY' ? 'HISTORY' : 'SCENARIOS'")
+private fun storeTab(t: String): Unit = js("localStorage.setItem('atc-tab', t)")
+
 /** Data attribution on the picker: one small line; a tap shows every source and the ODbL licence link. */
 @Composable
 private fun Sources(credits: List<String>) {
@@ -337,7 +365,6 @@ private fun LoginRow(store: Store) {
 @Composable
 private fun HistoryList(store: Store) {
     LaunchedEffect(Unit) { store.loadHistory() }
-    Text("HISTORY", color = DIM, fontSize = 11.sp, modifier = Modifier.padding(top = 6.dp))
     val list = store.history
     when {
         list == null && !store.historyAvailable -> return Text("History unavailable right now.", color = DIM, fontSize = 11.sp)
