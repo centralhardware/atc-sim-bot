@@ -6,12 +6,14 @@ import kotlinx.serialization.Serializable
 import kotlin.math.roundToInt
 import kotlin.random.Random
 
-/** How a session was started: with the same values and the same log, it is rebuilt exactly (on the same build). */
+/** How a session was started: with the same values and the same log, it is rebuilt exactly (on the same [SIM_VERSION]). */
 @Serializable
 data class RunSpec(
     val scenario: String?, val departure: Boolean, val seed: Long?, val rngSeed: Long, val timed: Boolean,
-    /** The build that recorded it: a replay is exact only on the same code (a deploy changes spawns, physics…). */
+    /** The build that recorded it (display and debugging only). */
     val build: String = "",
+    /** The [SIM_VERSION] that recorded it: a replay is exact only on the same version (0: from before versions). */
+    val sim: Int = 0,
 )
 
 /** One step of a session's log: [n] ticks of [dt] seconds, or a controller transmission. */
@@ -169,7 +171,7 @@ class GameCore(
 
     /** A new spec for a fresh session (its seeds drawn from [rnd]). */
     fun newSpec(scenarioId: String?, position: Position, seed: Long?, timed: Boolean, rnd: Random) =
-        RunSpec(scenarioId, position == Position.DEPARTURE, seed, rnd.nextLong(), timed, buildId)
+        RunSpec(scenarioId, position == Position.DEPARTURE, seed, rnd.nextLong(), timed, buildId, SIM_VERSION)
 
     /** Opens a session from [spec] (a fresh one, or one about to be replayed). */
     fun start(spec: RunSpec): Sim {

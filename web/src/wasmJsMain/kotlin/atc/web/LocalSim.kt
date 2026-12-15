@@ -157,7 +157,8 @@ class LocalSim(private val scope: CoroutineScope, private val client: HttpClient
 
     private suspend fun restore(onProgress: (String?) -> Unit) {
         val saved = loadSaved()?.let { runCatching { json.decodeFromString(SavedRun.serializer(), it) }.getOrNull() } ?: return
-        if (saved.spec.build != BUILD_ID) {
+        // only a change in the sim's behaviour closes a saved session; a UI or server deploy doesn't
+        if (saved.spec.sim != SIM_VERSION) {
             clearSaved()
             core.emit(null, "system", "The game was updated since your last session; a session from an older version can't be rebuilt " +
                 "exactly, so it was closed. Press Start for a new session.")
