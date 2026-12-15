@@ -15,7 +15,8 @@ const val HISTORY_PAGE = 50
 
 /** Where finished and running sessions are kept for the history viewer. */
 interface HistoryStore {
-    fun write(sid: String, up: UploadDto)
+    /** Writes an upload; [userId] (0 = anonymous) is stored on the session row: the caller checks it may write it. */
+    fun write(sid: String, up: UploadDto, userId: Long = 0)
     /** A page of [sid]'s anonymous (unclaimed) sessions, newest first, started before [beforeMs] when given (summaries, no log). */
     fun list(sid: String, limit: Int = HISTORY_PAGE, beforeMs: Long? = null): List<SessionMetaDto>
     /** The sid that owns session [id], or null if there is no such session. */
@@ -24,9 +25,7 @@ interface HistoryStore {
     fun trackRows(id: String): Long
     /** The Telegram user session [id] belongs to; 0 = none (anonymous: its sid owns it). */
     fun userOf(id: String): Long
-    /** Gives session [id] to [userId]; the first claim wins. */
-    fun claim(id: String, userId: Long)
-    /** Gives every anonymous session of browser [sid] to [userId] (on login). */
+    /** Gives every anonymous session of browser [sid] to [userId] (on login); claimed ones keep their user. */
     fun attach(sid: String, userId: Long)
     /** A page of [userId]'s sessions, like [list]. */
     fun listUser(userId: Long, limit: Int = HISTORY_PAGE, beforeMs: Long? = null): List<SessionMetaDto>
@@ -45,8 +44,9 @@ class MemoryHistory : HistoryStore {
     private val metas = ConcurrentHashMap<String, Pair<String, SessionMetaDto>>()
     private val tracks = ConcurrentHashMap<String, MutableList<TrackRowDto>>()
     private val events = ConcurrentHashMap<String, MutableList<EventRowDto>>()
-    override fun write(sid: String, up: UploadDto) {
+    override fun write(sid: String, up: UploadDto, userId: Long) {
         val id = up.meta.sessionId
+        if (userId != 0L) users.putIfAbsent(id, userId)
         metas[id] = sid to up.meta
         tracks.getOrPut(id) { mutableListOf() } += up.track
         events.getOrPut(id) { mutableListOf() } += up.events
@@ -61,8 +61,7 @@ class MemoryHistory : HistoryStore {
     override fun trackRows(id: String) = tracks[id]?.size?.toLong() ?: 0
     private val users = ConcurrentHashMap<String, Long>()
     override fun userOf(id: String) = users[id] ?: 0L
-    override fun claim(id: String, userId: Long) { users.putIfAbsent(id, userId) }
-    override fun attach(sid: String, userId: Long) = metas.filter { it.value.first == sid }.keys.forEach { claim(it, userId) }
+    override fun attach(sid: String, userId: Long) = metas.filter { it.value.first == sid }.keys.forEach { users.putIfAbsent(it, userId) }
     override fun listUser(userId: Long, limit: Int, beforeMs: Long?) = metas.filter { users[it.key] == userId }.values
         .filter { beforeMs == null || it.second.startedAt < beforeMs }.map { it.second.copy(cmdLog = "") }
         .sortedByDescending { it.startedAt }.take(limit)
@@ -91,8 +90,9 @@ class ClickHouseHistory(private val url: String, private val user: String, priva
      * Flyway (the same three, created at startup by earlier builds) are baselined as V1 instead of failing; on an empty
      * database the baseline is skipped and V1 runs.
      */
-    fun migrate() {
+    fun migrate(target: String? = null) {
         Flyway.configure()
+            .apply { if (target != null) target(target) }
             .baselineOnMigrate(true)
             .baselineVersion("1")
             .baselineDescription("tables created before Flyway")
@@ -105,7 +105,7 @@ class ClickHouseHistory(private val url: String, private val user: String, priva
             .migrate()
     }
 
-    override fun write(sid: String, up: UploadDto) {
+    override fun write(sid: String, up: UploadDto, userId: Long) {
         val now = System.currentTimeMillis()
         val m = up.meta
         val meta = buildJsonObject {
@@ -129,6 +129,7 @@ class ClickHouseHistory(private val url: String, private val user: String, priva
             put("missing_handoffs", m.missingHandoffs)
             put("grade", m.grade)
             put("cmd_log", m.cmdLog)
+            put("user_id", userId)
         }
         val rec = now / 1000
         if (up.track.isNotEmpty()) run(INSERT_TRACK, up.track.joinToString("\n") { r ->
@@ -231,17 +232,7 @@ class ClickHouseHistory(private val url: String, private val user: String, priva
         rows(run(TRACK_ROWS, params = mapOf("id" to id))).firstOrNull()?.s?.invoke("n")?.toLongOrNull() ?: 0
 
     override fun userOf(id: String): Long =
-        rows(run(SESSION_USER, params = mapOf("id" to id))).firstOrNull()?.s?.invoke("user_id")?.toLongOrNull() ?: 0
-
-    override fun claim(id: String, userId: Long) {
-        if (userOf(id) != 0L) return
-        val row = buildJsonObject {
-            put("session_id", id)
-            put("user_id", userId)
-            put("claimed_at", System.currentTimeMillis() / 1000.0)
-        }
-        run(INSERT_OWNER, row.toString())
-    }
+        rows(run(SESSION_OWNER, params = mapOf("id" to id))).firstOrNull()?.s?.invoke("user_id")?.toLongOrNull() ?: 0
 
     override fun attach(sid: String, userId: Long) {
         run(ATTACH_SID, params = mapOf("sid" to sid, "u" to userId.toString()))
@@ -293,11 +284,7 @@ class ClickHouseHistory(private val url: String, private val user: String, priva
             |    $META_COLUMNS
             |FROM atc_sim.sessions FINAL
             |WHERE sid = {sid:String}
-            |  AND session_id NOT IN (
-            |      SELECT
-            |          session_id
-            |      FROM atc_sim.session_owner
-            |  )
+            |  AND user_id = 0
             |  AND started_at < fromUnixTimestamp64Milli({before:Int64}, 'UTC')
             |ORDER BY started_at DESC
             |LIMIT {n:UInt32}
@@ -306,7 +293,8 @@ class ClickHouseHistory(private val url: String, private val user: String, priva
 
         val SESSION_OWNER = """
             SELECT
-                sid
+                sid,
+                user_id
             FROM atc_sim.sessions FINAL
             WHERE session_id = {id:UUID}
             LIMIT 1
@@ -373,47 +361,64 @@ class ClickHouseHistory(private val url: String, private val user: String, priva
             FORMAT JSONEachRow
         """.trimIndent()
 
-        val INSERT_OWNER = """
-            INSERT INTO atc_sim.session_owner
-            FORMAT JSONEachRow
-        """.trimIndent()
-
-        val SESSION_USER = """
-            SELECT
-                argMin(user_id, claimed_at) AS user_id
-            FROM atc_sim.session_owner
-            WHERE session_id = {id:UUID}
-            GROUP BY session_id
-            FORMAT JSONEachRow
-        """.trimIndent()
-
-        /** Claims the browser's sessions that nobody has claimed yet. */
+        /** Re-inserts the browser's anonymous sessions (their latest rows) with the user and a newer updated_at. */
         val ATTACH_SID = """
-            INSERT INTO atc_sim.session_owner (session_id, user_id, claimed_at)
-            SELECT
-                session_id,
-                {u:Int64},
-                now64(3, 'UTC')
-            FROM atc_sim.sessions FINAL
-            WHERE sid = {sid:String}
-              AND session_id NOT IN (
-                  SELECT
-                      session_id
-                  FROM atc_sim.session_owner
-              )
-        """.trimIndent()
+            |INSERT INTO atc_sim.sessions
+            |(
+            |    sid,
+            |    session_id,
+            |    build,
+            |    scenario,
+            |    position,
+            |    timed,
+            |    seed,
+            |    rng_seed,
+            |    started_at,
+            |    updated_at,
+            |    ended,
+            |    end_reason,
+            |    duration_s,
+            |    score,
+            |    landed,
+            |    sep_losses,
+            |    go_arounds,
+            |    missing_handoffs,
+            |    grade,
+            |    cmd_log,
+            |    user_id
+            |)
+            |SELECT
+            |    sid,
+            |    session_id,
+            |    build,
+            |    scenario,
+            |    position,
+            |    timed,
+            |    seed,
+            |    rng_seed,
+            |    started_at,
+            |    greatest(updated_at, now64(3, 'UTC')),
+            |    ended,
+            |    end_reason,
+            |    duration_s,
+            |    score,
+            |    landed,
+            |    sep_losses,
+            |    go_arounds,
+            |    missing_handoffs,
+            |    grade,
+            |    cmd_log,
+            |    {u:Int64}
+            |FROM atc_sim.sessions FINAL
+            |WHERE sid = {sid:String}
+            |  AND user_id = 0
+        """.trimMargin()
 
         val LIST_USER_SESSIONS = """
             |SELECT
             |    $META_COLUMNS
             |FROM atc_sim.sessions FINAL
-            |WHERE session_id IN (
-            |    SELECT
-            |        session_id
-            |    FROM atc_sim.session_owner
-            |    GROUP BY session_id
-            |    HAVING argMin(user_id, claimed_at) = {u:Int64}
-            |)
+            |WHERE user_id = {u:Int64}
             |  AND started_at < fromUnixTimestamp64Milli({before:Int64}, 'UTC')
             |ORDER BY started_at DESC
             |LIMIT {n:UInt32}
@@ -422,6 +427,6 @@ class ClickHouseHistory(private val url: String, private val user: String, priva
 
         /** Every query this class sends, for validation. */
         val QUERIES get() = listOf(INSERT_SESSION, INSERT_TRACK, INSERT_EVENTS, LIST_SESSIONS, SESSION_OWNER, SESSION_DETAIL, SESSION_TRACK, SESSION_EVENTS, TRACK_ROWS,
-            INSERT_OWNER, SESSION_USER, ATTACH_SID, LIST_USER_SESSIONS)
+            ATTACH_SID, LIST_USER_SESSIONS)
     }
 }

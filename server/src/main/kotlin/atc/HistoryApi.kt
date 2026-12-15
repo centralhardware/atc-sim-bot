@@ -126,9 +126,9 @@ fun Route.historyRoutes(store: () -> HistoryStore?, build: String, clock: () -> 
             st.owner(id)?.let { if (!mayAccess(st, id, it, sid, user)) { System.err.println("history upload refused: 403 not the owner session=$id"); return@withContext HttpStatusCode.Forbidden } }
             val have = rowCounts[id] ?: st.trackRows(id)
             if (have + up.track.size > HistoryLimits.MAX_TRACK_ROWS) return@withContext HttpStatusCode.PayloadTooLarge
-            st.write(sid, up)
+            // the first claim wins: a claimed session keeps its user (only that user gets this far)
+            st.write(sid, up, st.userOf(id).takeIf { it != 0L } ?: user)
             rowCounts[id] = have + up.track.size
-            if (user != 0L) st.claim(id, user)
             HttpStatusCode.NoContent
         }.let { call.respond(it) }
     }

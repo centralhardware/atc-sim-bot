@@ -38,6 +38,9 @@ class ClickHouseHistoryTest {
             admin("CREATE DATABASE atc_sim")
             admin("CREATE USER atc_sim_rw IDENTIFIED BY 'pw'")
             admin("GRANT CREATE TABLE, INSERT, SELECT ON atc_sim.* TO atc_sim_rw")
+            // for V3, and nothing more
+            admin("GRANT ALTER ADD COLUMN ON atc_sim.sessions TO atc_sim_rw")
+            admin("GRANT DROP TABLE ON atc_sim.session_owner TO atc_sim_rw")
             if (preFlyway) {
                 // what builds before Flyway created: the same tables, seed still Nullable
                 val v1 = resourceText("db/clickhouse/V1__init.sql")!!.lines().filterNot { it.trimStart().startsWith("--") }.joinToString("\n")
@@ -46,9 +49,20 @@ class ClickHouseHistoryTest {
             }
 
             val store = ClickHouseHistory(url, "atc_sim_rw", "pw")
+            // up to V2, with a claimed and an unclaimed session in it: V3 moves the claim onto the row
+            store.migrate(target = "2")
+            val c1 = "6f1c7a52-2c43-4bb0-9b51-0a1f6d3e9c21"; val c2 = "6f1c7a52-2c43-4bb0-9b51-0a1f6d3e9c22"
+            for (c in listOf(c1, c2)) admin("INSERT INTO atc_sim.sessions (sid, session_id, build, scenario, position, started_at, updated_at) " +
+                "VALUES ('old-sid', '$c', 'b', 'quiet', 'approach', now64(3), now64(3))")
+            admin("INSERT INTO atc_sim.session_owner VALUES ('$c1', 55, now64(3) - 10), ('$c1', 66, now64(3))")
             store.migrate()
             store.migrate() // nothing pending: a no-op
-            assertEquals(if (preFlyway) "1\tBASELINE\t1\n2\tSQL\t1\n" else "1\tSQL\t1\n2\tSQL\t1\n",
+            assertEquals(55, store.userOf(c1), "the first claim")
+            assertEquals(0, store.userOf(c2))
+            assertEquals(listOf(c1), store.listUser(55).map { it.sessionId })
+            assertEquals(listOf(c2), store.list("old-sid").map { it.sessionId })
+            assertEquals("0\n", admin("SELECT count() FROM system.tables WHERE database = 'atc_sim' AND name = 'session_owner'"))
+            assertEquals(if (preFlyway) "1\tBASELINE\t1\n2\tSQL\t1\n3\tSQL\t1\n" else "1\tSQL\t1\n2\tSQL\t1\n3\tSQL\t1\n",
                 admin("SELECT version, type, toUInt8(success) FROM atc_sim.flyway_schema_history WHERE version IS NOT NULL ORDER BY installed_rank"))
             if (!preFlyway) assertEquals("", admin("SELECT name FROM system.columns WHERE database = 'atc_sim' AND table != 'flyway_schema_history' AND type LIKE 'Nullable%'"))
 
@@ -73,15 +87,16 @@ class ClickHouseHistoryTest {
             assertEquals(1, store.trackRows(id))
             assertTrue(store.list("someone-else").isEmpty())
 
-            // V2: a login claims the browser's sessions; the anonymous list then no longer shows them
+            // a login claims the browser's sessions (user_id on the row); the anonymous list then no longer shows them
             assertEquals(0, store.userOf(id))
-            store.claim(id, 42)
-            store.claim(id, 77) // the first claim wins
+            store.write(sid, UploadDto(meta), 42)
             assertEquals(42, store.userOf(id))
-            store.attach(sid, 42)
-            assertEquals(42, store.userOf("6f1c7a52-2c43-4bb0-9b51-0a1f6d3e9c12"))
-            assertEquals(2, store.listUser(42).size)
-            assertTrue(store.listUser(77).isEmpty())
+            store.attach(sid, 77) // the other session becomes 77's; the claimed one keeps 42
+            assertEquals(42, store.userOf(id))
+            assertEquals(77, store.userOf("6f1c7a52-2c43-4bb0-9b51-0a1f6d3e9c12"))
+            assertEquals(listOf(id), store.listUser(42).map { it.sessionId })
+            assertEquals(1, store.listUser(77).size)
+            assertEquals(777, store.listUser(77).single().seed)
             assertTrue(store.list(sid).isEmpty())
         }
     }
