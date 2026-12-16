@@ -687,6 +687,31 @@ class SimTest {
         }
     }
 
+    @Test fun aDepartureTaxisOutAndWaitsForTheArrivalBeforeTakingOff() {
+        val s = air.sids.first { it.runway == "32R" }
+        val sim = sim()
+        val d = sim.spawnDeparture("MAS79", "A320", "32R", s.legs.last().fix.pos.bearing(), fromStand = true)!!
+        val m = assertNotNull(d.taxiOut, "starts at a stand")
+        assertTrue(d !in sim.active(), "not on the scope before take-off")
+        var t = 0
+        while (m.stage != TaxiOutStage.HOLDING && t < 1800) { sim.tick(1.0); t++ }
+        assertEquals(TaxiOutStage.HOLDING, m.stage, "reached the holding point in $t s")
+        // an arrival on a 3 NM final: the tower holds the departure until it has landed and vacated
+        val arr = onFinal(sim, "MAS80", 3.0, "A320")
+        var heldWhileClose = true
+        t = 0
+        while (d.taxiOut != null && t < 900) {
+            sim.tick(1.0); t++
+            if (m.stage != TaxiOutStage.HOLDING && arr.ground?.stage.let { it == null || it == GroundStage.ROLLOUT }) heldWhileClose = false
+        }
+        assertTrue(heldWhileClose, "lined up only after the arrival was off the runway")
+        assertNull(d.taxiOut, "took off")
+        assertEquals("", arr.fsm.goAroundReason, "the arrival did not go around")
+        assertTrue(d in sim.active() && d.phase == Phase.DEPARTING, "airborne on its SID: ${d.phase}")
+        repeat(60) { sim.tick(1.0) }
+        assertTrue(d.alt > 1000, "climbing: ${d.alt}")
+    }
+
     @Test fun vectorTakesADepartureOffItsSid() {
         val s = air.sids.first()
         val sim = sim()

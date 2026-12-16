@@ -142,7 +142,11 @@ private fun SidePanel(store: Store, modifier: Modifier) {
         LazyColumn(Modifier.heightIn(max = 220.dp).fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(3.dp)) {
             items(s.planes.filter { !it.ai }.sortedBy { hypot(it.x, it.y) }, key = { it.cs }) { p -> Strip(p, p.cs == store.selected) { store.selected = if (store.selected == p.cs) null else p.cs } }
             items(s.ground, key = { "g-" + it.cs }) { g ->
-                Text("%-8s %-5s %s".fmt(g.cs, g.type, when (g.stage) { "PARKED" -> "PARKED ${g.stand}"; "TAXI_IN" -> "TAXI → ${g.stand}"; else -> "ROLLOUT → ${g.stand}" }),
+                Text("%-8s %-5s %s".fmt(g.cs, g.type, when (g.stage) {
+                    "PARKED" -> "PARKED ${g.stand}"; "TAXI_IN" -> "TAXI → ${g.stand}"; "ROLLOUT" -> "ROLLOUT → ${g.stand}"
+                    "STAND" -> "STAND → RWY ${g.stand}"; "TAXI_OUT" -> "TAXI → RWY ${g.stand}"; "HOLDING" -> "HOLDING SHORT ${g.stand}"
+                    "LINEUP" -> "LINE UP ${g.stand}"; else -> "TAKE-OFF ${g.stand}"
+                }),
                     color = DIM, fontSize = 11.sp)
             }
         }

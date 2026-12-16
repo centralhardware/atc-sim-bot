@@ -36,6 +36,8 @@ private val G_RWY = Color(0xFF8A96A3)
 private val G_STAND = Color(0xFF4A5868)
 private val G_AC = Color(0xFFE8F0F8)
 private val G_TAXIING = Color(0xFF7CFFB2)
+private val G_DEP = Color(0xFF7CC8FF)
+private val DEPARTURE_STAGES = setOf("STAND", "TAXI_OUT", "HOLDING", "LINEUP", "TAKEOFF")
 private val G_TEXT = Color(0xFFB0C0D0)
 
 /** Airport ground view: taxiways, aprons, stands and the aircraft taxiing in, fitted to the airport. */
@@ -72,9 +74,11 @@ fun GroundView(store: Store, mono: FontFamily, modifier: Modifier) {
                 val h = a.hdg * PI / 180
                 fun pt(d: Float, ang: Double) = q + Offset((sin(h + ang) * d).toFloat(), (-cos(h + ang) * d).toFloat())
                 val tri = Path().apply { val p0 = pt(7f, 0.0); val p1 = pt(5f, 2.5); val p2 = pt(5f, -2.5); moveTo(p0.x, p0.y); lineTo(p1.x, p1.y); lineTo(p2.x, p2.y); close() }
-                val c = if (a.stage == "PARKED") G_STAND else if (a.stage == "TAXI_IN") G_TAXIING else G_AC
+                val out = a.stage in DEPARTURE_STAGES
+                val c = when { a.stage == "PARKED" -> G_STAND; a.stage == "TAXI_IN" -> G_TAXIING; out -> G_DEP; else -> G_AC }
                 drawPath(tri, c)
-                drawText(measurer, "${a.cs} ${if (a.stage == "PARKED") "PRK" else "→"}${a.stand}", q + Offset(8f, -6f), label.copy(color = c))
+                val tag = when { a.stage == "PARKED" -> "PRK${a.stand}"; a.stage == "HOLDING" -> "HLD${a.stand}"; out -> "→RWY${a.stand}"; else -> "→${a.stand}" }
+                drawText(measurer, "${a.cs} $tag", q + Offset(8f, -6f), label.copy(color = c))
             }
         }
         Text("GROUND · scroll to zoom, drag to pan · layout © OpenStreetMap contributors (ODbL)", color = G_TEXT, fontSize = 10.sp,

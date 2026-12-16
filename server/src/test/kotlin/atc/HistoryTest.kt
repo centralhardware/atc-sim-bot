@@ -110,8 +110,9 @@ class HistoryTest {
         assertEquals(id, list.single().sessionId)
         assertTrue(list.single().ended)
         val d = HistoryJson.decodeFromString(SessionDetailDto.serializer(), client.get("/sessions/$id?sid=$sid").bodyAsText())
-        // the viewer's frames are what the scope showed then
-        val frames = d.track.groupBy { it.t }
+        // the viewer's frames are what the scope showed then (aircraft on the airport are the ground view's)
+        assertTrue(d.track.any { it.phase.startsWith(GROUND_PREFIX) }, "the departures at their stands are recorded")
+        val frames = d.track.filter { !it.phase.startsWith(GROUND_PREFIX) }.groupBy { it.t }
         for ((t, planes) in shown) {
             val rows = frames[t].orEmpty().associateBy { it.cs }
             assertEquals(planes.map { it.cs }.toSet(), rows.keys, "t=$t")

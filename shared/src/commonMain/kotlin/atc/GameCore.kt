@@ -97,8 +97,7 @@ class GameCore(
         val s = sim ?: return StateMsg(running = false, speed = speed, paused = paused)
         return StateMsg(
             running = running, speed = speed, paused = paused,
-            ground = s.planes.mapNotNull { p -> p.ground?.takeIf { it.stage != GroundStage.GONE }?.let { m ->
-                GroundAcDto(p.callsign, p.type.code, p.pos.x, p.pos.y, p.hdg, m.stage.name, m.stand.ref) } },
+            ground = groundDtos(s),
             live = if (s.isLive) "LIVE %s · %s".fmt(utcClock(), s.liveStatus ?: "connecting") else null,
             scenario = s.scenario.id, timeLeftS = s.scenario.timeLimitMin?.takeIf { s.timed }?.let { (it * 60 - s.simTime).coerceAtLeast(0.0) },
             time = s.simTime, score = s.score, landed = s.landed, info = s.atis, windGust = s.windGustKt?.roundToInt(), visibility = s.fieldVisibilityM(), ceiling = s.fieldCeilingFt(),
@@ -111,6 +110,12 @@ class GameCore(
             planes = planeDtos(s),
         )
     }
+
+    /** The aircraft on the airport, as the ground view shows them: arrivals by their stand, departures by their runway. */
+    fun groundDtos(s: Sim): List<GroundAcDto> =
+        s.planes.mapNotNull { p -> p.ground?.takeIf { it.stage != GroundStage.GONE }?.let { m ->
+            GroundAcDto(p.callsign, p.type.code, p.pos.x, p.pos.y, p.hdg, m.stage.name, m.stand.ref) } } +
+            s.planes.mapNotNull { p -> p.taxiOut?.let { m -> GroundAcDto(p.callsign, p.type.code, p.pos.x, p.pos.y, p.hdg, m.stage.name, m.rwy.id) } }
 
     /** The planes as the scope shows them. */
     fun planeDtos(s: Sim): List<PlaneDto> = s.active().map { p ->

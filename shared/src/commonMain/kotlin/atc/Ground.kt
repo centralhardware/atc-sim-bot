@@ -83,6 +83,13 @@ class GroundMove(val fsm: PlaneFsm, val rwy: Runway, val exitAlong: Double, val 
     var vacated = false
 }
 
+enum class TaxiOutStage { STAND, TAXI_OUT, HOLDING, LINEUP, TAKEOFF }
+
+/** A departure before take-off: its stand, the taxi route to the holding point of [rwy], and where it lines up. */
+class TaxiOut(val rwy: Runway, val stand: Stand, val path: ArrayDeque<Vec>, val lineUp: Vec, val readyAt: Double) {
+    var stage = TaxiOutStage.STAND
+}
+
 /** A small binary min-heap of keys by priority (A* open set). */
 internal class MinHeap<T> {
     private val keys = ArrayList<T>(); private val pri = ArrayList<Double>()
