@@ -8,7 +8,7 @@ plugins {
 }
 
 allprojects {
-    repositories { mavenCentral(); google() }
+    repositories { maven("https://maven.centralhardware.me/public") }
 }
 
 extra["ktorVersion"] = "3.6.2"

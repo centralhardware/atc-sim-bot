@@ -1,5 +1,5 @@
 pluginManagement {
-    repositories { gradlePluginPortal(); google(); mavenCentral() }
+    repositories { maven("https://maven.centralhardware.me/public") }
 }
 
 rootProject.name = "atc-sim-bot"
