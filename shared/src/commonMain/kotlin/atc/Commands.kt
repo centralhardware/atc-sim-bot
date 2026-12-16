@@ -317,15 +317,19 @@ fun Sim.apply(p: Plane, cmds: List<Cmd>): Pair<String, Event?> {
             is Cmd.Orbit -> { p.orbitDir = c.dir; p.orbitCount = c.count; p.orbitTurned = 0.0; OrbitEvent }
             is Cmd.Report, is Cmd.Expect, is Cmd.Ack, is Cmd.DescendVia, is Cmd.ClimbVia, is Cmd.Refuse, Cmd.Approve, Cmd.NoSpeedRestriction, Cmd.ResumeNormalSpeed -> null
             is Cmd.Star -> {
+                // by full name, or by its fix alone when that is one STAR to a runway in use
                 val s = air.stars.firstOrNull { it.name == c.name }
+                    ?: air.stars.filter { it.name.substringBefore(' ') == c.name && air.runway(it.runway) != null }.singleOrNull()
                 when {
-                    s == null -> { refusal = "unknown arrival ${Phrase.procedure(c.name)}"; null }
-                    air.runway(s.runway) == null -> { refusal = "${Phrase.procedure(c.name)} arrival, ${Phrase.runway(s.runway)} not in use"; null }
+                    s == null -> { refusal = "unknown arrival ${if (' ' in c.name) Phrase.procedure(c.name) else spokenFix(c.name)}"; null }
+                    air.runway(s.runway) == null -> { refusal = "${Phrase.procedure(s.name)} arrival, ${Phrase.runway(s.runway)} not in use"; null }
                     else -> {
                         // "direct KAKAK, KAKAK 3J arrival": joins at that fix; else at the STAR fix nearest the plane
                         val sent = (cmds.getOrNull(cmds.indexOf(c) - 1) as? Cmd.Direct)?.fix
                         val leg = s.legs.indexOfFirst { it.fix.name == sent }.takeIf { it >= 0 }
-                            ?: s.legs.indices.minBy { (s.legs[it].fix.pos - p.pos).len() }
+                            // the STAR it is already flying: carries on from where it is, never back to a fix behind
+                            ?: if (s === p.fsm.star && p.phase == Phase.ON_STAR) p.fsm.leg
+                            else s.legs.indices.minBy { (s.legs[it].fix.pos - p.pos).len() }
                         // lateral only, as for "resume STAR": the vertical needs "descend via STAR" again
                         if (p.phase != Phase.ON_STAR) { p.viaStar = false; p.cmdAlt = p.alt; p.altAssigned = false }
                         StarEvent(s, leg)

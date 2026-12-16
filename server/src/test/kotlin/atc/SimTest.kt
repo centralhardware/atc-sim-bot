@@ -610,6 +610,14 @@ class SimTest {
         val r = arrival(sim, from, "MAS3")
         assertTrue(sim.apply(r, parseLine("cleared ABCDE 9Z arrival", air)!!).first.contains("unable unknown arrival", ignoreCase = true))
         assertSame(from, r.fsm.star)
+        // by its fix alone, typo and all; the STAR it is already on is read back, not refused
+        val fixOnly = from.name.substringBefore(' ')
+        assertEquals(listOf(Cmd.Star(fixOnly)), parseLine("cleared ${fixOnly.lowercase()} arival", air))
+        val legBefore = r.fsm.leg
+        val again = sim.apply(r, parseLine("cleared ${fixOnly.lowercase()} arival", air)!!).first
+        assertFalse(again.contains("unable", ignoreCase = true), again)
+        assertTrue(again.contains("arrival, next"), again)
+        assertSame(from, r.fsm.star); assertEquals(legBefore, r.fsm.leg)
     }
 
     @Test fun aShortcutIsAskedOnlyWhenItPaysAndJumpsNobody() {

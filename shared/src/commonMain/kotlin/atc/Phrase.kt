@@ -88,7 +88,7 @@ fun normalisePhrase(text: String): String {
 private val KEYWORDS = listOf(
     "climb", "descend", "maintain", "heading", "speed", "direct", "proceed", "cleared", "approach", "runway",
     "contact", "tower", "resume", "reduce", "increase", "knots", "level", "flight", "around", "report", "confirm",
-    "height", "altitude", "position", "distance", "intentions", "established", "expect", "vectors", "deviation", "approved", "expedite", "published", "holding", "orbit", "orbits", "advised", "roger", "affirm", "negative", "via", "except", "restriction", "discretion", "normal", "comply", "restrictions",
+    "height", "altitude", "position", "distance", "intentions", "established", "expect", "vectors", "deviation", "approved", "expedite", "published", "holding", "orbit", "orbits", "advised", "roger", "affirm", "negative", "via", "except", "restriction", "discretion", "normal", "comply", "restrictions", "arrival",
 )
 
 private fun editDistance(a: String, b: String): Int {
@@ -182,8 +182,8 @@ private val PHRASE_RULES = listOf(
             else -> ReportKind.STAR
         })
     },
-    PhraseRule(Regex("""(?:proceed )?direct(?: to)? ([a-z]{2,5}(?: ?\d{1,3})?)((?: (?:then|and then|after) (?:direct )?(?:to )?(?!(?:resume|descend|climb|maintain|turn|reduce|increase|speed|cleared|contact|expect|heading|fly|report|say|left|right)\b)(?![a-z]{5} \d ?[a-z]+ arrival)[a-z]{2,5}(?: ?\d{1,3})?)*)""")) { m ->
-        val then = Regex("""(?:then|after) (?:direct )?(?:to )?(?!(?:resume|descend|climb|maintain|turn|reduce|increase|speed|cleared|contact|expect|heading|fly|report|say|left|right)\b)(?![a-z]{5} \d ?[a-z]+ arrival)([a-z]{2,5}(?: ?\d{1,3})?)""").findAll(m.groupValues[2])
+    PhraseRule(Regex("""(?:proceed )?direct(?: to)? ([a-z]{2,5}(?: ?\d{1,3})?)((?: (?:then|and then|after) (?:direct )?(?:to )?(?!(?:resume|descend|climb|maintain|turn|reduce|increase|speed|cleared|contact|expect|heading|fly|report|say|left|right)\b)(?![a-z]{5}(?: \d ?[a-z]+)? arrival)[a-z]{2,5}(?: ?\d{1,3})?)*)""")) { m ->
+        val then = Regex("""(?:then|after) (?:direct )?(?:to )?(?!(?:resume|descend|climb|maintain|turn|reduce|increase|speed|cleared|contact|expect|heading|fly|report|say|left|right)\b)(?![a-z]{5}(?: \d ?[a-z]+)? arrival)([a-z]{2,5}(?: ?\d{1,3})?)""").findAll(m.groupValues[2])
             .map { it.groupValues[1].replace(" ", "").uppercase() }.toList()
         Cmd.Direct(m.groupValues[1].replace(" ", "").uppercase(), then)
     },
@@ -198,7 +198,11 @@ private val PHRASE_RULES = listOf(
     PhraseRule(Regex("""contact (?:kuala lumpur )?tower""")) { Cmd.Handoff },
     PhraseRule(Regex("""resume (?:the )?(?:star|own navigation)""")) { Cmd.ResumeStar },
     // a STAR by name, "kakak 3 juliett arrival" / "kakak 3j arrival": checked against the airspace's STARs when applied
-    PhraseRule(Regex("""\b([a-z]{5}) (\d) ?([a-z]+) arrival""")) { m -> Cmd.Star("${m.groupValues[1].uppercase()} ${m.groupValues[2]}${m.groupValues[3].first().uppercaseChar()}") },
+    // or by its fix alone, "cleared pulip arrival", when that names one STAR (resolved when applied)
+    PhraseRule(Regex("""\b([a-z]{5})(?: (\d) ?([a-z]+))? arrival""")) { m ->
+        val fix = m.groupValues[1].uppercase()
+        Cmd.Star(if (m.groupValues[2].isEmpty()) fix else "$fix ${m.groupValues[2]}${m.groupValues[3].first().uppercaseChar()}")
+    },
 )
 
 /** For HelpTest: the phrase rules matching [text], by index, and how many there are. */
