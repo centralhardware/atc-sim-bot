@@ -26,6 +26,12 @@ const val TCAS_NM = 0.5
 const val TCAS_FT = 600.0
 const val WAKE_GA_MARGIN_NM = 1.5
 const val RUNWAY_OCCUPANCY_S = 55.0
+/** Tower holds a departure while an arrival is this close to the threshold on final. */
+const val DEPARTURE_GAP_NM = 4.0
+/** A scenario departure starts at its stand this long before its recorded take-off time. */
+const val TAXI_OUT_LEAD_S = 360.0
+/** Time at the stand before it starts to taxi. */
+const val STAND_DWELL_S = 120.0
 const val EMERGENCY_RATE = 0.03
 const val IDLE_CALL_S = 150.0
 /** Optional pilot calls (requests, ride reports) share one slot this often across the frequency. */
@@ -117,6 +123,8 @@ class Plane(
         set(v) { fsm.process(if (v) ViaStarEvent else ReleaseViaEvent) }
     /** After landing: rollout, taxi-in and parking. */
     var ground: GroundMove? = null
+    /** Before take-off: at the stand, taxiing out, holding short, lining up and rolling. */
+    var taxiOut: TaxiOut? = null
     /** The scenario's auto "descend via STAR" has been applied (on the plane's first tick). */
     var viaStarInit: Boolean
         get() = fsm.vertical != VerticalMode.INIT
@@ -225,7 +233,7 @@ class Sim(val air: Airspace, val rnd: Random = Random.Default, val scenario: Sce
     val qnh get() = qnhOverride ?: randomQnh
     val log = ArrayDeque<String>()
 
-    fun active() = planes.filter { !it.phase.terminal && it.ground == null }
+    fun active() = planes.filter { !it.phase.terminal && it.ground == null && it.taxiOut == null }
     fun find(cs: String) = active().firstOrNull { it.callsign.equals(cs, ignoreCase = true) }
     fun note(s: String) { log.addFirst(s); while (log.size > 4) log.removeLast() }
 
@@ -262,8 +270,11 @@ class Sim(val air: Airspace, val rnd: Random = Random.Default, val scenario: Sce
     private var nextDeparture = 30.0
     var departed = 0
 
-    /** A departure off [rwyId] (or an active runway), already airborne at 1500 ft past the far end. */
-    fun spawnDeparture(callsign: String? = null, typeCode: String? = null, rwyId: String = "", exit: Double? = null): Plane? {
+    /**
+     * A departure off [rwyId] (or an active runway). [fromStand] with ground data: it starts at a stand and taxis out,
+     * and is on the scope from its lift-off; otherwise it is already airborne at 1500 ft past the far end.
+     */
+    fun spawnDeparture(callsign: String? = null, typeCode: String? = null, rwyId: String = "", exit: Double? = null, fromStand: Boolean = false): Plane? {
         val rwy = air.runways.firstOrNull { it.id == rwyId && it.active } ?: air.runways.filter { it.active }.random(rnd)
         val airline = air.def.airlines.flatMap { a -> List(a.weight) { a } }.random(rnd)
         val icao = callsign?.takeWhile { it.isLetter() } ?: airline.icao
@@ -285,6 +296,14 @@ class Sim(val air: Airspace, val rnd: Random = Random.Default, val scenario: Sce
         // the SID towards where it is going: the one whose end fix lies closest to the exit bearing
         p.sid = air.sids.filter { it.runway == rwy.id }
             .minByOrNull { abs(angleDiff(p.exitBearing, it.legs.last().fix.pos.bearing())) }
+        if (!(fromStand && startTaxiOut(p, rwy))) airborne(p, rwy)
+        planes += p; markAi(p); spawned++
+        return p
+    }
+
+    /** Into the air off [rwy]: the SID from where it is, and the controller's clock starts. */
+    private fun airborne(p: Plane, rwy: Runway) {
+        val u = unit(rwy.course)
         p.sid?.let { s ->
             // legs already behind the plane (the climb-out fixes off the runway end) count as flown
             while (p.sidLeg < s.legs.lastIndex && (s.legs[p.sidLeg].fix.pos - p.pos).let { d -> d.x * u.x + d.y * u.y } < 0.5) p.sidLeg++
@@ -292,8 +311,82 @@ class Sim(val air: Airspace, val rnd: Random = Random.Default, val scenario: Sce
         p.fsm.process(DepartEvent)
         p.lastAtcAt = simTime; p.lastRequestAt = simTime
         p.viaStar = scenario.autoDescendViaStar
-        planes += p; markAi(p); spawned++
-        return p
+    }
+
+    /** Parks [p] at a free stand with a taxi route to the holding point of [rwy]; false without ground data. */
+    private fun startTaxiOut(p: Plane, rwy: Runway): Boolean {
+        val g = groundMap ?: return false
+        val (hold, along) = g.exits(rwy).firstOrNull() ?: return false
+        val term = g.terminalFor(p.callsign)
+        val free = g.stands.filter { it.ref !in standsInUse }
+        val stand = (free.filter { it.terminal == term }.ifEmpty { free }).randomOrNull(rnd) ?: return false
+        val nodes = g.path(stand.node, hold) ?: return false
+        standsInUse += stand.ref
+        val u = unit(rwy.course)
+        p.taxiOut = TaxiOut(rwy, stand, ArrayDeque(nodes.map { g.pos.getValue(it) }), rwy.thr + Vec(u.x * along, u.y * along), simTime + STAND_DWELL_S)
+        p.pos = stand.pos; p.alt = rwy.elevationFt.toDouble(); p.ias = 0.0; p.vs = 0.0
+        (g.pos.getValue(stand.node) - stand.pos).takeIf { it.len() > 1e-6 }?.let { p.hdg = it.bearing() }
+        return true
+    }
+
+    /** The tower's take-off clearance: runway free, nobody else lining up or rolling, no arrival inside [DEPARTURE_GAP_NM]. */
+    fun takeoffClear(p: Plane, r: Runway): Boolean =
+        !runwayBusy(r) &&
+            planes.none { o -> o !== p && o.taxiOut?.let { it.rwy.id == r.id && (it.stage == TaxiOutStage.LINEUP || it.stage == TaxiOutStage.TAKEOFF) } == true } &&
+            active().none { o -> !o.departure && o.fsm.rwy?.id == r.id && (o.phase.onLocaliser || o.phase == Phase.VISUAL) && o.ilsGeometry(r).first in -0.5..DEPARTURE_GAP_NM }
+
+    /** Stand, taxi out at 18 kt (8 in turns) behind traffic, hold short, line up at 10 kt, roll at 4 kt/s, lift off. */
+    private fun taxiOutTick(p: Plane, m: TaxiOut, dt: Double, ev: MutableList<Event>) {
+        val u = unit(m.rwy.course)
+        when (m.stage) {
+            TaxiOutStage.STAND -> if (simTime >= m.readyAt) { m.stage = TaxiOutStage.TAXI_OUT; standsInUse -= m.stand.ref }
+            TaxiOutStage.TAXI_OUT -> {
+                val target = m.path.firstOrNull()
+                if (target == null) { m.stage = TaxiOutStage.HOLDING; p.ias = 0.0; return }
+                val d = target - p.pos
+                val brg = if (d.len() > 1e-6) d.bearing() else p.hdg
+                val next = m.path.getOrNull(1)
+                val turn = next?.let { abs(((it - target).bearing() - brg + 540) % 360 - 180) } ?: 0.0
+                val spd = if (taxiBlocked(p, brg)) 0.0 else if (turn > 40 && d.len() < 0.05) 8.0 else 18.0
+                p.ias = spd; if (d.len() > 1e-4) p.hdg = brg
+                val step = spd / 3600 * dt
+                if (d.len() <= step) { p.pos = target; m.path.removeFirst() } else p.pos = p.pos + Vec(d.x / d.len() * step, d.y / d.len() * step)
+            }
+            TaxiOutStage.HOLDING -> if (takeoffClear(p, m.rwy)) { m.stage = TaxiOutStage.LINEUP; runwayBusyUntil[m.rwy.id] = Double.MAX_VALUE }
+            TaxiOutStage.LINEUP -> {
+                val d = m.lineUp - p.pos
+                val step = 10.0 / 3600 * dt
+                p.ias = 10.0
+                if (d.len() <= step) { p.pos = m.lineUp; p.hdg = m.rwy.course; p.ias = 0.0; m.stage = TaxiOutStage.TAKEOFF }
+                else { p.hdg = d.bearing(); p.pos = p.pos + Vec(d.x / d.len() * step, d.y / d.len() * step) }
+            }
+            TaxiOutStage.TAKEOFF -> {
+                p.ias += 4.0 * dt
+                val step = p.ias / 3600 * dt
+                p.pos = p.pos + Vec(u.x * step, u.y * step)
+                if (p.ias >= if (p.type.heavy) 160.0 else 145.0) {
+                    p.taxiOut = null
+                    p.alt = m.rwy.elevationFt + 35.0; p.vel = Vec(u.x * p.ias / 3600, u.y * p.ias / 3600)
+                    runwayBusyUntil[m.rwy.id] = simTime
+                    airborne(p, m.rwy)
+                    ev += Event.Spawned(p, "")
+                }
+            }
+        }
+    }
+
+    /**
+     * Something within ~150 m ahead to wait behind: a parked or taxiing arrival for an arrival, as before; for either,
+     * a departure taxiing or holding the same way (head-on traffic passes, so the two flows never lock each other).
+     */
+    private fun taxiBlocked(p: Plane, brg: Double) = planes.any { o ->
+        o !== p && (o.pos - p.pos).let { v -> v.len() < 0.081 && v.len() > 1e-6 && abs(((v.bearing() - brg + 540) % 360) - 180) < 45 } && run {
+            val sameWay = abs(angleDiff(o.hdg, brg)) < 90
+            val g = o.ground?.stage
+            (p.taxiOut == null && (g == GroundStage.TAXI_IN || g == GroundStage.PARKED)) ||
+                (p.taxiOut != null && g == GroundStage.TAXI_IN && sameWay) ||
+                (o.taxiOut?.stage.let { it == TaxiOutStage.TAXI_OUT || it == TaxiOutStage.HOLDING } && sameWay)
+        }
     }
 
     /** Spawns a real arrival; unknown aircraft types fly with the performance of a known one of the same wake class. */
@@ -428,11 +521,7 @@ class Sim(val air: Airspace, val rnd: Random = Random.Default, val scenario: Sce
                 val turn = next?.let { abs(((it - target).bearing() - brg + 540) % 360 - 180) } ?: 0.0
                 var spd = if (turn > 40 && d.len() < 0.05) 8.0 else 18.0
                 // hold behind another taxiing aircraft within ~150 m ahead
-                val blocked = planes.any { o ->
-                    o !== p && o.ground?.stage.let { it == GroundStage.TAXI_IN || it == GroundStage.PARKED } &&
-                        (o.pos - p.pos).let { v -> v.len() < 0.081 && v.len() > 1e-6 && abs(((v.bearing() - brg + 540) % 360) - 180) < 45 }
-                }
-                if (blocked) spd = 0.0
+                if (taxiBlocked(p, brg)) spd = 0.0
                 p.ias = spd; if (d.len() > 1e-4) p.hdg = brg
                 val step = spd / 3600 * dt
                 if (d.len() <= step) { p.pos = target; m.path.removeFirst() } else p.pos = p.pos + Vec(d.x / d.len() * step, d.y / d.len() * step)
@@ -617,12 +706,13 @@ class Sim(val air: Airspace, val rnd: Random = Random.Default, val scenario: Sce
         driftWeather(dt)
         if (departures) {
             if (scenario.departures.isNotEmpty() && (timed || depNext < scenario.departures.size)) {
-                while (depNext < scenario.departures.size && simTime >= scenario.departures[depNext].atS) {
+                val lead = if (groundMap != null) TAXI_OUT_LEAD_S else 0.0
+                while (depNext < scenario.departures.size && simTime >= scenario.departures[depNext].atS - lead) {
                     val d = scenario.departures[depNext++]
-                    spawnDeparture(d.callsign, d.type, d.runway, d.exitBearing)?.let { ev += Event.Spawned(it, "") }
+                    spawnDeparture(d.callsign, d.type, d.runway, d.exitBearing, fromStand = true)?.let { if (it.taxiOut == null) ev += Event.Spawned(it, "") }
                 }
-            } else if (simTime >= nextDeparture && active().count { it.departure } < scenario.maxDepartures) {
-                spawnDeparture()?.let { ev += Event.Spawned(it, "") }
+            } else if (simTime >= nextDeparture && planes.count { it.departure && it.taxiOut != null } + active().count { it.departure } < scenario.maxDepartures) {
+                spawnDeparture(fromStand = true)?.let { if (it.taxiOut == null) ev += Event.Spawned(it, "") }
                 // after a replayed list (untimed): on at the list's own average rate
                 val interval = averageGap(scenario.departures.map { it.atS }) ?: scenario.departureIntervalAt(simTime)
                 nextDeparture = simTime + interval * (1 + 0.3 * (rnd.nextDouble() * 2 - 1))
@@ -651,6 +741,7 @@ class Sim(val air: Airspace, val rnd: Random = Random.Default, val scenario: Sce
         for (p in active()) { p.fsm.process(RequestClockEvent(simTime)); if (p.ai) aiControl(p) }
         for (p in active()) fly(p, dt)
         for (p in planes) p.ground?.let { if (it.stage != GroundStage.GONE) groundTick(p, it, dt) }
+        for (p in planes.filter { it.taxiOut != null }) taxiOutTick(p, p.taxiOut!!, dt, ev)
         val collided = detectCollisions(ev)
         val ra = tcasAdvisories()
         val wakeGa = checkWake(ev)
