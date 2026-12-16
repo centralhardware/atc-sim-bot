@@ -134,6 +134,8 @@ private val PHRASE_RULES = listOf(
         Cmd.Deviation(true, m.groupValues[1].toIntOrNull(), m.groupValues[2].firstOrNull()?.uppercaseChar())
     },
     PhraseRule(Regex("""(?:unable|negative) deviation|deviation (?:not approved|unable|denied)""")) { Cmd.Deviation(false) },
+    // a bare approval answers the plane's pending request; "deviation approved", "high speed approved" match their own rules first
+    PhraseRule(Regex("""(?<!not )\bapproved(?: as requested)?\b""")) { Cmd.Approve },
     PhraseRule(Regex("""descend via (?:the )?(?:star|standard arrival|(?!to\b|except\b)[a-z]{5}(?: \d)?(?: (?!to\b|except\b|arrival\b)[a-z]+)?)(?: arrival)?""" +
         """(?:,? to (?:flight level |fl )?(\d{2,5})(?: feet| ft)?)?""" +
         """(?:,? except (?:maintain )?(?:(\d{3}) (?:knots|kt)|(?:not below |level |altitude )?(?:flight level |fl )?(\d{2,5})(?: feet| ft)?))?""")) { m ->

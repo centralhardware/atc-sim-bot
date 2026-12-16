@@ -39,6 +39,8 @@ sealed interface Cmd {
     @Serializable data class DescendVia(val floorFt: Int? = null, val speedKt: Int? = null) : Cmd
     /** "Unable" to the plane's pending request; "expect … in N miles/minutes" sets when it may ask again. */
     @Serializable data class Refuse(val inMin: Int? = null, val inNm: Int? = null) : Cmd
+    /** "Approved" / "approved as requested": yes to the plane's pending request, resolved against it in [Sim.apply]. */
+    @Serializable data object Approve : Cmd
     /** Climb via the SID: its lateral path and minimum altitudes, to [levelFt] if given. */
     @Serializable data class ClimbVia(val levelFt: Int? = null) : Cmd
     /** "No speed restriction" / "high speed approved": no ATC, STAR or 250-below-FL100 limit until the approach. */
@@ -154,12 +156,22 @@ fun parseCommands(line: String): List<Cmd>? {
     return out
 }
 
+/** The commands that grant [p]'s pending request: its weather deviation, else its last request read as a clearance. */
+private fun approvedRequest(p: Plane): List<Cmd>? =
+    if (p.devRequest != null) listOf(Cmd.Deviation(true))
+    else p.pendingRequest?.substringAfter("request ", "")?.let { parsePhrase(it) }?.filter { it !is Cmd.Approve }?.ifEmpty { null }
+
 /**
  * Feeds a line of commands to the plane's state machine, in order. A command the current phase does not accept
  * (the machine ignores the event) stops the line: the pilot reads back what was applied, then "unable …".
  * Returns the readback and the phase-change event, if any.
  */
 fun Sim.apply(p: Plane, cmds: List<Cmd>): Pair<String, Event?> {
+    // "approved": what the plane asked for (its deviation, or the clearance its last request names)
+    if (cmds.any { it is Cmd.Approve }) {
+        val granted = approvedRequest(p) ?: return "Say again, approved for what, ${Phrase.callsign(p)}" to null
+        return apply(p, cmds.flatMap { if (it is Cmd.Approve) granted else listOf(it) })
+    }
     val before = p.phase
     val parts = mutableListOf<String>()
     var refusal: String? = null
@@ -300,7 +312,7 @@ fun Sim.apply(p: Plane, cmds: List<Cmd>): Pair<String, Event?> {
                 else { p.devHdg = norm360(p.hdg + if (dir == 'L') -deg.toDouble() else deg.toDouble()); p.devDeg = deg; p.devDir = dir; DeviationEvent }
             }
             is Cmd.Orbit -> { p.orbitDir = c.dir; p.orbitCount = c.count; p.orbitTurned = 0.0; OrbitEvent }
-            is Cmd.Report, is Cmd.Expect, is Cmd.Ack, is Cmd.DescendVia, is Cmd.ClimbVia, is Cmd.Refuse, Cmd.NoSpeedRestriction, Cmd.ResumeNormalSpeed -> null
+            is Cmd.Report, is Cmd.Expect, is Cmd.Ack, is Cmd.DescendVia, is Cmd.ClimbVia, is Cmd.Refuse, Cmd.Approve, Cmd.NoSpeedRestriction, Cmd.ResumeNormalSpeed -> null
         } ?: break
         val phaseBefore = p.phase
         if (p.fsm.process(ev) != ProcessingResult.PROCESSED) { refusal = refusal(p.phase, c); break }
@@ -368,7 +380,7 @@ fun Sim.apply(p: Plane, cmds: List<Cmd>): Pair<String, Event?> {
                 p.devStart = simTime; p.devRequest = null; p.route.clear()
                 "deviating ${Phrase.digits(p.devDeg.toString())} degrees ${if (p.devDir == 'L') "left" else "right"}, will report clear of weather"
             }
-            is Cmd.Report, is Cmd.Expect, is Cmd.Ack, is Cmd.DescendVia, is Cmd.ClimbVia, is Cmd.Refuse, Cmd.NoSpeedRestriction, Cmd.ResumeNormalSpeed -> ""
+            is Cmd.Report, is Cmd.Expect, is Cmd.Ack, is Cmd.DescendVia, is Cmd.ClimbVia, is Cmd.Refuse, Cmd.Approve, Cmd.NoSpeedRestriction, Cmd.ResumeNormalSpeed -> ""
             Cmd.ResumeStar -> "resuming ${p.fsm.star.name.let { n -> n.substringBefore(' ') + " " + Phrase.digits(n.substringAfter(' ')) + " " + n.last().let(::phonetic) }} arrival, next ${p.fsm.legFix.name}"
         }
     }

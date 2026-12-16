@@ -462,6 +462,25 @@ class SimTest {
         assertTrue(calls.any { "clear of weather" in it }, calls.toString())
     }
 
+    @Test fun aBareApprovalAnswersThePendingRequest() {
+        for (t in listOf("approved", "approved as requested")) assertEquals(listOf(Cmd.Approve), parseLine(t, air), t)
+        assertEquals(listOf(Cmd.Deviation(true)), parseLine("deviation approved", air))
+        assertEquals(listOf(Cmd.NoSpeedRestriction), parseLine("high speed approved", air))
+        assertEquals(listOf(Cmd.Deviation(false)), parseLine("deviation not approved", air))
+
+        val sim = sim().apply { pilotCalls = true }
+        val p = plane(sim, "THA352", Vec(0.0, -40.0), 9000.0, 360.0)
+        // nothing asked: the pilot wants to know what is approved
+        assertTrue(sim.apply(p, parseLine("approved", air)!!).first.startsWith("Say again"))
+        sim.weather += WeatherCell(Vec(1.0, -25.0), 5.0, List(10) { 1.0 })
+        val calls = mutableListOf<String>()
+        repeat(5) { sim.tick(1.0).filterIsInstance<Event.PilotCall>().forEach { calls += it.text } }
+        assertTrue(calls.any { "request deviation" in it }, calls.toString())
+        val reply = sim.apply(p, parseLine("approved", air)!!).first
+        assertTrue(reply.startsWith("Deviating"), reply)
+        assertEquals(Phase.DEVIATING, p.phase)
+    }
+
     @Test fun expedite() {
         assertEquals(listOf(Cmd.Altitude(3000), Cmd.Expedite()), parseCommands("A30 X"))
         assertEquals(listOf(Cmd.Expedite()), parseCommands("EXD"))
