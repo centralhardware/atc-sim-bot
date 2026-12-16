@@ -177,9 +177,9 @@ object AtStandEvent : GroundEvent
 object ShutdownEvent : GroundEvent
 
 /** The per-plane state machine plus the data its states carry. Physics reads [phase] and these fields; it never changes them. */
-class PlaneFsm(star: Star) {
+class PlaneFsm(initialStar: Star) {
     /** The arrival route; ATC may re-assign it ([StarEvent]). */
-    var star: Star = star; private set
+    var star: Star = initialStar; private set
     var fix: Fix? = null; private set
     /** Index of the STAR leg being flown. */
     var leg = 0; private set
