@@ -536,6 +536,42 @@ class Sim(val air: Airspace, val rnd: Random = Random.Default, val scenario: Sce
         }
     }
 
+    /** Track miles left along the STAR, through its remaining fixes; null off the STAR. */
+    private fun starToGo(o: Plane): Double? {
+        if (o.phase != Phase.ON_STAR) return null
+        val legs = o.fsm.star.legs
+        val i = o.fsm.leg.coerceIn(0, legs.lastIndex)
+        var d = (legs[i].fix.pos - o.pos).len()
+        for (k in i until legs.lastIndex) d += (legs[k + 1].fix.pos - legs[k].fix.pos).len()
+        return d
+    }
+
+    /** Roughly how far [o] has to fly to [r]'s threshold: along its STAR and on, or straight in once off it. */
+    private fun toThreshold(o: Plane, r: Runway): Double =
+        starToGo(o)?.let { it + (o.fsm.star.legs.last().fix.pos - r.thr).len() } ?: (o.pos - r.thr).len()
+
+    /**
+     * A crew asks for direct to the end of its STAR only when it pays: it cuts at least 2 track miles, still leaves the
+     * distance to descend there on a 3° profile (and is not much farther out than that), and does not jump the sequence:
+     * no arrival for the same runway ahead of it would end up within twice the in-trail minimum of it.
+     */
+    fun directWorthAsking(p: Plane): Boolean {
+        val last = p.fsm.star.legs.last()
+        val alongStar = starToGo(p) ?: return false
+        val direct = (last.fix.pos - p.pos).len()
+        val saved = alongStar - direct
+        if (saved < 2.0) return false
+        val descent = (p.alt - (last.altFt ?: MISSED_APPROACH_ALT.toInt())) / GS_FT_PER_NM
+        if (direct < descent || direct > descent * 1.5 + 5) return false
+        val r = air.runway(p.expectedRunway) ?: return true
+        val now = toThreshold(p, r)
+        val after = now - saved
+        return active().none { o ->
+            o !== p && !o.departure && o.expectedRunway == r.id &&
+                toThreshold(o, r).let { ahead -> ahead < now && after - ahead < 2 * max(LATERAL_SEP_NM, wakeSpacing(o.type, p.type)) }
+        }
+    }
+
     var pilotCalls = true
     private val emergencyAt = mutableMapOf<String, Double>()
 
@@ -631,7 +667,7 @@ class Sim(val air: Airspace, val rnd: Random = Random.Default, val scenario: Sce
         }
         if (p.wantsRouting) { p.wantsRouting = false; p.lastRequestAt = simTime; return "$cs, request further routing" }
         val idle = simTime - maxOf(p.lastAtcAt, p.lastRequestAt)
-        if (ph == Phase.ON_STAR && simTime - lastOptionalCall >= OPTIONAL_GAP_S && simTime >= p.requestBlockedUntil && !p.askedDirect && !p.fsm.lastLeg && idle > 45 && rnd.nextDouble() < 0.01 * scenario.pilotInitiative) {
+        if (ph == Phase.ON_STAR && simTime - lastOptionalCall >= OPTIONAL_GAP_S && simTime >= p.requestBlockedUntil && !p.askedDirect && !p.fsm.lastLeg && idle > 45 && rnd.nextDouble() < 0.01 * scenario.pilotInitiative && directWorthAsking(p)) {
             p.askedDirect = true; p.lastRequestAt = simTime; lastOptionalCall = simTime
             return "$cs, request direct ${p.fsm.star.legs.last().fix.name}"
         }

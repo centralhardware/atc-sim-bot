@@ -573,6 +573,28 @@ class SimTest {
 
     // ---- end of the STAR: approach clearances and the clearance limit, on every real STAR ----
 
+    @Test fun aShortcutIsAskedOnlyWhenItPaysAndJumpsNobody() {
+        fun along(st: Star) = st.legs.zipWithNext { a, b -> (b.fix.pos - a.fix.pos).len() }.sum()
+        val st = air.stars.first { along(it) - (it.legs.last().fix.pos - it.entry.pos).len() > 5 }
+        val last = st.legs.last()
+        val direct = (last.fix.pos - st.entry.pos).len()
+        val profileAlt = (last.altFt ?: MISSED_APPROACH_ALT.toInt()) + direct / 1.2 * GS_FT_PER_NM
+        val sim = sim()
+        val p = arrival(sim, st).apply { alt = profileAlt }
+        assertTrue(sim.directWorthAsking(p), "alone, on profile, saving track miles")
+        // too high for the shortcut: it couldn't get down in time
+        p.alt = (last.altFt ?: MISSED_APPROACH_ALT.toInt()) + direct * 1.5 * GS_FT_PER_NM
+        assertFalse(sim.directWorthAsking(p), "too high")
+        p.alt = profileAlt
+        // an arrival 3 NM ahead on the direct line, on the last leg of the same STAR: the shortcut would close on it
+        val u = (last.fix.pos - st.entry.pos).let { Vec(it.x / it.len(), it.y / it.len()) }
+        arrival(sim, st, "MAS2").apply {
+            pos = st.entry.pos + Vec(u.x * 3, u.y * 3); alt = profileAlt - 1000
+            fsm.process(DirectEvent(last.fix, st.legs.lastIndex))
+        }
+        assertFalse(sim.directWorthAsking(p), "traffic ahead")
+    }
+
     private fun arrival(sim: Sim, st: Star, cs: String = "MAS1") =
         Plane(cs, "Malaysian", air.types.getValue("A320"), st.entry.pos, 10000.0, (st.legs[1].fix.pos - st.entry.pos).bearing(), 250.0, st)
             .also { it.viaStarInit = true; sim.planes += it }
