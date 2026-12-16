@@ -101,7 +101,7 @@ private val HELP = listOf(
 /** The page with the braces filled from [air]. */
 fun helpSections(air: Airspace): List<HelpSection> {
     val vars = helpVars(air)
-    fun fill(s: String) = Regex("\\{([A-Z_]+)}").replace(s) { vars[it.groupValues[1]] ?: it.value }
+    fun fill(s: String) = Regex("\\{([A-Z0-9_]+)}").replace(s) { vars[it.groupValues[1]] ?: it.value }
     return HELP.map { sec ->
         HelpSection(sec.title, fill(sec.text), sec.entries.map { it.copy(what = fill(it.what), short = it.short.map(::fill), phrases = it.phrases.map(::fill)) })
     }

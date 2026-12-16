@@ -141,7 +141,7 @@ class SimTest {
         assertTrue(sim.apply(p, parseCommands("HO")!!).first.contains("Tower"))
         repeat(400) { if (!p.phase.terminal) sim.tick(3.0) }
         assertEquals(Phase.LANDED, p.phase, sim.renderScope(1))
-        assertEquals(12, sim.score)
+        assertEquals(12, sim.scoreEvents.filter { it.reason == "landed" || it.reason == "handoff" }.sumOf { it.delta }, "landing and handoff; the debrief items come on top")
     }
 
     @Test fun lineStopsAtRefusedCommand() {
