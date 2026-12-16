@@ -28,7 +28,8 @@ class Viewer(val detail: SessionDetailDto) {
     }
 
     fun stateAt(at: Double): StateMsg {
-        val rows = lastAtOrBefore(frames, { it.first }, at).takeIf { it >= 0 }?.let { frames[it].second }.orEmpty()
+        val all = lastAtOrBefore(frames, { it.first }, at).takeIf { it >= 0 }?.let { frames[it].second }.orEmpty()
+        val (onGround, rows) = all.partition { it.phase.startsWith(GROUND_PREFIX) }
         val wx = lastAtOrBefore(weather, { it.t }, at).takeIf { it >= 0 }?.let {
             runCatching { HistoryJson.decodeFromString(kotlinx.serialization.builtins.ListSerializer(WxContourDto.serializer()), weather[it].text) }.getOrNull()
         }.orEmpty()
@@ -36,6 +37,7 @@ class Viewer(val detail: SessionDetailDto) {
         return StateMsg(
             running = false, speed = speed, paused = !playing, scenario = detail.meta.scenario, time = at,
             score = sc.sumOf { it.delta }, landed = sc.count { it.reason == "landed" }, weather = wx,
+            ground = onGround.map { r -> GroundAcDto(r.cs, r.type, r.x, r.y, r.hdg.toDouble(), r.phase.removePrefix(GROUND_PREFIX), r.label) },
             planes = rows.map { r ->
                 PlaneDto(r.cs, r.cs, r.type, false, r.x, r.y, r.alt.toDouble(), r.hdg.toDouble(), r.gs.toDouble(), r.gs.toDouble(), r.vs.toDouble(),
                     r.phase, r.label, r.cmdHdg.toDouble(), r.cmdAlt.toDouble(), r.cmdIas.toDouble(), "", r.route, r.rwy.ifEmpty { null },

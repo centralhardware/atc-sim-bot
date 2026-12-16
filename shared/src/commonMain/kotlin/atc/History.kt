@@ -42,6 +42,9 @@ fun LogRowDto.toEntry(): LogEntry? = when (kind) {
     else -> null
 }
 
+/** A track row's phase for an aircraft on the airport: this, then its ground stage. */
+const val GROUND_PREFIX = "GND:"
+
 /** A plane as recorded every [TRACK_EVERY_S] seconds of sim time: what the scope needs to draw it again. */
 @Serializable
 data class TrackRowDto(
@@ -99,6 +102,11 @@ class Recorder(private val core: GameCore, val sessionId: String, val startedAt:
                     p.alt.roundToInt(), p.hdg.roundToInt(), p.gs.roundToInt(), p.vs.roundToInt(), p.cmdAlt.roundToInt(),
                     p.cmdHdg.roundToInt(), p.cmdIas.roundToInt(), p.phase, p.label, p.rwy.orEmpty(), p.origin, p.ai, p.departure,
                     p.emergency.orEmpty())
+            }
+            // the airport: phase GROUND_PREFIX + its ground stage, label its stand (or runway, for a departure)
+            if (fresh) core.groundDtos(s).forEach { g ->
+                track += TrackRowDto(t, g.cs, g.type, (g.x * 1000).roundToInt() / 1000.0, (g.y * 1000).roundToInt() / 1000.0,
+                    0, g.hdg.roundToInt(), 0, 0, 0, 0, 0, GROUND_PREFIX + g.stage, g.stand)
             }
             nextSample = (floor(t / TRACK_EVERY_S) + 1) * TRACK_EVERY_S
         }
@@ -179,7 +187,7 @@ fun rebuildTo(core: GameCore, d: SessionDetailDto, at: Double): ForkResult {
     } finally { core.replaying = false }
     val s = core.sim
     if (s == null || !core.running || kotlin.math.abs(s.simTime - target) > 1e-6) return ForkResult.Refused("can't reproduce this session exactly")
-    val want = d.track.filter { kotlin.math.abs(it.t - target) < 1e-6 }.associateBy { it.cs }
+    val want = d.track.filter { kotlin.math.abs(it.t - target) < 1e-6 && !it.phase.startsWith(GROUND_PREFIX) }.associateBy { it.cs }
     val got = core.planeDtos(s).associateBy { it.cs }
     if (want.keys != got.keys) return ForkResult.Refused("can't reproduce this session exactly")
     for ((cs, w) in want) {
