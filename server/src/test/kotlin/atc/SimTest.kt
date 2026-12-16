@@ -613,6 +613,8 @@ class SimTest {
         // by its fix alone, typo and all; the STAR it is already on is read back, not refused
         val fixOnly = from.name.substringBefore(' ')
         assertEquals(listOf(Cmd.Star(fixOnly)), parseLine("cleared ${fixOnly.lowercase()} arival", air))
+        // a grammar word one edit from another is not "corrected" into it
+        assertEquals(listOf(Cmd.Refuse(inNm = 10)), parseLine("expect lower in 10 miles", air))
         val legBefore = r.fsm.leg
         val again = sim.apply(r, parseLine("cleared ${fixOnly.lowercase()} arival", air)!!).first
         assertFalse(again.contains("unable", ignoreCase = true), again)

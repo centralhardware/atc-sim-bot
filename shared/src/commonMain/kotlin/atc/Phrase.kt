@@ -89,6 +89,8 @@ private val KEYWORDS = listOf(
     "climb", "descend", "maintain", "heading", "speed", "direct", "proceed", "cleared", "approach", "runway",
     "contact", "tower", "resume", "reduce", "increase", "knots", "level", "flight", "around", "report", "confirm",
     "height", "altitude", "position", "distance", "intentions", "established", "expect", "vectors", "deviation", "approved", "expedite", "published", "holding", "orbit", "orbits", "advised", "roger", "affirm", "negative", "via", "except", "restriction", "discretion", "normal", "comply", "restrictions", "arrival",
+    // real words one edit from another keyword: listed so they are kept ("lower" is not a typo of "tower")
+    "lower", "higher", "further",
 )
 
 private fun editDistance(a: String, b: String): Int {
