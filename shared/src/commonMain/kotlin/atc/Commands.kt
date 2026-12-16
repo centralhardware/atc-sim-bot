@@ -23,6 +23,8 @@ sealed interface Cmd {
     @Serializable data object GoAround : Cmd
     @Serializable data object Handoff : Cmd
     @Serializable data object ResumeStar : Cmd
+    /** "KAKAK 3J arrival": a different STAR by its published name, joined at its nearest fix (or the fix just sent direct to). */
+    @Serializable data class Star(val name: String) : Cmd
     /** An information request: the pilot answers with the current value, nothing changes. */
     @Serializable data class Report(val kind: ReportKind) : Cmd
     /** "Expect ILS approach runway 32L": changes the planned runway only; a STAR is kept until vectored. */
@@ -313,6 +315,22 @@ fun Sim.apply(p: Plane, cmds: List<Cmd>): Pair<String, Event?> {
             }
             is Cmd.Orbit -> { p.orbitDir = c.dir; p.orbitCount = c.count; p.orbitTurned = 0.0; OrbitEvent }
             is Cmd.Report, is Cmd.Expect, is Cmd.Ack, is Cmd.DescendVia, is Cmd.ClimbVia, is Cmd.Refuse, Cmd.Approve, Cmd.NoSpeedRestriction, Cmd.ResumeNormalSpeed -> null
+            is Cmd.Star -> {
+                val s = air.stars.firstOrNull { it.name == c.name }
+                when {
+                    s == null -> { refusal = "unknown arrival ${Phrase.procedure(c.name)}"; null }
+                    air.runway(s.runway) == null -> { refusal = "${Phrase.procedure(c.name)} arrival, ${Phrase.runway(s.runway)} not in use"; null }
+                    else -> {
+                        // "direct KAKAK, KAKAK 3J arrival": joins at that fix; else at the STAR fix nearest the plane
+                        val sent = (cmds.getOrNull(cmds.indexOf(c) - 1) as? Cmd.Direct)?.fix
+                        val leg = s.legs.indexOfFirst { it.fix.name == sent }.takeIf { it >= 0 }
+                            ?: s.legs.indices.minBy { (s.legs[it].fix.pos - p.pos).len() }
+                        // lateral only, as for "resume STAR": the vertical needs "descend via STAR" again
+                        if (p.phase != Phase.ON_STAR) { p.viaStar = false; p.cmdAlt = p.alt; p.altAssigned = false }
+                        StarEvent(s, leg)
+                    }
+                }
+            }
         } ?: break
         val phaseBefore = p.phase
         if (p.fsm.process(ev) != ProcessingResult.PROCESSED) { refusal = refusal(p.phase, c); break }
@@ -381,6 +399,7 @@ fun Sim.apply(p: Plane, cmds: List<Cmd>): Pair<String, Event?> {
                 "deviating ${Phrase.digits(p.devDeg.toString())} degrees ${if (p.devDir == 'L') "left" else "right"}, will report clear of weather"
             }
             is Cmd.Report, is Cmd.Expect, is Cmd.Ack, is Cmd.DescendVia, is Cmd.ClimbVia, is Cmd.Refuse, Cmd.Approve, Cmd.NoSpeedRestriction, Cmd.ResumeNormalSpeed -> ""
+            is Cmd.Star -> { p.route.clear(); "${Phrase.procedure(p.fsm.star.name)} arrival, next ${spokenFix(p.fsm.legFix.name)}" }
             Cmd.ResumeStar -> "resuming ${p.fsm.star.name.let { n -> n.substringBefore(' ') + " " + Phrase.digits(n.substringAfter(' ')) + " " + n.last().let(::phonetic) }} arrival, next ${p.fsm.legFix.name}"
         }
     }

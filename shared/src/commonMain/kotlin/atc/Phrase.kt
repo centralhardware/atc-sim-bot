@@ -182,8 +182,8 @@ private val PHRASE_RULES = listOf(
             else -> ReportKind.STAR
         })
     },
-    PhraseRule(Regex("""(?:proceed )?direct(?: to)? ([a-z]{2,5}(?: ?\d{1,3})?)((?: (?:then|and then|after) (?:direct )?(?:to )?(?!(?:resume|descend|climb|maintain|turn|reduce|increase|speed|cleared|contact|expect|heading|fly|report|say|left|right)\b)[a-z]{2,5}(?: ?\d{1,3})?)*)""")) { m ->
-        val then = Regex("""(?:then|after) (?:direct )?(?:to )?(?!(?:resume|descend|climb|maintain|turn|reduce|increase|speed|cleared|contact|expect|heading|fly|report|say|left|right)\b)([a-z]{2,5}(?: ?\d{1,3})?)""").findAll(m.groupValues[2])
+    PhraseRule(Regex("""(?:proceed )?direct(?: to)? ([a-z]{2,5}(?: ?\d{1,3})?)((?: (?:then|and then|after) (?:direct )?(?:to )?(?!(?:resume|descend|climb|maintain|turn|reduce|increase|speed|cleared|contact|expect|heading|fly|report|say|left|right)\b)(?![a-z]{5} \d ?[a-z]+ arrival)[a-z]{2,5}(?: ?\d{1,3})?)*)""")) { m ->
+        val then = Regex("""(?:then|after) (?:direct )?(?:to )?(?!(?:resume|descend|climb|maintain|turn|reduce|increase|speed|cleared|contact|expect|heading|fly|report|say|left|right)\b)(?![a-z]{5} \d ?[a-z]+ arrival)([a-z]{2,5}(?: ?\d{1,3})?)""").findAll(m.groupValues[2])
             .map { it.groupValues[1].replace(" ", "").uppercase() }.toList()
         Cmd.Direct(m.groupValues[1].replace(" ", "").uppercase(), then)
     },
@@ -197,6 +197,8 @@ private val PHRASE_RULES = listOf(
     PhraseRule(Regex("""go around""")) { Cmd.GoAround },
     PhraseRule(Regex("""contact (?:kuala lumpur )?tower""")) { Cmd.Handoff },
     PhraseRule(Regex("""resume (?:the )?(?:star|own navigation)""")) { Cmd.ResumeStar },
+    // a STAR by name, "kakak 3 juliett arrival" / "kakak 3j arrival": checked against the airspace's STARs when applied
+    PhraseRule(Regex("""\b([a-z]{5}) (\d) ?([a-z]+) arrival""")) { m -> Cmd.Star("${m.groupValues[1].uppercase()} ${m.groupValues[2]}${m.groupValues[3].first().uppercaseChar()}") },
 )
 
 /** Deterministic parser for full radiotelephony phrases. Returns null if nothing in the text is an instruction. */

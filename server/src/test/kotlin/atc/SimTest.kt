@@ -573,6 +573,30 @@ class SimTest {
 
     // ---- end of the STAR: approach clearances and the clearance limit, on every real STAR ----
 
+    @Test fun aStarCanBeReassigned() {
+        val from = air.stars.first(); val to = air.stars.first { it.entry !== from.entry && it.legs.size >= 3 }
+        val spoken = "${to.name.substringBefore(' ')} ${Phrase.digits(to.name.substringAfter(' ').dropLast(1))} ${phonetic(to.name.last())} arrival"
+        assertEquals(listOf(Cmd.Star(to.name)), parseLine("cleared $spoken", air))
+        assertEquals(listOf(Cmd.Star(to.name)), parseLine("cleared ${to.name.lowercase()} arrival", air))
+        val sim = sim()
+        // on its own STAR: re-assigned, it joins the new one at the fix nearest to it
+        val p = arrival(sim, from)
+        val reply = sim.apply(p, parseLine("cleared ${to.name} arrival", air)!!).first
+        assertSame(to, p.fsm.star, reply)
+        assertEquals(Phase.ON_STAR, p.phase)
+        assertTrue(reply.contains("arrival, next"), reply)
+        assertEquals(to.legs.indices.minBy { (to.legs[it].fix.pos - p.pos).len() }, p.fsm.leg)
+        // vectored, then "direct <entry>, <STAR>": back on a STAR from that fix
+        val q = arrival(sim, from, "MAS2")
+        sim.apply(q, parseCommands("H090")!!)
+        sim.apply(q, parseLine("proceed direct ${to.entry.name} then ${to.name} arrival", air)!!)
+        assertSame(to, q.fsm.star); assertEquals(0, q.fsm.leg); assertEquals(Phase.ON_STAR, q.phase)
+        // a name that is no STAR is refused, and nothing changes
+        val r = arrival(sim, from, "MAS3")
+        assertTrue(sim.apply(r, parseLine("cleared ABCDE 9Z arrival", air)!!).first.contains("unable unknown arrival"))
+        assertSame(from, r.fsm.star)
+    }
+
     @Test fun aShortcutIsAskedOnlyWhenItPaysAndJumpsNobody() {
         fun along(st: Star) = st.legs.zipWithNext { a, b -> (b.fix.pos - a.fix.pos).len() }.sum()
         val st = air.stars.first { along(it) - (it.legs.last().fix.pos - it.entry.pos).len() > 5 }

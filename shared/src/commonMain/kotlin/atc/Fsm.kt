@@ -89,6 +89,8 @@ object SpeedEvent : AtcEvent
 class DirectEvent(val fix: Fix, val starLeg: Int? = null) : AtcEvent
 /** Rejoin the STAR at leg [leg]. */
 class ResumeStarEvent(val leg: Int) : AtcEvent
+/** A different STAR, joined at [leg]. */
+class StarEvent(val star: Star, val leg: Int) : AtcEvent
 /** [legs]: procedure legs when cleared "via" a transition; [missed]: the published missed approach hold fix. */
 class IlsEvent(val rwy: Runway, val legs: List<StarLeg> = emptyList(), val missed: Fix? = null, val missedInbound: Double = 0.0) : AtcEvent
 /** Visual approach clearance; the field-in-sight check is the sim's, before the event. */
@@ -175,7 +177,9 @@ object AtStandEvent : GroundEvent
 object ShutdownEvent : GroundEvent
 
 /** The per-plane state machine plus the data its states carry. Physics reads [phase] and these fields; it never changes them. */
-class PlaneFsm(val star: Star) {
+class PlaneFsm(star: Star) {
+    /** The arrival route; ATC may re-assign it ([StarEvent]). */
+    var star: Star = star; private set
     var fix: Fix? = null; private set
     /** Index of the STAR leg being flown. */
     var leg = 0; private set
@@ -463,13 +467,16 @@ class PlaneFsm(val star: Star) {
             transition<OrbitEvent> { targetState = st(Phase.ORBITING) }.onTriggered { beforeOrbit = currentPhase }
         }
 
-        fun State.resumeStar() = transition<ResumeStarEvent> { targetState = st(Phase.ON_STAR) }
-            .onTriggered { leg = it.event.leg; fix = null }
+        fun State.resumeStar() {
+            transition<ResumeStarEvent> { targetState = st(Phase.ON_STAR) }.onTriggered { leg = it.event.leg; fix = null }
+            transition<StarEvent> { targetState = st(Phase.ON_STAR) }.onTriggered { star = it.event.star; leg = it.event.leg; fix = null }
+        }
 
         with(nav) { vectors(); directTo(); clearedIls(); clearedVisual() }
         with(st(Phase.ON_STAR)) {
             // direct to a fix further down the STAR keeps the STAR, anything else leaves it
             transition<DirectEvent> { guard = { event.starLeg != null } }.onTriggered { leg = it.event.starLeg!! }
+            transition<StarEvent>().onTriggered { star = it.event.star; leg = it.event.leg }
             transition<DirectEvent> { guard = { event.starLeg == null }; targetState = st(Phase.DIRECT) }
                 .onTriggered { fix = it.event.fix; rwy = null }
             // cleared for the approach via the STAR: intercepts after the last fix; "via" a transition flies the procedure
