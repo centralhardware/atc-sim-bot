@@ -248,6 +248,18 @@ class SimTest {
         assertTrue(p.stats.trackNm in 7.0..9.0, "flew ${p.stats.trackNm} NM")
     }
 
+    @Test fun towerSendsACatchingUpFollowerAround() {
+        val sim = sim()
+        val lead = onFinal(sim, "MAS91", 4.0, "A320")
+        val follow = onFinal(sim, "MAS92", 7.5, "A320")
+        sim.apply(lead, parseCommands("HO")!!); sim.apply(follow, parseCommands("HO")!!)
+        var t = 0
+        while (follow.phase == Phase.HANDED_OFF && t < 300) { sim.tick(1.0); t++ }
+        assertEquals(Phase.GO_AROUND, follow.phase, "after $t s; lead ${lead.phase}")
+        assertTrue("tower" in follow.fsm.goAroundReason, follow.fsm.goAroundReason)
+        assertTrue(sim.scoreEvents.none { it.reason == "sep_loss" }, "sent around before separation was lost: ${sim.scoreEvents}")
+    }
+
     @Test fun wakeViolationPenalisedAndTooCloseGoesAround() {
         val sim = sim()
         onFinal(sim, "HVY1", 3.0, "A330")

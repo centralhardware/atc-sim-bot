@@ -26,6 +26,8 @@ const val TCAS_NM = 0.5
 const val TCAS_FT = 600.0
 const val WAKE_GA_MARGIN_NM = 1.5
 const val RUNWAY_OCCUPANCY_S = 55.0
+/** Tower sends a handed-off follower around this far outside the in-trail minimum, before it is lost. */
+const val TOWER_GA_MARGIN_NM = 0.3
 /** Instructions per arrival before each further one costs a point (back-and-forth headings add up). */
 const val INSTRUCTION_BUDGET = 6
 /** Tower holds a departure while an arrival is this close to the threshold on final. */
@@ -1206,6 +1208,7 @@ class Sim(val air: Airspace, val rnd: Random = Random.Default, val scenario: Sce
             wakeGa -> "wake turbulence"
             along < 3 && windshear(p) -> "windshear"
             along < 1.0 && runwayBusy(rwy) -> "runway occupied"
+            ph == Phase.HANDED_OFF && tooCloseBehind(p, rwy, along) -> "too close behind traffic, tower's instruction"
             along < 3 && p.alt > gsAlt + 500 -> "unstable, too high"
             atThreshold && !(p.fsm.onGs && p.alt - rwy.elevationFt < 300) -> "not stabilised"
             else -> null
@@ -1224,6 +1227,15 @@ class Sim(val air: Airspace, val rnd: Random = Random.Default, val scenario: Sce
         WxLevel.EXTREME -> rnd.nextDouble() < 0.05
         WxLevel.HEAVY -> rnd.nextDouble() < 0.015
         else -> false
+    }
+
+    /**
+     * Tower's go-around for a handed-off arrival catching up the one ahead on the same final: inside the minimum plus a
+     * small margin and less than 1000 ft apart, it is sent around before separation is lost.
+     */
+    private fun tooCloseBehind(p: Plane, r: Runway, along: Double) = active().any { o ->
+        o !== p && o.fsm.rwy?.id == r.id && o.phase.onLocaliser && abs(o.alt - p.alt) < VERTICAL_SEP_FT - 1 &&
+            o.ilsGeometry(r).first.let { ahead -> ahead < along && along - ahead < LATERAL_SEP_NM + TOWER_GA_MARGIN_NM }
     }
 
     fun runwayBusy(r: Runway) = (runwayBusyUntil[r.id] ?: -1.0) > simTime
