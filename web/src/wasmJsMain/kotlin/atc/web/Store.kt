@@ -24,6 +24,8 @@ class Store(private val scope: CoroutineScope) {
     var summary by mutableStateOf<SummaryMsg?>(null)
     /** Show the airport ground view instead of the radar. */
     var groundView by mutableStateOf(false)
+    /** The HELP page over the scope. */
+    var showHelp by mutableStateOf(false)
     /** Personal best before the last summary arrived (so "new best" can be shown). */
     var previousBest by mutableStateOf<Int?>(null)
     val radio = mutableStateListOf<RadioMsg>()

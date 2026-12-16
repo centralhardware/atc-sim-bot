@@ -201,6 +201,11 @@ private val PHRASE_RULES = listOf(
     PhraseRule(Regex("""\b([a-z]{5}) (\d) ?([a-z]+) arrival""")) { m -> Cmd.Star("${m.groupValues[1].uppercase()} ${m.groupValues[2]}${m.groupValues[3].first().uppercaseChar()}") },
 )
 
+/** For HelpTest: the phrase rules matching [text], by index, and how many there are. */
+fun phraseRulesMatching(text: String): Set<Int> =
+    normalisePhrase(text).let { n -> PHRASE_RULES.indices.filter { PHRASE_RULES[it].regex.containsMatchIn(n) }.toSet() }
+val PHRASE_RULE_COUNT: Int get() = PHRASE_RULES.size
+
 /** Deterministic parser for full radiotelephony phrases. Returns null if nothing in the text is an instruction. */
 fun parsePhrase(text: String): List<Cmd>? {
     val norm = normalisePhrase(text)

@@ -74,6 +74,7 @@ fun App() {
             Row(Modifier.fillMaxSize().background(BG)) {
                 Box(Modifier.weight(1f).fillMaxHeight()) {
                     if (store.groundView) GroundView(store, mono, Modifier.fillMaxSize()) else Scope(store, mono, Modifier.fillMaxSize())
+                    if (store.showHelp) HelpPage(store, Modifier.fillMaxSize())
                     store.summary?.let { SummaryCard(it, store.previousBest, Modifier.align(Alignment.Center), onReplay = { seed -> store.start(it.scenario, seed) }) { store.summary = null } }
                 }
                 SidePanel(store, Modifier.width(420.dp).fillMaxHeight().background(PANEL))
@@ -122,6 +123,7 @@ private fun SidePanel(store: Store, modifier: Modifier) {
             for (v in listOf(1, 2, 4)) SmallButton("${v}x", if (s.speed == v) SEL else DIM) { store.speed(v) }
             SmallButton("GND", if (store.groundView) SEL else DIM) { store.groundView = !store.groundView }
             SmallButton("WX", if (store.showWx) SEL else DIM) { store.toggleWx() }
+            SmallButton("HELP", if (store.showHelp) SEL else DIM) { store.showHelp = !store.showHelp }
 
         }
         s.live?.takeIf { s.running }?.let { Text(it, color = if (it.endsWith("ok")) GREEN else ALERT, fontWeight = FontWeight.Medium) }
@@ -269,6 +271,7 @@ private fun Picker(store: Store, modifier: Modifier) {
             Text("KUL APPROACH / DEPARTURE", fontWeight = FontWeight.Medium, fontSize = 15.sp)
             if (!store.connected) Text("○ offline", color = ALERT)
             Spacer(Modifier.weight(1f))
+            SmallButton("HELP", if (store.showHelp) SEL else DIM) { store.showHelp = !store.showHelp }
             LoginRow(store)
         }
         if (store.historyNotSaving) Text("HISTORY NOT SAVING" + (if (store.unsavedUploads > 0) " · ${store.unsavedUploads} queued" else ""), color = ALERT, fontSize = 11.sp)
@@ -473,6 +476,30 @@ private fun SummaryCard(m: SummaryMsg, previousBest: Int?, modifier: Modifier, o
         Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             SmallButton("CLOSE", MID, onClose)
             m.seed?.let { seed -> SmallButton("SAME TRAFFIC AGAIN", MID) { onReplay(seed) } }
+        }
+    }
+}
+
+/** Every command and procedure, from atc.helpSections (checked against the parser by HelpTest), over the scope. */
+@Composable
+private fun HelpPage(store: Store, modifier: Modifier) {
+    val sections = remember { runCatching { atc.helpSections(atc.Airspace.load()) }.getOrNull() }
+    Column(modifier.background(BG).padding(16.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text("HELP · COMMANDS AND PROCEDURES", fontWeight = FontWeight.Medium, fontSize = 15.sp)
+            Spacer(Modifier.weight(1f))
+            SmallButton("CLOSE", MID) { store.showHelp = false }
+        }
+        if (sections == null) Text("Help is available once the airspace has loaded.", color = DIM)
+        for (sec in sections.orEmpty()) {
+            Text(sec.title.uppercase(), color = SEL, fontWeight = FontWeight.Medium, modifier = Modifier.padding(top = 10.dp))
+            Text(sec.text, color = MID)
+            for (e in sec.entries) Column(Modifier.fillMaxWidth().border(1.dp, DIM, MaterialTheme.shapes.small).padding(8.dp)) {
+                Text(e.title, fontWeight = FontWeight.Medium)
+                Text(e.what, color = MID, fontSize = 12.sp)
+                if (e.short.isNotEmpty()) Text("short: " + e.short.joinToString("   "), color = GREEN, fontSize = 12.sp)
+                for (p in e.phrases) Text("“$p”", color = MID, fontSize = 12.sp)
+            }
         }
     }
 }
