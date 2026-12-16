@@ -1,0 +1,9 @@
+# CPU-only; installed into .venv by run.sh
+faster-whisper==1.2.1
+vosk==0.3.45
+sherpa-onnx==2.0.4
+useful-moonshine-onnx==20251121
+jiwer==4.0.0
+numpy
+soundfile
+sentencepiece
