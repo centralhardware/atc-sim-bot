@@ -71,8 +71,11 @@ class ScenarioTest {
         val sim = Sim(air, Random(2), sc, departures = true).apply { readbackErrorRate = 0.0; pilotCalls = false; nextSpawn = 1e9 }
         repeat(40) { sim.tick(1.0) }
         val d = sim.planes.first { it.departure }
-        assertEquals(Phase.DEPARTING, d.phase)
-        repeat(120) { sim.tick(1.0) }
+        // from its stand: taxi out and take off
+        var t = 0
+        while (d.taxiOut != null && t < 1500) { sim.tick(1.0); t++ }
+        assertEquals(Phase.DEPARTING, d.phase, "airborne after $t s")
+        repeat(240) { sim.tick(1.0) }
         assertEquals(5000.0, d.alt, 1.0) // stops at the initial altitude until ATC climbs it
         sim.apply(d, parseCommands("FL150")!!)
         repeat(1500) { sim.tick(1.0) }
