@@ -290,7 +290,7 @@ fun Scope(store: Store, mono: FontFamily, modifier: Modifier) {
             Text("right-drag or shift-drag: range/bearing", color = MAP_LINE, fontSize = 10.sp)
         }
 
-        if (store.state.paused) Text(
+        if (store.state.paused && store.state.running) Text(
             "PAUSED", color = TOOL, fontSize = 28.sp,
             modifier = Modifier.align(androidx.compose.ui.Alignment.TopCenter).padding(top = 18.dp)
                 .background(Color(0xCC111A23)).border(1.dp, TOOL).padding(horizontal = 18.dp, vertical = 6.dp),
