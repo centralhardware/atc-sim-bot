@@ -443,6 +443,22 @@ private val REASONS = mapOf(
     "landed" to "Landed", "handoff" to "Handed to tower", "departed" to "Departed", "go_around" to "Go-arounds",
     "left_sector" to "Left the sector", "left_low" to "Left the sector low", "sep_loss" to "Separation losses",
     "wake" to "Wake spacing", "unanswered" to "Calls not answered", "collision" to "Collisions",
+    "efficiency" to "Track miles", "descent" to "Continuous descents", "climb" to "Continuous climbs", "delay" to "Delay",
+    "spacing" to "Tight spacing on final", "workload" to "Extra instructions",
+)
+
+/** For each penalty in the debrief: what would have avoided it. */
+private val ADVICE = mapOf(
+    "sep_loss" to "keep 3 NM or 1000 ft: give one of them a level or a heading a little earlier",
+    "wake" to "behind a heavy keep 5 NM on final (4 if both heavy): slow the follower or vector it wider",
+    "go_around" to "establish it stable on the localiser, below the glide path, with the runway clear",
+    "left_sector" to "turn it back before the sector edge",
+    "left_low" to "climb departures above FL100 before they reach the end of the SID",
+    "efficiency" to "fewer extended vectors: turn it in earlier, or give a shortcut when the sequence allows",
+    "delay" to "hold or orbit only to make room behind traffic ahead",
+    "workload" to "one clear instruction instead of several corrections",
+    "unanswered" to "answer every call (roger, or an instruction)",
+    "collision" to "watch the conflict alerts and act early",
 )
 
 @Composable
@@ -465,7 +481,26 @@ private fun SummaryCard(m: SummaryMsg, previousBest: Int?, modifier: Modifier, o
         Text("No handoff    ${m.missingHandoffs}", color = if (m.missingHandoffs > 0) EMERG else GREEN)
         Text("Score         ${m.score}", fontWeight = FontWeight.Medium)
         for ((name, n, pts) in scoreByReason(m.events))
-            Text("  %-20s %3d  %s".fmt(name, n, if (pts > 0) "+$pts" else if (pts < 0) "−${-pts}" else "0"), fontSize = 11.sp, color = if (pts < 0) ALERT else DIM)
+            Text("  %-20s %3d  %s".fmt(name, n, if (pts > 0) "+$pts" else if (pts < 0) "−${-pts}" else "0"), fontSize = 11.sp, color = if (pts < 0) ALERT else MID)
+        if (m.flights.isNotEmpty()) {
+            Text("PER AIRCRAFT        pts   NM (pub)  delay  instr", color = MID, fontSize = 11.sp, modifier = Modifier.padding(top = 6.dp))
+            Column(Modifier.heightIn(max = 160.dp).verticalScroll(rememberScrollState())) {
+                for (f in m.flights.sortedBy { it.points }) Text("  %-9s %s %5s  %4d %5s  %4s  %4d".fmt(
+                    f.cs, if (f.departure) "D" else "A", if (f.points > 0) "+${f.points}" else f.points.toString(), f.trackNm,
+                    f.nominalNm?.let { "($it)" } ?: "", if (f.delayS >= 60) "${f.delayS / 60}m" else "-", f.instructions,
+                ), fontSize = 11.sp, color = if (f.points < 0) ALERT else MID)
+            }
+        }
+        val penalties = m.events.filter { it.delta < 0 }
+        if (penalties.isNotEmpty()) {
+            Text("WHAT COST POINTS", color = MID, fontSize = 11.sp, modifier = Modifier.padding(top = 6.dp))
+            Column(Modifier.heightIn(max = 160.dp).verticalScroll(rememberScrollState())) {
+                for (e in penalties) {
+                    Text("  %d:%02d  −%d  %s".fmt((e.t / 60).toInt(), (e.t % 60).toInt(), -e.delta, e.text), fontSize = 11.sp, color = ALERT)
+                    ADVICE[e.reason]?.let { Text("        → $it", fontSize = 11.sp, color = MID) }
+                }
+            }
+        }
         m.seed?.let { Text("Traffic seed  " + (if (it == 0L) "exact replay" else it.toString()), color = DIM) }
         Text(when {
             previousBest == null -> "First result for this scenario"

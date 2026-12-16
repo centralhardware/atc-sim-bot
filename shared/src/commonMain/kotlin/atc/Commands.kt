@@ -180,6 +180,7 @@ fun Sim.apply(p: Plane, cmds: List<Cmd>): Pair<String, Event?> {
     /** A "negative …" answer in place of "unable …". */
     var negativeReply: String? = null
     p.lastAtcAt = simTime
+    if (cmds.any { it !is Cmd.Ack && it !is Cmd.Report && it !is Cmd.Refuse }) p.stats.instructions++
     p.pendingReportAt = null   // any transmission to the plane acknowledges its last report
     val negative = cmds.any { it == Cmd.Ack(AckKind.NEGATIVE) }
     // refusing the plane's request: "unable", or "negative" with no wrong readback to correct

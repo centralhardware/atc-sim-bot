@@ -58,7 +58,16 @@ data class SummaryMsg(
     val timed: Boolean = true,
     /** Every score change of the session, in order. */
     val events: List<ScoreEventDto> = emptyList(),
+    /** Per aircraft you worked, for the debrief. */
+    val flights: List<FlightDebriefDto> = emptyList(),
 ) : ServerMsg
+
+/** One aircraft in the end-of-session debrief: its points, miles flown against the published route, delay and workload. */
+@Serializable
+data class FlightDebriefDto(
+    val cs: String, val departure: Boolean, val points: Int, val trackNm: Int, val nominalNm: Int? = null,
+    val delayS: Int = 0, val instructions: Int = 0, val levelOffs: Int = 0, val outcome: String = "",
+)
 
 /**
  * One score change: [delta] points at sim time [t] for [reason] (a code: landed, handoff, departed, go_around,

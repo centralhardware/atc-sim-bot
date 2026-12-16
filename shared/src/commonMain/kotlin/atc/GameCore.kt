@@ -326,6 +326,13 @@ fun summary(s: Sim, reason: String): SummaryMsg {
         s.scenario.id, s.scenario.name, reason, s.simTime, s.landed, avg, target,
         s.sepLosses, s.goArounds, s.missingHandoffs, s.score, grade(s),
         seed = s.seed.takeIf { s.scenario.timetable.isNotEmpty() }, timed = s.timed, events = s.scoreEvents.toList(),
+        flights = s.planes.filter { !it.ai && it.stats.trackNm > 0 }.map { p ->
+            FlightDebriefDto(
+                p.callsign, p.departure, s.scoreEvents.filter { it.cs.firstOrNull() == p.callsign }.sumOf { it.delta },
+                p.stats.trackNm.roundToInt(), p.stats.nominalNm?.roundToInt(), p.stats.delayS.roundToInt(), p.stats.instructions,
+                p.stats.levelOffs, p.phase.name,
+            )
+        },
     )
 }
 

@@ -26,6 +26,8 @@ const val TCAS_NM = 0.5
 const val TCAS_FT = 600.0
 const val WAKE_GA_MARGIN_NM = 1.5
 const val RUNWAY_OCCUPANCY_S = 55.0
+/** Instructions per arrival before each further one costs a point (back-and-forth headings add up). */
+const val INSTRUCTION_BUDGET = 6
 /** Tower holds a departure while an arrival is this close to the threshold on final. */
 const val DEPARTURE_GAP_NM = 4.0
 /** A scenario departure starts at its stand this long before its recorded take-off time. */
@@ -123,6 +125,8 @@ class Plane(
         set(v) { fsm.process(if (v) ViaStarEvent else ReleaseViaEvent) }
     /** After landing: rollout, taxi-in and parking. */
     var ground: GroundMove? = null
+    /** What the debrief and the efficiency scoring need: miles flown, level-offs, delay, instructions. */
+    val stats = FlightStats()
     /** Before take-off: at the stand, taxiing out, holding short, lining up and rolling. */
     var taxiOut: TaxiOut? = null
     /** The scenario's auto "descend via STAR" has been applied (on the plane's first tick). */
@@ -1130,18 +1134,26 @@ class Sim(val air: Airspace, val rnd: Random = Random.Default, val scenario: Sce
                 goArounds++; award(-5, "go_around", listOf(p), "${p.callsign} go-around (${p.fsm.goAroundReason})")
             }
             Phase.HANDED_OFF -> award(points(2), "handoff", listOf(p), "${p.callsign} handed to tower")
+            Phase.HOLDING, Phase.ORBITING -> p.stats.delayExcused = trafficAhead(p)
             Phase.LANDED -> {
                 val pts = points((if (prev == Phase.HANDED_OFF) 10 else 5) + (if (p.emergency != null) 5 else 0))
                 if (prev != Phase.HANDED_OFF) missingHandoffs++
                 // spacing on final: the next arrival on the same localiser
                 val rwy = p.fsm.rwy
-                if (rwy != null) active().filter { it !== p && it.fsm.rwy === rwy && it.phase.onLocaliser }
-                    .minByOrNull { it.ilsGeometry(rwy).first }?.let { f -> spacing += f.ilsGeometry(rwy).first to wakeSpacing(p.type, f.type) }
+                val follower = rwy?.let { r -> active().filter { it !== p && it.fsm.rwy === r && it.phase.onLocaliser }.minByOrNull { it.ilsGeometry(r).first } }
+                follower?.let { f -> spacing += f.ilsGeometry(rwy).first to wakeSpacing(p.type, f.type) }
                 landed++; award(pts, "landed", listOf(p), "${p.callsign} landed ${p.fsm.rwy?.id}" + if (prev == Phase.HANDED_OFF) "" else " (no handoff)")
+                arrivalDebrief(p)
+                // tight but legal spacing behind it: the follower within a mile of its minimum
+                follower?.let { f ->
+                    val gap = f.ilsGeometry(rwy).first; val need = max(LATERAL_SEP_NM, wakeSpacing(p.type, f.type))
+                    if (!f.ai && gap >= need && gap <= need + 1) award(points(2), "spacing", listOf(f, p), "${f.callsign} %.1f NM behind ${p.callsign} at touchdown (minimum %.0f)".fmt(gap, need))
+                }
                 p.fsm.rwy?.let { r -> runwayBusyUntil[r.id] = if (startGround(p, r)) Double.MAX_VALUE else simTime + RUNWAY_OCCUPANCY_S }
             }
             Phase.LEFT_SECTOR -> if (p.departure && p.alt >= 10000) {
                 departed++; award(points(5), "departed", listOf(p), "${p.callsign} departed")
+                if (p.stats.levelOffs == 0) award(points(2), "climb", listOf(p), "${p.callsign} continuous climb")
             } else if (p.departure) award(-5, "left_low", listOf(p), "${p.callsign} left the sector below 10000 ft")
             else award(-10, "left_sector", listOf(p), "${p.callsign} left the sector")
             Phase.TCAS_RA -> note("${p.callsign} TCAS RA ${if (p.fsm.raSense > 0) "climb" else "descend"}")
@@ -1356,6 +1368,60 @@ class Sim(val air: Airspace, val rnd: Random = Random.Default, val scenario: Sce
         val w = windVec()
         p.vel = unit(p.hdg).let { Vec(it.x * tasNmS + w.x, it.y * tasNmS + w.y) }
         p.pos = p.pos + Vec(p.vel.x * dt, p.vel.y * dt)
+        trackStats(p, dt)
+    }
+
+    /**
+     * Track miles, level-offs (level more than a minute below FL100 before the localiser for an arrival, below FL240
+     * for a departure) and unexcused delay (holding or orbiting with no traffic ahead to make room for).
+     */
+    private fun trackStats(p: Plane, dt: Double) {
+        val st = p.stats
+        if (st.nominalNm == null && !p.departure) st.nominalNm = nominalTrack(p)
+        st.trackNm += p.vel.len() * dt
+        val ceiling = if (p.departure) 24000.0 else 10000.0
+        val level = abs(p.vs) < 100 && p.alt < ceiling && p.alt > MISSED_APPROACH_ALT + 500 && !p.phase.onLocaliser && p.phase != Phase.VISUAL
+        if (!level) st.levelSince = null
+        else if (st.levelSince == null) st.levelSince = simTime
+        else if (simTime - st.levelSince!! > 60 && !st.levelCounted) { st.levelOffs++; st.levelCounted = true }
+        if (!level) st.levelCounted = false
+        if ((p.phase == Phase.HOLDING || p.phase == Phase.ORBITING) && !st.delayExcused) st.delayS += dt
+    }
+
+    /** The published way in: to the STAR entry, along the STAR, then straight to the runway threshold. */
+    private fun nominalTrack(p: Plane): Double {
+        val legs = p.fsm.star.legs
+        val rwy = air.runway(p.expectedRunway)
+        return (legs.first().fix.pos - p.pos).len() + legs.zipWithNext { a, b -> (b.fix.pos - a.fix.pos).len() }.sum() +
+            (rwy?.let { (legs.last().fix.pos - it.thr).len() } ?: 0.0)
+    }
+
+    /** An arrival for the same runway ahead that [p] is within twice the in-trail minimum of: delay it causes is excused. */
+    private fun trafficAhead(p: Plane): Boolean {
+        val r = air.runway(p.expectedRunway) ?: return false
+        val now = toThreshold(p, r)
+        return active().any { o ->
+            o !== p && !o.departure && o.expectedRunway == r.id &&
+                toThreshold(o, r).let { ahead -> ahead < now && now - ahead < 2 * max(LATERAL_SEP_NM, wakeSpacing(o.type, p.type)) }
+        }
+    }
+
+    /** The efficiency, descent, delay and workload items of a landed arrival (see the HELP page's scoring section). */
+    private fun arrivalDebrief(p: Plane) {
+        val st = p.stats
+        st.nominalNm?.let { nominal ->
+            val extra = st.trackNm - nominal
+            val pts = (5 - extra / 4).roundToInt().coerceIn(-5, 5)
+            if (pts != 0) award(if (pts > 0) points(pts) else pts, "efficiency", listOf(p),
+                "${p.callsign} flew %.0f NM, %s the published %.0f".fmt(st.trackNm, if (extra < 0) "%.0f less than".fmt(-extra) else "%.0f more than".fmt(extra), nominal))
+        }
+        if (st.levelOffs == 0) award(points(2), "descent", listOf(p), "${p.callsign} continuous descent")
+        (st.delayS / 120).toInt().coerceAtMost(5).takeIf { it > 0 }?.let {
+            award(-it, "delay", listOf(p), "${p.callsign} %.0f min holding or orbiting with nobody ahead".fmt(st.delayS / 60))
+        }
+        (st.instructions - INSTRUCTION_BUDGET).coerceIn(0, 5).takeIf { it > 0 }?.let {
+            award(-it, "workload", listOf(p), "${p.callsign} ${st.instructions} instructions (budget $INSTRUCTION_BUDGET)")
+        }
     }
 
     private fun checkSeparation(ev: MutableList<Event>) {

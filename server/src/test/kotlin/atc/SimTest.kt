@@ -233,6 +233,21 @@ class SimTest {
         return p
     }
 
+    @Test fun aLandingIsDebriefed() {
+        val sim = sim()
+        val p = onFinal(sim, "MAS90", 8.0, "A320")
+        // eight speed changes: two over the instruction budget
+        repeat(8) { sim.apply(p, parseCommands(if (it % 2 == 0) "S170" else "S180")!!) }
+        var t = 0
+        while (!p.phase.terminal && t < 600) { sim.tick(1.0); t++ }
+        assertEquals(Phase.LANDED, p.phase)
+        val mine = sim.scoreEvents.filter { p.callsign in it.cs }.associate { it.reason to it.delta }
+        assertEquals(-(8 + 1 - INSTRUCTION_BUDGET).coerceAtMost(5), mine["workload"], mine.toString())  // the ILS clearance counts too
+        assertEquals(2, mine["descent"], "no level-off on the glide path: $mine")
+        assertTrue("efficiency" in mine, "track miles scored: $mine")
+        assertTrue(p.stats.trackNm in 7.0..9.0, "flew ${p.stats.trackNm} NM")
+    }
+
     @Test fun wakeViolationPenalisedAndTooCloseGoesAround() {
         val sim = sim()
         onFinal(sim, "HVY1", 3.0, "A330")

@@ -80,6 +80,15 @@ private val HELP = listOf(
             e("Deviation", "Weather deviation", "Approve (optionally limited) or refuse a deviation.", listOf("DEV OK", "DEV OK L20", "DEV NO"),
                 listOf("deviation approved", "deviation approved up to 20 degrees left", "unable deviation")),
         )),
+    HelpSection("Scoring",
+        "Arrivals: landed +10 (+5 without a handoff), handed to tower +2, emergency +5. Track miles against the published STAR " +
+            "and approach: up to +5 for flying close to it (shortcuts count), down to −5 for long vectors. Continuous descent " +
+            "(no level-off over a minute below FL100) +2. Tight but legal spacing on final, within 1 NM of the minimum, +2. " +
+            "Holding or orbiting with nobody ahead −1 per 2 min; more than $INSTRUCTION_BUDGET instructions to one aircraft −1 " +
+            "each. Departures: out above FL100 +5, continuous climb +2. Separation loss −5, wake spacing −3, go-around −5, " +
+            "leaving the sector −10 (a departure below FL100 −5), collision −100. The end card lists each aircraft and what " +
+            "cost points, with what would have avoided it.",
+        emptyList()),
     HelpSection("Departures",
         "In the departure position (or with departures on), aircraft taxi out and take off when the runway is free; they call " +
             "airborne on their SID. Climb them via the SID or to a level, and they leave the sector above FL100.",

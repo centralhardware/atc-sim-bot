@@ -83,6 +83,18 @@ class GroundMove(val fsm: PlaneFsm, val rwy: Runway, val exitAlong: Double, val 
     var vacated = false
 }
 
+/** Per flight, for scoring and the debrief. */
+class FlightStats {
+    var trackNm = 0.0
+    var nominalNm: Double? = null
+    var levelOffs = 0
+    var levelSince: Double? = null
+    var levelCounted = false
+    var delayS = 0.0
+    var delayExcused = false
+    var instructions = 0
+}
+
 enum class TaxiOutStage { STAND, TAXI_OUT, HOLDING, LINEUP, TAKEOFF }
 
 /** A departure before take-off: its stand, the taxi route to the holding point of [rwy], and where it lines up. */
