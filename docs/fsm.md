@@ -196,6 +196,7 @@ state flight {
             
             [*] --> ON_STAR
             ON_STAR --> ON_STAR : DirectEvent
+            ON_STAR --> ON_STAR : StarEvent
             ON_STAR --> DIRECT : DirectEvent
             ON_STAR --> ON_STAR : IlsEvent
             ON_STAR --> APPROACH_TRANSITION : IlsEvent
@@ -204,10 +205,12 @@ state flight {
             ON_STAR --> DEVIATING : DeviationEvent
             VECTORED --> HOLDING : HoldEvent
             VECTORED --> ON_STAR : ResumeStarEvent
+            VECTORED --> ON_STAR : StarEvent
             VECTORED --> DEVIATING : DeviationEvent
             VECTORED --> VECTORED : HeadingEvent
             DIRECT --> HOLDING : HoldEvent
             DIRECT --> ON_STAR : ResumeStarEvent
+            DIRECT --> ON_STAR : StarEvent
             DIRECT --> DEVIATING : DeviationEvent
             DIRECT --> VECTORED : Sensed
             APPROACH_TRANSITION --> HOLDING : HoldEvent
@@ -215,10 +218,13 @@ state flight {
             APPROACH_TRANSITION --> CLEARED : Sensed
             HOLDING --> HOLDING : HoldEvent
             HOLDING --> ON_STAR : ResumeStarEvent
+            HOLDING --> ON_STAR : StarEvent
             DEVIATING --> ON_STAR : ResumeStarEvent
+            DEVIATING --> ON_STAR : StarEvent
             DEVIATING --> VECTORED : Sensed
             CLEARED --> HOLDING : HoldEvent
             CLEARED --> ON_STAR : ResumeStarEvent
+            CLEARED --> ON_STAR : StarEvent
             CLEARED --> CLEARED : HeadingEvent
         }
         DEPARTING
@@ -289,6 +295,7 @@ DEPARTING --> DIRECT : DirectEvent
 ORBITING --> VECTORED : HeadingEvent
 ORBITING --> DIRECT : DirectEvent
 ORBITING --> ON_STAR : ResumeStarEvent
+ORBITING --> ON_STAR : StarEvent
 ORBITING --> HOLDING : HoldEvent
 INTERCEPTING --> CLEARED : HeadingEvent
 INTERCEPTING --> DIRECT : DirectEvent
@@ -303,6 +310,7 @@ HANDED_OFF --> LANDED : Sensed
 GO_AROUND --> VECTORED : HeadingEvent
 GO_AROUND --> DIRECT : DirectEvent
 GO_AROUND --> ON_STAR : ResumeStarEvent
+GO_AROUND --> ON_STAR : StarEvent
 GO_AROUND --> HOLDING : HoldEvent
 IN_FLIGHT --> TCAS_RA : Sensed
 ```

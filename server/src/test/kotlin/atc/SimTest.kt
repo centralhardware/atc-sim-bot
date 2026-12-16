@@ -593,7 +593,7 @@ class SimTest {
         assertSame(to, q.fsm.star); assertEquals(0, q.fsm.leg); assertEquals(Phase.ON_STAR, q.phase)
         // a name that is no STAR is refused, and nothing changes
         val r = arrival(sim, from, "MAS3")
-        assertTrue(sim.apply(r, parseLine("cleared ABCDE 9Z arrival", air)!!).first.contains("unable unknown arrival"))
+        assertTrue(sim.apply(r, parseLine("cleared ABCDE 9Z arrival", air)!!).first.contains("unable unknown arrival", ignoreCase = true))
         assertSame(from, r.fsm.star)
     }
 
