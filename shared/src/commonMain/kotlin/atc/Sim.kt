@@ -281,7 +281,7 @@ class Sim(val air: Airspace, val rnd: Random = Random.Default, val scenario: Sce
      * and is on the scope from its lift-off; otherwise it is already airborne at 1500 ft past the far end.
      */
     fun spawnDeparture(callsign: String? = null, typeCode: String? = null, rwyId: String = "", exit: Double? = null, fromStand: Boolean = false): Plane? {
-        val rwy = air.runways.firstOrNull { it.id == rwyId && it.active } ?: air.runways.filter { it.active }.random(rnd)
+        val rwy = air.runways.firstOrNull { it.id == rwyId && (it.active || it.departures) } ?: departureRunway()
         val airline = air.def.airlines.flatMap { a -> List(a.weight) { a } }.random(rnd)
         val icao = callsign?.takeWhile { it.isLetter() } ?: airline.icao
         val known = air.def.airlines.firstOrNull { it.icao == icao }
@@ -305,6 +305,13 @@ class Sim(val air: Airspace, val rnd: Random = Random.Default, val scenario: Sce
         if (!(fromStand && startTaxiOut(p, rwy))) airborne(p, rwy)
         planes += p; markAi(p); spawned++
         return p
+    }
+
+    /** A runway for a generated departure, by each runway's published share (any runway in use when none has one). */
+    private fun departureRunway(): Runway {
+        val use = air.runways.filter { it.departures }.ifEmpty { return air.runways.filter { it.active }.random(rnd) }
+        var x = rnd.nextDouble() * use.sumOf { it.departureShare }
+        return use.firstOrNull { x -= it.departureShare; x < 0 } ?: use.last()
     }
 
     /** Into the air off [rwy]: the SID from where it is, and the controller's clock starts. */

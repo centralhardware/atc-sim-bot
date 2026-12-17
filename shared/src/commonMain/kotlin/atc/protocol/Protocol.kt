@@ -11,7 +11,7 @@ val ProtocolJson = Json { classDiscriminator = "type"; ignoreUnknownKeys = true;
 
 @Serializable sealed interface ServerMsg
 
-@Serializable data class RunwayDto(val id: String, val x: Double, val y: Double, val course: Double, val active: Boolean)
+@Serializable data class RunwayDto(val id: String, val x: Double, val y: Double, val course: Double, val active: Boolean, val departures: Boolean = false)
 @Serializable data class FixDto(val name: String, val x: Double, val y: Double, val entry: Boolean)
 @Serializable data class StarDto(val name: String, val runway: String, val legs: List<String>)
 

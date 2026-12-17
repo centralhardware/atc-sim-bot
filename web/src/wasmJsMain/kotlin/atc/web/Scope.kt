@@ -168,6 +168,9 @@ fun Scope(store: Store, mono: FontFamily, modifier: Modifier) {
                             drawLine(MAP_LINE, Offset(t.x - px, t.y - py), Offset(t.x + px, t.y + py), 1f)
                         }
                         drawText(measurer, r.id, toScreen(r.x - ux * 0.8, r.y - uy * 0.8) + Offset(5f, 2f), label.copy(color = RWY))
+                    } else if (r.departures) {
+                        // departures only: no approach centreline, the label marks it in use
+                        drawText(measurer, "${r.id} DEP", toScreen(r.x - ux * 0.8, r.y - uy * 0.8) + Offset(5f, 2f), label.copy(color = RWY))
                     }
                 }
                 static?.fixes?.forEach { f ->

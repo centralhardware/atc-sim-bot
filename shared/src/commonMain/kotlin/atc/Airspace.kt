@@ -10,6 +10,8 @@ import kotlin.math.*
     val endLat: Double, val endLon: Double, val active: Boolean,
     /** The localiser antenna (AD 2.19): the ILS course runs from the threshold through it. */
     val locLat: Double? = null, val locLon: Double? = null,
+    /** Share of the generated departures off this runway; one may take departures without being in use for arrivals. */
+    val departureShare: Double = 0.0,
 )
 @Serializable data class FixDef(val name: String, val lat: Double, val lon: Double, val entry: Boolean, val approximate: Boolean)
 @Serializable data class TypeDef(
@@ -56,7 +58,10 @@ fun norm360(d: Double) = ((d % 360) + 360) % 360
 fun angleDiff(from: Double, to: Double): Double { val d = norm360(to - from); return if (d > 180) d - 360 else d }
 fun unit(bearing: Double) = Vec(sin(rad(bearing)), cos(rad(bearing)))
 
-class Runway(val id: String, val thr: Vec, val course: Double, val elevationFt: Int, val active: Boolean)
+class Runway(val id: String, val thr: Vec, val course: Double, val elevationFt: Int, val active: Boolean, val departureShare: Double = 0.0) {
+    /** Departures take off here (an arrival runway may take some too). */
+    val departures get() = departureShare > 0
+}
 class Fix(val name: String, val pos: Vec, val entry: Boolean)
 class StarLeg(val fix: Fix, val altFt: Int?, val speedKt: Int?)
 class Star(val name: String, val runway: String, val legs: List<StarLeg>) {
@@ -81,7 +86,7 @@ class Airspace(val def: AirspaceDef) {
         val thr = toVec(it.lat, it.lon)
         // the published localiser course where there is one, else the runway's own bearing
         val toward = if (it.locLat != null && it.locLon != null) toVec(it.locLat, it.locLon) else toVec(it.endLat, it.endLon)
-        Runway(it.id, thr, (toward - thr).bearing(), it.elevationFt, it.active)
+        Runway(it.id, thr, (toward - thr).bearing(), it.elevationFt, it.active, it.departureShare)
     }
     val fixes = def.fixes.map { Fix(it.name, toVec(it.lat, it.lon), it.entry) }
     val types = def.types.associateBy { it.code }

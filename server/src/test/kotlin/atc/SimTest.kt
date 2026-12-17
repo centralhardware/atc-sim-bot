@@ -600,6 +600,20 @@ class SimTest {
 
     // ---- end of the STAR: approach clearances and the clearance limit, on every real STAR ----
 
+    @Test fun departuresSplitByRunwayShareAndFlyThatRunwaysSid() {
+        val sim = sim()
+        val off = (1..400).mapNotNull { sim.spawnDeparture() }.groupingBy { it.sid?.runway ?: "none" }.eachCount()
+        val share = air.runways.filter { it.departures }.associate { it.id to it.departureShare }
+        assertEquals(share.keys, off.keys, "every departure runway used, every departure on a SID: $off")
+        // the biggest share takes the most departures
+        assertEquals(share.maxBy { it.value }.key, off.maxBy { it.value }.key, off.toString())
+        // a departures-only runway takes no arrivals: no STAR leads to it, ILS refused
+        for (r in air.runways.filter { it.departures && !it.active }) {
+            assertTrue(air.stars.none { it.runway == r.id }, r.id)
+            assertNull(air.runway(r.id))
+        }
+    }
+
     @Test fun aStarCanBeReassigned() {
         val from = air.stars.first(); val to = air.stars.first { it.entry !== from.entry && it.legs.size >= 3 }
         val spoken = "${to.name.substringBefore(' ')} ${Phrase.digits(to.name.substringAfter(' ').dropLast(1))} ${phonetic(to.name.last())} arrival"

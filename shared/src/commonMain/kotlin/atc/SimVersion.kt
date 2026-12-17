@@ -6,4 +6,4 @@ package atc
  * the data files); a UI, server or refactoring change leaves it alone. GoldenReplayTest fails when the behaviour changes
  * without a bump. BUILD_ID (the git SHA) is only for display and debugging.
  */
-const val SIM_VERSION = 5
+const val SIM_VERSION = 6

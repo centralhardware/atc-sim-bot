@@ -66,7 +66,7 @@ class GameCore(
 
     fun staticMsg() = StaticMsg(
         sectorNm = SECTOR_NM, build = buildId,
-        runways = air.runways.map { RunwayDto(it.id, it.thr.x, it.thr.y, it.course, it.active) },
+        runways = air.runways.map { RunwayDto(it.id, it.thr.x, it.thr.y, it.course, it.active, it.departures) },
         fixes = air.fixes.map { FixDto(it.name, it.pos.x, it.pos.y, it.entry) },
         stars = air.stars.map { s -> StarDto(s.name, s.runway, s.legs.map { it.fix.name }) },
         coastline = coastline,
