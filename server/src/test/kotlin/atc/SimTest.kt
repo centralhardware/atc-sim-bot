@@ -600,6 +600,37 @@ class SimTest {
 
     // ---- end of the STAR: approach clearances and the clearance limit, on every real STAR ----
 
+    @Test fun aReleaseNeverSendsAnArrivalAround() {
+        // a departure holding short of the arrival runway, for each arrival distance: tower's release must never cause
+        // a "runway occupied" go-around, and must not wait for an arrival that is far enough out
+        val mixed = air.runways.first { it.active && it.departures }
+        var released = 0; var held = 0
+        for (nm in listOf(2.0, 3.0, 4.0, 5.0, 6.0, 8.0, 12.0)) {
+            val sim = sim()
+            val dep = (1..20).firstNotNullOf { sim.spawnDeparture(rwyId = mixed.id, fromStand = true)?.takeIf { it.taxiOut != null } }
+            var t = 0
+            while (dep.taxiOut?.stage.let { it != null && it != TaxiOutStage.HOLDING } && t < 3000) { sim.tick(1.0); t++ }
+            val fresh = onFinalTo(sim, mixed, "MAS${10 + nm.toInt()}", nm)
+            val clear = sim.takeoffClear(dep, mixed)
+            if (clear) released++ else held++
+            t = 0
+            while (!fresh.phase.terminal && fresh.phase != Phase.GO_AROUND && t < 900) { sim.tick(1.0); t++ }
+            if (clear) assertEquals(Phase.LANDED, fresh.phase, "released with an arrival at $nm NM: ${fresh.fsm.goAroundReason}")
+        }
+        assertTrue(released > 0 && held > 0, "released $released, held $held")
+    }
+
+    private fun onFinalTo(sim: Sim, r: Runway, cs: String, nm: Double): Plane {
+        val pos = r.thr + unit(r.course + 180).let { Vec(it.x * nm, it.y * nm) }
+        val p = Plane(cs, "x", air.types.getValue("A320"), pos, r.elevationFt + nm * GS_FT_PER_NM, r.course, 150.0, star)
+        p.vel = unit(r.course).let { Vec(it.x * 150 / 3600, it.y * 150 / 3600) }
+        sim.planes += p
+        sim.apply(p, parseCommands("H${r.course.toInt()} ILS ${r.id}")!!)
+        p.fsm.process(Sensed(Facts(locCapture = true)))
+        p.fsm.process(Sensed(Facts(gsCapture = true)))
+        return p
+    }
+
     @Test fun departuresSplitByRunwayShareAndFlyThatRunwaysSid() {
         val sim = sim()
         val off = (1..400).mapNotNull { sim.spawnDeparture() }.groupingBy { it.sid?.runway ?: "none" }.eachCount()

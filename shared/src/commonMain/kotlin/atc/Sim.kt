@@ -31,7 +31,12 @@ const val TOWER_GA_MARGIN_NM = 0.3
 /** Instructions per arrival before each further one costs a point (back-and-forth headings add up). */
 const val INSTRUCTION_BUDGET = 6
 /** Tower holds a departure while an arrival is this close to the threshold on final. */
-const val DEPARTURE_GAP_NM = 4.0
+/** An arrival this close to the threshold with the runway occupied goes around. */
+const val RUNWAY_CHECK_NM = 1.0
+/** Tower's margin on its own release prediction: the runway must be free this long before the arrival is at [RUNWAY_CHECK_NM]. */
+const val RELEASE_MARGIN_S = 10.0
+const val LINEUP_KT = 10.0
+const val ROLL_ACCEL_KT_S = 4.0
 /** A scenario departure starts at its stand this long before its recorded take-off time. */
 const val TAXI_OUT_LEAD_S = 360.0
 /** Time at the stand before it starts to taxi. */
@@ -342,11 +347,25 @@ class Sim(val air: Airspace, val rnd: Random = Random.Default, val scenario: Sce
         return true
     }
 
-    /** The tower's take-off clearance: runway free, nobody else lining up or rolling, no arrival inside [DEPARTURE_GAP_NM]. */
-    fun takeoffClear(p: Plane, r: Runway): Boolean =
-        !runwayBusy(r) &&
-            planes.none { o -> o !== p && o.taxiOut?.let { it.rwy.id == r.id && (it.stage == TaxiOutStage.LINEUP || it.stage == TaxiOutStage.TAKEOFF) } == true } &&
-            active().none { o -> !o.departure && o.fsm.rwy?.id == r.id && (o.phase.onLocaliser || o.phase == Phase.VISUAL) && o.ilsGeometry(r).first in -0.5..DEPARTURE_GAP_NM }
+    /**
+     * The tower's take-off clearance: runway free, nobody else lining up or rolling, and the departure off the runway
+     * (line-up plus the roll to lift-off, with [RELEASE_MARGIN_S]) before any arrival for it reaches [RUNWAY_CHECK_NM],
+     * at that arrival's own groundspeed: a release never makes an arrival go around.
+     */
+    fun takeoffClear(p: Plane, r: Runway): Boolean {
+        if (runwayBusy(r)) return false
+        if (planes.any { o -> o !== p && o.taxiOut?.let { it.rwy.id == r.id && (it.stage == TaxiOutStage.LINEUP || it.stage == TaxiOutStage.TAKEOFF) } == true }) return false
+        val occupy = (p.taxiOut?.let { (it.lineUp - p.pos).len() / LINEUP_KT * 3600 } ?: 0.0) + rotateKt(p) / ROLL_ACCEL_KT_S + RELEASE_MARGIN_S
+        return active().none { o ->
+            // inbound to this runway, cleared or expected; one on a downwind (heading away) is not yet a factor
+            !o.departure && !o.phase.terminal && (o.fsm.rwy?.id ?: o.expectedRunway) == r.id &&
+                (o.phase.onLocaliser || o.phase == Phase.VISUAL || abs(angleDiff(o.hdg, r.course)) < 90) && o.ilsGeometry(r).first.let { along ->
+                along > -0.5 && (along - RUNWAY_CHECK_NM).coerceAtLeast(0.0) / max(o.vel.len() * 3600, 60.0) * 3600 < occupy
+            }
+        }
+    }
+
+    private fun rotateKt(p: Plane) = if (p.type.heavy) 160.0 else 145.0
 
     /** Stand, taxi out at 18 kt (8 in turns) behind traffic, hold short, line up at 10 kt, roll at 4 kt/s, lift off. */
     private fun taxiOutTick(p: Plane, m: TaxiOut, dt: Double, ev: MutableList<Event>) {
@@ -368,16 +387,16 @@ class Sim(val air: Airspace, val rnd: Random = Random.Default, val scenario: Sce
             TaxiOutStage.HOLDING -> if (takeoffClear(p, m.rwy)) { m.stage = TaxiOutStage.LINEUP; runwayBusyUntil[m.rwy.id] = Double.MAX_VALUE }
             TaxiOutStage.LINEUP -> {
                 val d = m.lineUp - p.pos
-                val step = 10.0 / 3600 * dt
-                p.ias = 10.0
+                val step = LINEUP_KT / 3600 * dt
+                p.ias = LINEUP_KT
                 if (d.len() <= step) { p.pos = m.lineUp; p.hdg = m.rwy.course; p.ias = 0.0; m.stage = TaxiOutStage.TAKEOFF }
                 else { p.hdg = d.bearing(); p.pos = p.pos + Vec(d.x / d.len() * step, d.y / d.len() * step) }
             }
             TaxiOutStage.TAKEOFF -> {
-                p.ias += 4.0 * dt
+                p.ias += ROLL_ACCEL_KT_S * dt
                 val step = p.ias / 3600 * dt
                 p.pos = p.pos + Vec(u.x * step, u.y * step)
-                if (p.ias >= if (p.type.heavy) 160.0 else 145.0) {
+                if (p.ias >= rotateKt(p)) {
                     p.taxiOut = null
                     p.alt = m.rwy.elevationFt + 35.0; p.vel = Vec(u.x * p.ias / 3600, u.y * p.ias / 3600)
                     runwayBusyUntil[m.rwy.id] = simTime
@@ -1214,7 +1233,7 @@ class Sim(val air: Airspace, val rnd: Random = Random.Default, val scenario: Sce
         val goAround = if (!ph.onLocaliser) null else when {
             wakeGa -> "wake turbulence"
             along < 3 && windshear(p) -> "windshear"
-            along < 1.0 && runwayBusy(rwy) -> "runway occupied"
+            along < RUNWAY_CHECK_NM && runwayBusy(rwy) -> "runway occupied"
             ph == Phase.HANDED_OFF && tooCloseBehind(p, rwy, along) -> "too close behind traffic, tower's instruction"
             along < 3 && p.alt > gsAlt + 500 -> "unstable, too high"
             atThreshold && !(p.fsm.onGs && p.alt - rwy.elevationFt < 300) -> "not stabilised"
