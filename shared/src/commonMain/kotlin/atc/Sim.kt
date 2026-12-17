@@ -37,6 +37,11 @@ const val RUNWAY_CHECK_NM = 1.0
 const val RELEASE_MARGIN_S = 10.0
 const val LINEUP_KT = 10.0
 const val ROLL_ACCEL_KT_S = 4.0
+/** Approach speed tower assumes when sizing a gap. */
+const val FINAL_KT = 150.0
+/** A release request unanswered this long costs a point (once); a "hold" is asked again after [RELEASE_REASK_S]. */
+const val RELEASE_ANSWER_S = 120.0
+const val RELEASE_REASK_S = 180.0
 /** A scenario departure starts at its stand this long before its recorded take-off time. */
 const val TAXI_OUT_LEAD_S = 360.0
 /** Time at the stand before it starts to taxi. */
@@ -136,6 +141,10 @@ class Plane(
     val stats = FlightStats()
     /** Before take-off: at the stand, taxiing out, holding short, lining up and rolling. */
     var taxiOut: TaxiOut? = null
+    /** Tower's release request for this departure, when it needs one (see [Sim.needsRelease]). */
+    var release = ReleaseState.NONE
+    var releaseAskedAt = 0.0
+    var releasePenalised = false
     /** The scenario's auto "descend via STAR" has been applied (on the plane's first tick). */
     var viaStarInit: Boolean
         get() = fsm.vertical != VerticalMode.INIT
@@ -198,6 +207,12 @@ sealed interface Event {
 }
 
 enum class Position { APPROACH, DEPARTURE }
+
+/** A departure's release, when tower has to ask for one. */
+enum class ReleaseState { NONE, REQUESTED, RELEASED, HELD }
+
+/** Tower asked for a gap of [nm] behind [after] on [rwy] to get [dep] away; scored when [after] lands. */
+data class GapRequest(val rwy: String, val after: String, val nm: Int, val dep: String, val at: Double)
 
 class Sim(val air: Airspace, val rnd: Random = Random.Default, val scenario: Scenario = Scenario.CLASSIC, val departures: Boolean = false,
           /** Varies a recorded timetable per session; 0 = the exact recording. */
@@ -367,6 +382,103 @@ class Sim(val air: Airspace, val rnd: Random = Random.Default, val scenario: Sce
 
     private fun rotateKt(p: Plane) = if (p.type.heavy) 160.0 else 145.0
 
+    // ---- coordination with tower ----
+
+    /** Tower coordinates with the player (release requests, gap requests, its messages); off in bare test sims. */
+    var towerCoordination = false
+    /** "Stop departures": every departure needs an individual release until resumed. */
+    var departuresStopped = false
+    /** Tower's lines for the game to show and speak: callsign (or null) and text, drained by it. */
+    val towerNotes = mutableListOf<Pair<String?, String>>()
+    val gapRequests = mutableListOf<GapRequest>()
+    private val sidCrossCache = mutableMapOf<String, Boolean>()
+
+    /** The departure's SID crosses the final approach (15 NM out) of another runway arrivals are landing on. */
+    fun sidCrossesArrivals(p: Plane, r: Runway): Boolean {
+        val sid = p.sid ?: return false
+        return sidCrossCache.getOrPut(sid.name) {
+            val path = listOf(r.thr) + sid.legs.map { it.fix.pos }
+            air.runways.filter { a -> a.id != r.id && a.active && air.stars.any { it.runway == a.id } }.any { a ->
+                val far = a.thr + unit(a.course + 180).let { Vec(it.x * 15, it.y * 15) }
+                path.zipWithNext().any { (x, y) -> segmentsCross(x, y, a.thr, far) }
+            }
+        }
+    }
+
+    /** Release by the player needed: departures stopped, or a SID across the arrivals. */
+    fun needsRelease(p: Plane, r: Runway) = towerCoordination && (departuresStopped || sidCrossesArrivals(p, r))
+
+    /** Nautical miles of gap behind an arrival that let a departure off its runway before the next one is at [RUNWAY_CHECK_NM]. */
+    fun gapNeededNm(p: Plane, r: Runway): Int {
+        val occupy = (p.taxiOut?.let { (it.lineUp - p.pos).len() / LINEUP_KT * 3600 } ?: 0.0) + rotateKt(p) / ROLL_ACCEL_KT_S + RELEASE_MARGIN_S
+        return ceil((RUNWAY_OCCUPANCY_S + occupy) * FINAL_KT / 3600 + RUNWAY_CHECK_NM).toInt()
+    }
+
+    /** Inbound arrivals for [r], nearest first, with their distance to the threshold. */
+    private fun inboundTo(r: Runway) = active().filter { o ->
+        !o.departure && !o.phase.terminal && (o.fsm.rwy?.id ?: o.expectedRunway) == r.id &&
+            (o.phase.onLocaliser || o.phase == Phase.VISUAL || abs(angleDiff(o.hdg, r.course)) < 90)
+    }.map { it to it.ilsGeometry(r).first }.filter { it.second > -0.5 }.sortedBy { it.second }
+
+    /** Tower's side of a departure holding short: release requests and gap requests. True when it may go. */
+    private fun towerTick(p: Plane, r: Runway): Boolean {
+        if (!towerCoordination) return true
+        val held = !takeoffClear(p, r)
+        // a gap behind the next arrival, asked once per departure kept waiting by arrivals (arrivals are the player's)
+        if (held && !runwayBusy(r) && gapRequests.none { it.dep == p.callsign } && position == Position.APPROACH) {
+            val (lead, _) = inboundTo(r).firstOrNull { !it.first.ai } ?: (null to 0.0)
+            if (lead != null && gapRequests.none { it.rwy == r.id && it.after == lead.callsign }) {
+                val nm = gapNeededNm(p, r)
+                gapRequests += GapRequest(r.id, lead.callsign, nm, p.callsign, simTime)
+                towerNotes += p.callsign to "Tower: holding ${p.callsign} short of ${r.id}, request $nm miles behind ${lead.callsign}"
+            }
+        }
+        if (!needsRelease(p, r)) return true
+        when (p.release) {
+            ReleaseState.RELEASED -> return true
+            ReleaseState.NONE -> {
+                p.release = ReleaseState.REQUESTED; p.releaseAskedAt = simTime
+                val why = if (departuresStopped) "" else ", ${p.sid?.name} crosses the ${r.id} arrivals"
+                towerNotes += p.callsign to "Tower: request release ${p.callsign}, runway ${r.id}$why"
+            }
+            ReleaseState.REQUESTED -> if (simTime - p.releaseAskedAt > RELEASE_ANSWER_S && !p.releasePenalised) {
+                p.releasePenalised = true
+                award(-1, "unanswered", listOf(p), "release request for ${p.callsign} not answered")
+                towerNotes += p.callsign to "Tower: ${p.callsign} still waiting for release, runway ${r.id}"
+            }
+            ReleaseState.HELD -> if (simTime - p.releaseAskedAt > RELEASE_REASK_S) {
+                p.release = ReleaseState.REQUESTED; p.releaseAskedAt = simTime; p.releasePenalised = false
+                towerNotes += p.callsign to "Tower: request release ${p.callsign} again, runway ${r.id}"
+            }
+        }
+        return false
+    }
+
+    /** The player's answer to tower about one departure: released, or hold. Returns tower's acknowledgement. */
+    fun answerRelease(p: Plane, released: Boolean): String {
+        val m = p.taxiOut ?: return "Tower: ${p.callsign} is airborne"
+        if (released) p.release = ReleaseState.RELEASED
+        else { p.release = ReleaseState.HELD; p.releaseAskedAt = simTime; p.releasePenalised = false }
+        return if (released) "Tower: ${p.callsign} released, runway ${m.rwy.id}" else "Tower: holding ${p.callsign} at ${m.rwy.id}"
+    }
+
+    /** Stop or resume departures, as the player tells tower. */
+    fun setDeparturesStopped(stop: Boolean): String {
+        departuresStopped = stop
+        if (!stop) planes.forEach { if (it.taxiOut != null && it.release != ReleaseState.HELD) it.release = ReleaseState.NONE }
+        return if (stop) "Tower: departures stopped, each needs a release" else "Tower: departures resumed"
+    }
+
+    /** A gap request is settled when the arrival it is behind lands: the next one far enough back, or not. */
+    private fun settleGap(lead: Plane, r: Runway) {
+        val g = gapRequests.firstOrNull { it.after == lead.callsign && it.rwy == r.id } ?: return
+        gapRequests -= g
+        val next = inboundTo(r).firstOrNull { it.first !== lead }
+        val gap = next?.second
+        if (gap == null || gap >= g.nm - 0.5) award(1, "gap", listOf(lead), "gap behind ${lead.callsign} for ${g.dep}" + (gap?.let { " (%.1f NM)".fmt(it) } ?: ""))
+        else award(-1, "gap", listOf(next.first), "no gap behind ${lead.callsign} for ${g.dep} (%.1f NM of ${g.nm})".fmt(gap))
+    }
+
     /** Stand, taxi out at 18 kt (8 in turns) behind traffic, hold short, line up at 10 kt, roll at 4 kt/s, lift off. */
     private fun taxiOutTick(p: Plane, m: TaxiOut, dt: Double, ev: MutableList<Event>) {
         val u = unit(m.rwy.course)
@@ -374,7 +486,7 @@ class Sim(val air: Airspace, val rnd: Random = Random.Default, val scenario: Sce
             TaxiOutStage.STAND -> if (simTime >= m.readyAt) { m.stage = TaxiOutStage.TAXI_OUT; standsInUse -= m.stand.ref }
             TaxiOutStage.TAXI_OUT -> {
                 val target = m.path.firstOrNull()
-                if (target == null) { m.stage = TaxiOutStage.HOLDING; p.ias = 0.0; return }
+                if (target == null) { m.stage = TaxiOutStage.HOLDING; m.holdingSince = simTime; p.ias = 0.0; return }
                 val d = target - p.pos
                 val brg = if (d.len() > 1e-6) d.bearing() else p.hdg
                 val next = m.path.getOrNull(1)
@@ -384,7 +496,7 @@ class Sim(val air: Airspace, val rnd: Random = Random.Default, val scenario: Sce
                 val step = spd / 3600 * dt
                 if (d.len() <= step) { p.pos = target; m.path.removeFirst() } else p.pos = p.pos + Vec(d.x / d.len() * step, d.y / d.len() * step)
             }
-            TaxiOutStage.HOLDING -> if (takeoffClear(p, m.rwy)) { m.stage = TaxiOutStage.LINEUP; runwayBusyUntil[m.rwy.id] = Double.MAX_VALUE }
+            TaxiOutStage.HOLDING -> if (towerTick(p, m.rwy) && takeoffClear(p, m.rwy)) { m.stage = TaxiOutStage.LINEUP; runwayBusyUntil[m.rwy.id] = Double.MAX_VALUE }
             TaxiOutStage.LINEUP -> {
                 val d = m.lineUp - p.pos
                 val step = LINEUP_KT / 3600 * dt
@@ -1159,11 +1271,13 @@ class Sim(val air: Airspace, val rnd: Random = Random.Default, val scenario: Sce
             Phase.GO_AROUND -> {
                 p.cmdHdg = p.fsm.rwy?.course ?: p.hdg; p.turnDir = null
                 p.cmdAlt = MISSED_APPROACH_ALT; p.cmdIas = 200.0
+                gapRequests.removeAll { it.after == p.callsign }
                 goArounds++; award(-5, "go_around", listOf(p), "${p.callsign} go-around (${p.fsm.goAroundReason})")
             }
             Phase.HANDED_OFF -> award(points(2), "handoff", listOf(p), "${p.callsign} handed to tower")
             Phase.HOLDING, Phase.ORBITING -> p.stats.delayExcused = trafficAhead(p)
             Phase.LANDED -> {
+                p.fsm.rwy?.let { settleGap(p, it) }
                 val pts = points((if (prev == Phase.HANDED_OFF) 10 else 5) + (if (p.emergency != null) 5 else 0))
                 if (prev != Phase.HANDED_OFF) missingHandoffs++
                 // spacing on final: the next arrival on the same localiser

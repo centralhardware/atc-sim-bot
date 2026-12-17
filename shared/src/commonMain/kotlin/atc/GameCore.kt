@@ -93,11 +93,25 @@ class GameCore(
         },
     )
 
+    /** Departures not yet airborne, in take-off order (furthest along first), and tower's open gap requests. */
+    fun towerDto(s: Sim) = TowerDto(
+        queue = s.planes.filter { it.taxiOut != null && !it.phase.terminal }
+            .sortedByDescending { it.taxiOut!!.stage.ordinal }
+            .map { p ->
+                val m = p.taxiOut!!
+                TowerDepDto(p.callsign, m.rwy.id, m.stage.name, if (p.release == ReleaseState.NONE) "" else p.release.name,
+                    if (m.stage == TaxiOutStage.HOLDING) (s.simTime - m.holdingSince).roundToInt() else 0)
+            },
+        gaps = s.gapRequests.map { GapDto(it.rwy, it.after, it.nm, it.dep) },
+        stopped = s.departuresStopped,
+    )
+
     fun stateMsg(): StateMsg {
         val s = sim ?: return StateMsg(running = false, speed = speed, paused = paused)
         return StateMsg(
             running = running, speed = speed, paused = paused,
             ground = groundDtos(s),
+            tower = towerDto(s),
             live = if (s.isLive) "LIVE %s · %s".fmt(utcClock(), s.liveStatus ?: "connecting") else null,
             scenario = s.scenario.id, timeLeftS = s.scenario.timeLimitMin?.takeIf { s.timed }?.let { (it * 60 - s.simTime).coerceAtLeast(0.0) },
             time = s.simTime, score = s.score, landed = s.landed, info = s.atis, windGust = s.windGustKt?.roundToInt(), visibility = s.fieldVisibilityM(), ceiling = s.fieldCeilingFt(),
@@ -185,11 +199,11 @@ class GameCore(
         val r = Random(spec.rngSeed)
         val s = Sim(air, r, sc, departures = true, seed = spec.seed ?: (r.nextLong(1, 1_000_000_000L)),
             live = if (sc.source == "live") live() else null, position = position, aiOthers = true, timed = spec.timed)
-            .apply { variedReadbacks = true }.apply(configure)
+            .apply { variedReadbacks = true; towerCoordination = true }.apply(configure)
         sim = s; this.spec = spec; running = true; paused = false; scoreSent = 0; endReason = null
         radio.clear()
         s.atisIdx = s.rnd.nextInt(4)
-        emit(null, "system", if (position == Position.DEPARTURE) "Kuala Lumpur Departure open. Departures off 32L and 32R on their SIDs; arrivals are worked by Approach (dimmed)."
+        emit(null, "system", if (position == Position.DEPARTURE) "Kuala Lumpur Departure open. Departures off ${air.runways.filter { it.departures }.joinToString(" and ") { it.id }} on their SIDs; arrivals are worked by Approach (dimmed)."
             else "Kuala Lumpur Approach open. Runways 32L and 32R, information ${s.atis}. Departures are worked by Departure (dimmed).")
         pushState()
         return s
@@ -242,6 +256,7 @@ class GameCore(
         pushState()
         s.metarNote?.let { emit(null, "system", it); s.metarNote = null }
         s.systemNotes.forEach { emit(null, "system", it) }; s.systemNotes.clear()
+        s.towerNotes.forEach { (cs, t) -> emit(cs, "tower", t) }; s.towerNotes.clear()
         s.gameOver?.let { end(it) }
         s.finished?.let { end(it, failed = false) }
     }
@@ -267,9 +282,32 @@ class GameCore(
         val s = sim ?: return error("no session, press Start")
         if (!running) return error("no session, press Start")
         record?.takeIf { !replaying }?.invoke(LogEntry.Command(callsign, text, nlu))
+        // to tower: "tower, stop departures" / "TWR STOP", or such a line with no callsign
+        val toTower = TOWER_PREFIX.find(text.trim())
         val split = splitCallsign(text, air)
         val cs = callsign ?: split?.first ?: text.substringBefore(' ')
+        fun stopOrResume(line: String, cmds: List<Cmd>) {
+            emit(null, "atc", "Tower, ${line.trim()}")
+            emit(null, "tower", s.setDeparturesStopped(cmds.last() == Cmd.StopDepartures))
+            pushState()
+        }
+        fun isStopResume(c: List<Cmd>?) = c != null && c.isNotEmpty() && c.all { it == Cmd.StopDepartures || it == Cmd.ResumeDepartures }
+        if (toTower != null || (callsign == null && s.find(cs) == null)) {
+            val line = toTower?.let { text.trim().substring(it.range.last + 1) } ?: text.trim()
+            val cmds = parse(line)
+            if (isStopResume(cmds)) return stopOrResume(line, cmds!!)
+            if (toTower != null) return error("tower takes: stop departures, resume departures; or <callsign> released / not released")
+        }
         val p = s.find(cs) ?: return error("unknown callsign $cs")
+        // a departure's release, answered to tower (whichever position you work)
+        lineOf(callsign, text)?.let { l -> parse(l)?.let { l to it } }?.takeIf { (_, c) -> c.isNotEmpty() && c.all { it is TowerCmd } }?.let { (l, cmds) ->
+            // "stop departures" typed with an aircraft selected: still for tower
+            if (isStopResume(cmds)) return stopOrResume(l, cmds)
+            if (p.taxiOut == null) return error("${p.callsign} is not waiting for a release")
+            emit(p.callsign, "atc", "Tower, ${p.callsign} ${if (cmds.last() == Cmd.Release) "released" else "not released"}")
+            emit(p.callsign, "tower", s.answerRelease(p, cmds.last() == Cmd.Release))
+            return pushState()
+        }
         if (p.ai) return error("${p.callsign} is not on your frequency (${if (p.departure) "Departure" else "Approach"}; switch position before starting)")
         val line = lineOf(callsign, text) ?: return
         emit(p.callsign, "atc", "${Phrase.callsign(p)}, ${line.trim()}")
@@ -298,7 +336,12 @@ class GameCore(
             is Event.Collision -> emit(null, "alert", "MID-AIR COLLISION ${p.callsign} / ${e.other.callsign}")
             is Event.Changed -> when (e.to) {
                 Phase.ESTABLISHED -> emit(p.callsign, "pilot", "$cs, established localiser ${p.fsm.rwy?.id?.let(Phrase::runway)}")
-                Phase.GO_AROUND -> emit(p.callsign, "pilot", "$cs, going around, ${p.fsm.goAroundReason}")
+                Phase.GO_AROUND -> {
+                    emit(p.callsign, "pilot", "$cs, going around, ${p.fsm.goAroundReason}")
+                    // sent around after the handoff: tower says why and gives it back
+                    if (e.from == Phase.HANDED_OFF) emit(p.callsign, "tower",
+                        "Tower: ${p.callsign} going around, ${p.fsm.goAroundReason}; runway heading, ${Phrase.level(p.cmdAlt)}, back to you")
+                }
                 Phase.TCAS_RA -> emit(p.callsign, "pilot", "$cs, TCAS RA")
                 Phase.HOLDING -> if (e.from == Phase.GO_AROUND) p.fsm.holdFix?.let {
                     emit(p.callsign, "pilot", "$cs, missed approach completed, entering the hold at ${spokenFix(it.name)}, ${Phrase.level(p.cmdAlt)}, request vectors")
@@ -353,3 +396,5 @@ fun grade(s: Sim): String {
         else -> "D"
     }
 }
+
+private val TOWER_PREFIX = Regex("^(?:tower|twr)\\b[,\\s]*", RegexOption.IGNORE_CASE)

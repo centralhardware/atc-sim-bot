@@ -49,7 +49,17 @@ sealed interface Cmd {
     @Serializable data object NoSpeedRestriction : Cmd
     /** "Resume normal speed": back to the published speed restrictions. */
     @Serializable data object ResumeNormalSpeed : Cmd
+    /** To tower, about a departure holding short: released. */
+    @Serializable data object Release : TowerCmd
+    /** To tower, about a departure holding short: not released, hold it. */
+    @Serializable data object NoRelease : TowerCmd
+    /** To tower: no departure without an individual release until resumed. */
+    @Serializable data object StopDepartures : TowerCmd
+    @Serializable data object ResumeDepartures : TowerCmd
 }
+
+/** Coordination with tower, not an instruction to a pilot: [GameCore] answers these as tower. */
+sealed interface TowerCmd : Cmd
 
 @Serializable
 enum class AckKind { ROGER, AFFIRM, NEGATIVE, CORRECT }
@@ -66,7 +76,7 @@ private val ILS = Regex("ILS(\\w+)")
 private val VIS = Regex("VIS(\\d{2}[LRC]?)")
 private val ORB = Regex("([LR])(\\d|\\*)?")
 private val FIX_TOKEN = Regex("[A-Z]{2,5}\\d{0,3}")
-private val KEYWORD_TOKENS = setOf("DCT", "ILS", "EXP", "GA", "HO", "RS", "FL", "HOLD", "VIA", "DEV", "EXD", "EXC", "VIS", "R", "ROG", "AFF", "NEG", "DVS", "CVS", "UNABLE", "UNA", "NSR", "RNS")
+private val KEYWORD_TOKENS = setOf("DCT", "ILS", "EXP", "GA", "HO", "RS", "FL", "HOLD", "VIA", "DEV", "EXD", "EXC", "VIS", "R", "ROG", "AFF", "NEG", "DVS", "CVS", "UNABLE", "UNA", "NSR", "RNS", "REL", "NREL", "STOP", "RESUME")
 
 /** Parses "H270 A50 S210", "DCT VKL", "ILS 32L", "GA", "HO". Returns null if any token is invalid. */
 fun parseCommands(line: String): List<Cmd>? {
@@ -131,6 +141,10 @@ fun parseCommands(line: String): List<Cmd>? {
             tok == "RNS" -> { out += Cmd.ResumeNormalSpeed; i++ }
             tok == "CORRECT" -> { out += Cmd.Ack(AckKind.CORRECT); i++ }
             tok == "HO" -> { out += Cmd.Handoff; i++ }
+            tok == "REL" -> { out += Cmd.Release; i++ }
+            tok == "NREL" -> { out += Cmd.NoRelease; i++ }
+            tok == "STOP" -> { out += Cmd.StopDepartures; i++ }
+            tok == "RESUME" -> { out += Cmd.ResumeDepartures; i++ }
             tok == "RS" -> { out += Cmd.ResumeStar; i++ }
             tok == "DEV" && i + 1 < t.size && t[i + 1] in setOf("OK", "NO") -> {
                 val lim = t.getOrNull(i + 2)?.let { HDG.matchEntire(it) }?.takeIf { it.groupValues[1] != "H" }
@@ -315,7 +329,7 @@ fun Sim.apply(p: Plane, cmds: List<Cmd>): Pair<String, Event?> {
                 else { p.devHdg = norm360(p.hdg + if (dir == 'L') -deg.toDouble() else deg.toDouble()); p.devDeg = deg; p.devDir = dir; DeviationEvent }
             }
             is Cmd.Orbit -> { p.orbitDir = c.dir; p.orbitCount = c.count; p.orbitTurned = 0.0; OrbitEvent }
-            is Cmd.Report, is Cmd.Expect, is Cmd.Ack, is Cmd.DescendVia, is Cmd.ClimbVia, is Cmd.Refuse, Cmd.Approve, Cmd.NoSpeedRestriction, Cmd.ResumeNormalSpeed -> null
+            is Cmd.Report, is Cmd.Expect, is Cmd.Ack, is Cmd.DescendVia, is Cmd.ClimbVia, is Cmd.Refuse, Cmd.Approve, Cmd.NoSpeedRestriction, Cmd.ResumeNormalSpeed, is TowerCmd -> null
             is Cmd.Star -> {
                 // by full name, or by its fix alone when that is one STAR to a runway in use
                 val s = air.stars.firstOrNull { it.name == c.name }
@@ -403,7 +417,7 @@ fun Sim.apply(p: Plane, cmds: List<Cmd>): Pair<String, Event?> {
                 p.devStart = simTime; p.devRequest = null; p.route.clear()
                 "deviating ${Phrase.digits(p.devDeg.toString())} degrees ${if (p.devDir == 'L') "left" else "right"}, will report clear of weather"
             }
-            is Cmd.Report, is Cmd.Expect, is Cmd.Ack, is Cmd.DescendVia, is Cmd.ClimbVia, is Cmd.Refuse, Cmd.Approve, Cmd.NoSpeedRestriction, Cmd.ResumeNormalSpeed -> ""
+            is Cmd.Report, is Cmd.Expect, is Cmd.Ack, is Cmd.DescendVia, is Cmd.ClimbVia, is Cmd.Refuse, Cmd.Approve, Cmd.NoSpeedRestriction, Cmd.ResumeNormalSpeed, is TowerCmd -> ""
             is Cmd.Star -> { p.route.clear(); "${Phrase.procedure(p.fsm.star.name)} arrival, next ${spokenFix(p.fsm.legFix.name)}" }
             Cmd.ResumeStar -> "resuming ${p.fsm.star.name.let { n -> n.substringBefore(' ') + " " + Phrase.digits(n.substringAfter(' ')) + " " + n.last().let(::phonetic) }} arrival, next ${p.fsm.legFix.name}"
         }

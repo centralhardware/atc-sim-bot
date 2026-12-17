@@ -103,11 +103,18 @@ data class ApproachDto(
 @Serializable
 data class WxContourDto(val level: Int, val pts: List<List<Double>>)
 
+/** One departure before take-off, as tower sees it; [release] "" when none is needed. */
+@Serializable data class TowerDepDto(val cs: String, val rwy: String, val stage: String, val release: String = "", val waitS: Int = 0)
+@Serializable data class GapDto(val rwy: String, val after: String, val nm: Int, val dep: String)
+@Serializable data class TowerDto(val queue: List<TowerDepDto> = emptyList(), val gaps: List<GapDto> = emptyList(), val stopped: Boolean = false)
+
 @Serializable @SerialName("state")
 data class StateMsg(
     val running: Boolean, val speed: Int, val paused: Boolean = false,
     val scenario: String = "", val timeLeftS: Double? = null,
     val ground: List<GroundAcDto> = emptyList(),
+    /** Tower's side: the departure queue and what it asked you for. */
+    val tower: TowerDto? = null,
     /** Live mode banner: "LIVE 06:40Z · ok" or the feed problem. */
     val live: String? = null,
     val time: Double = 0.0, val score: Int = 0, val landed: Int = 0, val info: String = "",

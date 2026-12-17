@@ -100,6 +100,8 @@ enum class TaxiOutStage { STAND, TAXI_OUT, HOLDING, LINEUP, TAKEOFF }
 /** A departure before take-off: its stand, the taxi route to the holding point of [rwy], and where it lines up. */
 class TaxiOut(val rwy: Runway, val stand: Stand, val path: ArrayDeque<Vec>, val lineUp: Vec, val readyAt: Double) {
     var stage = TaxiOutStage.STAND
+    /** When it reached the holding point. */
+    var holdingSince = 0.0
 }
 
 /** A small binary min-heap of keys by priority (A* open set). */

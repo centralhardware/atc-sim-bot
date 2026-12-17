@@ -137,8 +137,9 @@ class LocalSim(private val scope: CoroutineScope, private val client: HttpClient
             spec = null; log.clear(); clearSaved(); loop?.cancel(); loop = null
         }
         core.onRadio = { m ->
-            if ((m.from == "pilot" || m.from == "emergency") && Voice.enabled)
-                Voice.play("${origin()}/say?v=${pilotVoice(m.cs ?: m.text).voiceSeed}&t=${encodeUri(m.text)}")
+            // tower in one voice of its own, every pilot in the voice its callsign picks
+            if ((m.from == "pilot" || m.from == "emergency" || m.from == "tower") && Voice.enabled)
+                Voice.play("${origin()}/say?v=${pilotVoice(if (m.from == "tower") "TOWER" else m.cs ?: m.text).voiceSeed}&t=${encodeUri(m.text.removePrefix("Tower: "))}")
         }
         core.hello().forEach(deliver)
         consoleLog("[atc] sim ready")

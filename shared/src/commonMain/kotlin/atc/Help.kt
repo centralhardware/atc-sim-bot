@@ -86,9 +86,28 @@ private val HELP = listOf(
             "(no level-off over a minute below FL100) +2. Tight but legal spacing on final, within 1 NM of the minimum, +2. " +
             "Holding or orbiting with nobody ahead −1 per 2 min; more than $INSTRUCTION_BUDGET instructions to one aircraft −1 " +
             "each. Departures: out above FL100 +5, continuous climb +2. Separation loss −5, wake spacing −3, go-around −5, " +
-            "leaving the sector −10 (a departure below FL100 −5), collision −100. The end card lists each aircraft and what " +
+            "leaving the sector −10 (a departure below FL100 −5), collision −100. Tower: a gap you give when asked +1, one you " +
+            "don't −1; a release request unanswered for 2 minutes −1. The end card lists each aircraft and what " +
             "cost points, with what would have avoided it.",
         emptyList()),
+    HelpSection("Coordinating with tower",
+        "Tower owns the runways: it lands what you hand it and clears departures for take-off. Arrivals: deliver the spacing " +
+            "before the handoff; tower can't fix it, and sends a follower around itself (and gives it back to you) rather than lose " +
+            "separation. On a runway with arrivals and departures ({MIXED}), tower releases a departure only when it will be off " +
+            "the runway before the next arrival is a mile out; when arrivals keep it waiting, it asks you for a gap (\"request 6 " +
+            "miles behind …\"): slow or widen the one behind. Departures go without asking you, except where their SID crosses " +
+            "your arrivals, or after you stop departures: then tower asks \"request release …\" and waits for your answer. The " +
+            "TOWER panel lists the departures holding, what each waits for, and the gaps asked.",
+        listOf(
+            e("Release", "Release a departure", "Answer tower's release request: the departure's callsign, then REL ({DEP_CS} REL), or the REL button on the TOWER panel.", listOf("REL"),
+                listOf("released")),
+            e("NoRelease", "Hold a departure", "Not released: tower holds it at the runway and asks again later.", listOf("NREL"),
+                listOf("not released", "hold for release")),
+            e("StopDepartures", "Stop departures", "To tower, no callsign: TWR STOP, or the STOP DEPS button. Every departure then needs your release.", listOf("STOP"),
+                listOf("tower, stop departures")),
+            e("ResumeDepartures", "Resume departures", "To tower: TWR RESUME. Departures go without a release again.", listOf("RESUME"),
+                listOf("tower, resume departures")),
+        )),
     HelpSection("Departures",
         "In the departure position (or with departures on), aircraft taxi out and take off when the runway is free; they call " +
             "airborne on their SID. Climb them via the SID or to a level, and they leave the sector above FL100.",
@@ -116,6 +135,8 @@ private fun helpVars(air: Airspace): Map<String, String> {
         "FIX" to star.legs[1].fix.name, "FIX2" to star.legs[2].fix.name, "LAST" to star.legs.last().fix.name,
         "STAR" to star.name, "STAR_SPOKEN" to star.name.let { n -> "${n.substringBefore(' ').lowercase()} ${n[n.length - 2]} ${phonetic(n.last()).lowercase()} arrival" },
         "STAR_FIX" to star.entry.name, "STARS" to air.stars.joinToString(", ") { it.name },
+        "DEP_CS" to "${airline.icao}123",
+        "MIXED" to air.runways.filter { r -> r.active && r.departures && air.stars.any { it.runway == r.id } }.joinToString(", ") { it.id }.ifEmpty { "none at the moment" },
         "RWY" to rwy, "RWY_SPOKEN" to rwy.dropLast(1).map { DIGIT_WORDS[it - '0'] }.joinToString(" ") +
             when (rwy.last()) { 'L' -> " left"; 'R' -> " right"; else -> " " + DIGIT_WORDS[rwy.last() - '0'] },
     )

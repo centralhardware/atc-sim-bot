@@ -90,7 +90,7 @@ private val KEYWORDS = listOf(
     "contact", "tower", "resume", "reduce", "increase", "knots", "level", "flight", "around", "report", "confirm",
     "height", "altitude", "position", "distance", "intentions", "established", "expect", "vectors", "deviation", "approved", "expedite", "published", "holding", "orbit", "orbits", "advised", "roger", "affirm", "negative", "via", "except", "restriction", "discretion", "normal", "comply", "restrictions", "arrival",
     // real words one edit from another keyword: listed so they are kept ("lower" is not a typo of "tower")
-    "lower", "higher", "further",
+    "lower", "higher", "further", "released", "release", "departures",
 )
 
 private fun editDistance(a: String, b: String): Int {
@@ -138,6 +138,11 @@ private val PHRASE_RULES = listOf(
     PhraseRule(Regex("""(?:unable|negative) deviation|deviation (?:not approved|unable|denied)""")) { Cmd.Deviation(false) },
     // a bare approval answers the plane's pending request; "deviation approved", "high speed approved" match their own rules first
     PhraseRule(Regex("""(?<!not )\bapproved(?: as requested)?\b""")) { Cmd.Approve },
+    // coordination with tower
+    PhraseRule(Regex("""\b(?:not released|no release|hold for release)\b""")) { Cmd.NoRelease },
+    PhraseRule(Regex("""(?<!not )\breleased\b""")) { Cmd.Release },
+    PhraseRule(Regex("""\bstop (?:all )?departures\b""")) { Cmd.StopDepartures },
+    PhraseRule(Regex("""\bresume departures\b|\bdepartures (?:may )?resume\b""")) { Cmd.ResumeDepartures },
     PhraseRule(Regex("""descend via (?:the )?(?:star|standard arrival|(?!to\b|except\b)[a-z]{5}(?: \d)?(?: (?!to\b|except\b|arrival\b)[a-z]+)?)(?: arrival)?""" +
         """(?:,? to (?:flight level |fl )?(\d{2,5})(?: feet| ft)?)?""" +
         """(?:,? except (?:maintain )?(?:(\d{3}) (?:knots|kt)|(?:not below |level |altitude )?(?:flight level |fl )?(\d{2,5})(?: feet| ft)?))?""")) { m ->

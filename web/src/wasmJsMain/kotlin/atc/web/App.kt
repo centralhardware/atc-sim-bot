@@ -38,6 +38,7 @@ import atc.protocol.PlaneDto
 import atc.protocol.RadioMsg
 import atc.protocol.ScoreEventDto
 import atc.protocol.SummaryMsg
+import atc.protocol.TowerDto
 import androidx.compose.ui.Alignment
 import atc.web.res.Res
 import atc.web.res.plex_mono_medium
@@ -55,6 +56,7 @@ private val SEL = Color(0xFFFFF27A)
 private val ALERT = Color(0xFFFF5C5C)
 private val EMERG = Color(0xFFFFA040)
 private val ATC = Color(0xFF7FC8FF)
+private val TOWER = Color(0xFFD7A6FF)
 
 fun main() {
     removeBoot()
@@ -153,6 +155,8 @@ private fun SidePanel(store: Store, modifier: Modifier) {
             }
         }
 
+        s.tower?.let { TowerPanel(store, it) }
+
         // radio log, or the score log
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             Text("RADIO", color = if (!store.showScore) SEL else DIM, fontSize = 11.sp, modifier = Modifier.clickable { store.showScore = false })
@@ -182,6 +186,28 @@ private fun SidePanel(store: Store, modifier: Modifier) {
             },
         )
     }
+}
+
+/** Tower's side: departures holding with what they wait for, release answers, open gap requests, stop/resume. */
+@Composable
+private fun TowerPanel(store: Store, t: TowerDto) {
+    val waiting = t.queue.filter { it.stage == "HOLDING" || it.stage == "LINEUP" || it.stage == "TAKEOFF" || it.release.isNotEmpty() }
+    Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Text("TOWER" + if (t.stopped) "  DEPARTURES STOPPED" else "", color = if (t.stopped) EMERG else TOWER, fontSize = 11.sp)
+        Spacer(Modifier.weight(1f))
+        SmallButton(if (t.stopped) "RESUME DEPS" else "STOP DEPS", if (t.stopped) EMERG else DIM) { store.command(if (t.stopped) "TWR RESUME" else "TWR STOP") }
+    }
+    for (d in waiting) Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        Text("%-8s %-3s %s".fmt(d.cs, d.rwy, when (d.stage) {
+            "HOLDING" -> "HOLDING %d:%02d".fmt(d.waitS / 60, d.waitS % 60); "LINEUP" -> "LINE UP"; "TAKEOFF" -> "ROLLING"; else -> "TAXI"
+        }), color = if (d.release == "REQUESTED") TOWER else MID, fontSize = 11.sp)
+        when (d.release) {
+            "REQUESTED" -> { SmallButton("REL", TOWER) { store.commandFor(d.cs, "REL") }; SmallButton("HOLD", DIM) { store.commandFor(d.cs, "NREL") } }
+            "HELD" -> { Text("HELD", color = EMERG, fontSize = 11.sp); SmallButton("REL", TOWER) { store.commandFor(d.cs, "REL") } }
+            "RELEASED" -> Text("RELEASED", color = MID, fontSize = 11.sp)
+        }
+    }
+    for (g in t.gaps) Text("GAP %d NM on %s behind %s for %s".fmt(g.nm, g.rwy, g.after, g.dep), color = TOWER, fontSize = 11.sp)
 }
 
 private fun onHotkey(cb: (String) -> Unit): Unit = js("""{
@@ -223,6 +249,7 @@ private fun RadioLine(m: RadioMsg, highlight: Boolean, onClick: () -> Unit) {
         "pilot" -> GREEN
         "emergency" -> EMERG
         "alert" -> ALERT
+        "tower" -> TOWER
         else -> MID
     }
     val t = m.t.toInt()
@@ -444,7 +471,7 @@ private val REASONS = mapOf(
     "left_sector" to "Left the sector", "left_low" to "Left the sector low", "sep_loss" to "Separation losses",
     "wake" to "Wake spacing", "unanswered" to "Calls not answered", "collision" to "Collisions",
     "efficiency" to "Track miles", "descent" to "Continuous descents", "climb" to "Continuous climbs", "delay" to "Delay",
-    "spacing" to "Tight spacing on final", "workload" to "Extra instructions",
+    "spacing" to "Tight spacing on final", "workload" to "Extra instructions", "gap" to "Gaps for tower",
 )
 
 /** For each penalty in the debrief: what would have avoided it. */
@@ -457,7 +484,8 @@ private val ADVICE = mapOf(
     "efficiency" to "fewer extended vectors: turn it in earlier, or give a shortcut when the sequence allows",
     "delay" to "hold or orbit only to make room behind traffic ahead",
     "workload" to "one clear instruction instead of several corrections",
-    "unanswered" to "answer every call (roger, or an instruction)",
+    "unanswered" to "answer every call (roger, or an instruction), and tower's release requests (REL or NREL)",
+    "gap" to "slow the arrival behind, or vector it wider, as soon as tower asks for the gap",
     "collision" to "watch the conflict alerts and act early",
 )
 

@@ -58,6 +58,13 @@ fun norm360(d: Double) = ((d % 360) + 360) % 360
 fun angleDiff(from: Double, to: Double): Double { val d = norm360(to - from); return if (d > 180) d - 360 else d }
 fun unit(bearing: Double) = Vec(sin(rad(bearing)), cos(rad(bearing)))
 
+/** Segments a1-a2 and b1-b2 properly cross. */
+fun segmentsCross(a1: Vec, a2: Vec, b1: Vec, b2: Vec): Boolean {
+    fun side(p: Vec, q: Vec, r: Vec) = (q.x - p.x) * (r.y - p.y) - (q.y - p.y) * (r.x - p.x)
+    val d1 = side(b1, b2, a1); val d2 = side(b1, b2, a2); val d3 = side(a1, a2, b1); val d4 = side(a1, a2, b2)
+    return (d1 > 0) != (d2 > 0) && (d3 > 0) != (d4 > 0)
+}
+
 class Runway(val id: String, val thr: Vec, val course: Double, val elevationFt: Int, val active: Boolean, val departureShare: Double = 0.0) {
     /** Departures take off here (an arrival runway may take some too). */
     val departures get() = departureShare > 0

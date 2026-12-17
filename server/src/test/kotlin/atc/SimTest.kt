@@ -600,6 +600,54 @@ class SimTest {
 
     // ---- end of the STAR: approach clearances and the clearance limit, on every real STAR ----
 
+    @Test fun stoppedDeparturesWaitForTheRelease() {
+        val sim = sim().apply { towerCoordination = true }
+        sim.setDeparturesStopped(true)
+        val dep = (1..20).firstNotNullOf { sim.spawnDeparture(fromStand = true)?.takeIf { it.taxiOut != null } }
+        var t = 0
+        while (dep.release != ReleaseState.REQUESTED && t < 3000) { sim.tick(1.0); t++ }
+        assertEquals(TaxiOutStage.HOLDING, dep.taxiOut?.stage)
+        assertTrue(sim.towerNotes.any { "request release ${dep.callsign}" in it.second }, sim.towerNotes.toString())
+        // unanswered: it waits, and after two minutes costs a point, once
+        repeat(200) { sim.tick(1.0) }
+        assertEquals(TaxiOutStage.HOLDING, dep.taxiOut?.stage)
+        assertEquals(1, sim.scoreEvents.count { it.reason == "unanswered" && dep.callsign in it.cs })
+        // "hold": still waiting; released: off it goes
+        sim.answerRelease(dep, false); repeat(30) { sim.tick(1.0) }
+        assertEquals(TaxiOutStage.HOLDING, dep.taxiOut?.stage)
+        sim.answerRelease(dep, true)
+        t = 0
+        while (dep.taxiOut != null && t < 600) { sim.tick(1.0); t++ }
+        assertNull(dep.taxiOut, "airborne after the release")
+        // resumed: the next one goes without asking
+        sim.setDeparturesStopped(false)
+        val next = (1..20).firstNotNullOf { sim.spawnDeparture(rwyId = dep.taxiOut?.rwy?.id ?: "", fromStand = true)?.takeIf { it.taxiOut != null && !sim.sidCrossesArrivals(it, it.taxiOut!!.rwy) } }
+        t = 0
+        while (next.taxiOut != null && t < 3000) { sim.tick(1.0); t++ }
+        assertEquals(ReleaseState.NONE, next.release)
+    }
+
+    @Test fun towerAsksForAGapAndScoresIt() {
+        val sim = sim().apply { towerCoordination = true }
+        val mixed = air.runways.first { r -> r.active && r.departures && air.stars.any { it.runway == r.id } }
+        val dep = (1..20).firstNotNullOf { sim.spawnDeparture(rwyId = mixed.id, fromStand = true)?.takeIf { it.taxiOut != null } }
+        var t = 0
+        while (dep.taxiOut?.stage != TaxiOutStage.HOLDING && t < 3000) { sim.tick(1.0); t++ }
+        // a stream at 3 NM: no room for the departure
+        val lead = onFinalTo(sim, mixed, "MAS71", 3.0)
+        val follow = onFinalTo(sim, mixed, "MAS72", 6.0)
+        sim.tick(1.0)
+        val g = sim.gapRequests.single()
+        assertEquals(lead.callsign, g.after); assertEquals(dep.callsign, g.dep)
+        assertTrue(g.nm in 4..9, "asked ${g.nm} NM")
+        assertTrue(sim.towerNotes.any { "request ${g.nm} miles behind ${lead.callsign}" in it.second }, sim.towerNotes.toString())
+        // the follower stays 3 NM behind: the gap is not given
+        t = 0
+        while (lead.phase != Phase.LANDED && t < 600) { sim.tick(1.0); t++ }
+        assertEquals(-1, sim.scoreEvents.single { it.reason == "gap" }.delta, sim.scoreEvents.toString())
+        assertTrue(follow.phase.onLocaliser || follow.phase == Phase.LANDED)
+    }
+
     @Test fun aReleaseNeverSendsAnArrivalAround() {
         // a departure holding short of the arrival runway, for each arrival distance: tower's release must never cause
         // a "runway occupied" go-around, and must not wait for an arrival that is far enough out
