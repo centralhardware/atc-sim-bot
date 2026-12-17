@@ -14,8 +14,7 @@
    "endLon": 101.701853,
    "active": true,
    "locLat": 2.780194,
-   "locLon": 101.700694,
-   "departureShare": 0.15
+   "locLon": 101.700694
   },
   {
    "id": "32L",
@@ -27,7 +26,7 @@
    "active": true,
    "locLat": 2.745444,
    "locLon": 101.6965,
-   "departureShare": 0.35
+   "departureShare": 0.7
   },
   {
    "id": "33",
@@ -36,10 +35,10 @@
    "elevationFt": 27,
    "endLat": 2.738214,
    "endLon": 101.677492,
-   "active": false,
+   "active": true,
    "locLat": 2.740361,
    "locLon": 101.675889,
-   "departureShare": 0.5
+   "departureShare": 0.3
   },
   {
    "id": "14L",
@@ -879,7 +878,7 @@
   {
    "name": "PUGER 3J",
    "entry": "PUGER",
-   "runway": "32R",
+   "runway": "33",
    "legs": [
     {
      "fix": "PUGER",
@@ -906,7 +905,7 @@
   {
    "name": "NIREN 3J",
    "entry": "NIREN",
-   "runway": "32R",
+   "runway": "33",
    "legs": [
     {
      "fix": "NIREN",
@@ -933,7 +932,7 @@
   {
    "name": "SALAX 3J",
    "entry": "SALAX",
-   "runway": "32R",
+   "runway": "33",
    "legs": [
     {
      "fix": "SALAX",
@@ -1022,7 +1021,7 @@
   {
    "name": "GUPTA 3J",
    "entry": "GUPTA",
-   "runway": "32R",
+   "runway": "33",
    "legs": [
     {
      "fix": "GUPTA",
@@ -1039,7 +1038,7 @@
    ]
   }
  ],
- "_starNote": "Real RNP 1 STARs from CAAM eAIP AD 2-WMKK-7-19/20/21 (PUGER/KAKAK/SAROX/NIREN/PULIP/GUPTA/SALAX 3J, RWY 32R/32L/33; AMDT 02/2023, current at AIRAC 2026-11-03). Leg sequences are as published. Published altitudes are AT OR ABOVE (+FL220/+FL160/+10000/+4500) and are used here as targets; the charts publish no speed limits: 250 kt at the 10000 ft fixes (the general below-FL100 limit) and 210 kt at KARBO are simulator values. All 3J STARs end at KARBO; the runway each STAR is assigned to here (all 32R, the arrival runway; 32L and 33 mainly for departures) is a simulator choice: the STARs serve all three south-flow runways. North-flow 1K/3K STARs (RWY 14L/14R/15) are not included.",
+ "_starNote": "Real RNP 1 STARs from CAAM eAIP AD 2-WMKK-7-19/20/21 (PUGER/KAKAK/SAROX/NIREN/PULIP/GUPTA/SALAX 3J, RWY 32R/32L/33; AMDT 02/2023, current at AIRAC 2026-11-03). Leg sequences are as published. Published altitudes are AT OR ABOVE (+FL220/+FL160/+10000/+4500) and are used here as targets; the charts publish no speed limits: 250 kt at the 10000 ft fixes (the general below-FL100 limit) and 210 kt at KARBO are simulator values. All 3J STARs end at KARBO; each STAR's runway follows AIRAC AIP SUP 50/25 (assignment by direction of entry, 0000-1600 UTC): west entries NIREN/PUGER/SALAX/GUPTA to RWY 33, east entries KAKAK/PULIP/SAROX to RWY 32R; the SUP names STARs 1G/1H, not in this data, with the same entries: the STARs serve all three south-flow runways. North-flow 1K/3K STARs (RWY 14L/14R/15) are not included.",
  "sids": [
   {
    "name": "RUSBU 1D",
@@ -2062,5 +2061,5 @@
   }
  ],
  "_airportNote": "Origins/destinations of generated traffic. airlines[].routes: ICAO -> relative weight, a curated sketch of each airline's KUL network (the 2026-12 real-peak log plus the published networks); airport positions from the airports' AIP ARPs (rounded). Not for navigation.",
- "_runwayUseNote": "departureShare: how the generated departures split between runways, as KLIA runs south flow: 32R arrivals (and some departures), 32L and 33 departures. 33 has no ILS here: departures only."
+ "_runwayUseNote": "Preferred south-flow mode from AIRAC AIP SUP 50/25 (effective 2 Oct 2025): RWY 32L departures, RWY 32R arrivals, RWY 33 mixed. departureShare splits the generated departures (32L 0.7, 33 0.3: a simulator choice, the SUP gives no figures)."
 }
