@@ -23,6 +23,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
@@ -211,6 +212,8 @@ fun Scope(store: Store, mono: FontFamily, modifier: Modifier) {
                                 if (ev.type == PointerEventType.Release || !ch.pressed) break
                             }
                             if (measure) continue
+                            // a quick-input box open: any other click closes it (a field click reopens it below)
+                            val wasQuick = quick; quick = null
                             when {
                                 // drag a data block: snap to the nearest of the 8 positions
                                 hit != null && moved -> planes.firstOrNull { it.cs == hit.cs }?.let { p ->
@@ -219,7 +222,11 @@ fun Scope(store: Store, mono: FontFamily, modifier: Modifier) {
                                     blockPos[p.cs] = BLOCK_DIRS.indices.maxBy { BLOCK_DIRS[it].x * n.x + BLOCK_DIRS[it].y * n.y }
                                 }
                                 hit != null && field != null -> { store.selected = hit.cs; quick = hit.cs to field; quickAt = pos }
-                                hit != null -> store.selected = hit.cs
+                                hit != null -> {
+                                    store.selected = hit.cs
+                                    // clicking another aircraft while a box is open moves the box to it
+                                    if (wasQuick != null && wasQuick.first != hit.cs) { quick = hit.cs to wasQuick.second; quickAt = pos }
+                                }
                                 !moved -> {
                                     tool = null
                                     val near = planes.filter { !it.ai }.minByOrNull { (toScreen(it.x, it.y) - pos).getDistance() }
@@ -300,6 +307,7 @@ fun Scope(store: Store, mono: FontFamily, modifier: Modifier) {
         quick?.let { (cs, field) ->
             val state = remember(cs, field) { TextFieldState() }
             val focus = remember(cs, field) { FocusRequester() }
+            var wasFocused by remember(cs, field) { mutableStateOf(false) }
             LaunchedEffect(cs, field) { focus.requestFocus() }
             fun submit() { quickCommand(field, state.text.toString())?.let { store.commandFor(cs, it) }; quick = null }
             Row(
@@ -317,7 +325,10 @@ fun Scope(store: Store, mono: FontFamily, modifier: Modifier) {
                     textStyle = TextStyle(fontFamily = mono, color = ASSUMED, fontSize = 13.sp), cursorBrush = SolidColor(SELECTED),
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Done),
                     onKeyboardAction = { submit() },
-                    modifier = Modifier.width(48.dp).focusRequester(focus).onPreviewKeyEvent {
+                    modifier = Modifier.width(48.dp).focusRequester(focus)
+                        // focus moved elsewhere (command line, side panel): close
+                        .onFocusChanged { f -> if (!f.isFocused && wasFocused) quick = null; wasFocused = f.isFocused }
+                        .onPreviewKeyEvent {
                         when {
                             it.type != KeyEventType.KeyDown -> false
                             it.key == Key.Enter -> { submit(); true }
