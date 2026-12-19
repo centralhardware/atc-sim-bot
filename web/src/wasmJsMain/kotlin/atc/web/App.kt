@@ -135,7 +135,7 @@ private fun SidePanel(store: Store, modifier: Modifier) {
         // alerts
         s.gameOver?.let { Text("$it — GAME OVER", color = ALERT, fontWeight = FontWeight.Medium) }
         if (s.conflicts.isNotEmpty()) Text("⚠ CONFLICT " + s.conflicts.joinToString { it.joinToString("/") }, color = ALERT)
-        s.runwayBusy.forEach { (id, t) -> Text("RWY $id occupied ${t.roundToInt()} s", color = EMERG) }
+        s.runwayBusy.forEach { (id, t) -> Text("RWY $id occupied" + (if (t < 3600) " ${t.roundToInt()} s" else ""), color = EMERG) }
         s.planes.filter { it.emergency != null }.forEach { Text("${it.emergency} ${it.cs}", color = EMERG) }
         store.error?.let { Text("! $it", color = ALERT) }
         store.busy?.let { Text(it, color = MID) }

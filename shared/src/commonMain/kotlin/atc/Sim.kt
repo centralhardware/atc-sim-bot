@@ -859,8 +859,9 @@ class Sim(baseAir: Airspace, val rnd: Random = Random.Default, val scenario: Sce
             return "$cs, clear of weather" + (p.devResumeFix?.let { ", request direct ${spokenFix(it.name)}" } ?: ", request vectors")
         }
         if (ph in setOf(Phase.ON_STAR, Phase.VECTORED, Phase.DIRECT) && !p.askedDeviation && p.alt > 4000 &&
-            // cleared for the ILS: the turn onto the localizer is coming, the current heading is not the track to check
-            !(ph == Phase.VECTORED && p.fsm.rwy != null)) {
+            // cleared for an approach (vectored or still on the STAR): the turn onto the localizer is coming, the current
+            // heading is not the track to check
+            p.fsm.rwy == null) {
             weatherAhead(p)?.let { (deg, dir) ->
                 p.askedDeviation = true; p.lastRequestAt = simTime; p.devRequest = deg to dir
                 return "$cs, request deviation ${Phrase.digits(deg.toString())} degrees ${if (dir == 'L') "left" else "right"} of track due weather"

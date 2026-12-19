@@ -290,7 +290,7 @@ fun Scope(store: Store, mono: FontFamily, modifier: Modifier) {
             Text("$clock UTC", color = INFO, fontSize = 14.sp)
             Text("QNH ${s.qnh}  WIND %03d/%02d".fmt(s.windFrom.let { if (it == 0) 360 else it }, s.windKt) + (s.windGust?.let { "G$it" } ?: ""), color = INFO, fontSize = 12.sp)
             Text("VIS ${if (s.visibility >= 9999) "10KM+" else "${s.visibility}M"}  CLG ${s.ceiling}FT", color = if (s.visibility < 5000 || s.ceiling < 1500) ALERT_WX else INFO, fontSize = 12.sp)
-            Text("RWY 32L 32R  ATIS ${s.info.ifEmpty { "-" }}  SIM ${s.speed}x", color = INFO, fontSize = 12.sp)
+            Text("RWY ${store.static?.runways?.filter { it.active || it.departures }?.joinToString(" ") { it.id } ?: "-"}  ATIS ${s.info.ifEmpty { "-" }}  SIM ${s.speed}x", color = INFO, fontSize = 12.sp)
             Row(Modifier.padding(top = 4.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                 Text("VECTOR", color = UNCONCERNED, fontSize = 11.sp)
                 for (m in 1..3) Text("${m}′", color = if (vectorMin == m) SELECTED else UNCONCERNED, fontSize = 11.sp,
