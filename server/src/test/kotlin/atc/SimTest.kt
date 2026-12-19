@@ -351,6 +351,7 @@ class SimTest {
         val sim = sim().apply { pilotCalls = true }
         val p = plane(sim, "AXM5", Vec(0.0, -20.0), 8000.0, 360.0)
         p.askedDescent = true
+        sim.apply(p, parseCommands("A80")!!) // level and holding 8000: no descent of its own, so it asks for lower
         val calls = mutableListOf<String>()
         repeat(400) { sim.tick(1.0).filterIsInstance<Event.PilotCall>().forEach { calls += it.text } }
         assertTrue(calls.any { it.contains("request further descent") }, calls.toString())
