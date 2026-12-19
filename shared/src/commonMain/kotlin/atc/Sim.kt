@@ -132,6 +132,8 @@ class Plane(
     /** A departure: scored on leaving the sector high, not on landing. */
     var departure = false
     /** Cleared to descend via the STAR (published altitudes and speeds), with an optional floor and fixed speed. */
+    /** How the current hold is being entered; DIRECT once established in the racetrack. */
+    var holdEntry = HoldEntry.DIRECT
     var viaStar: Boolean
         get() = fsm.vertical == VerticalMode.VIA_STAR
         set(v) { fsm.process(if (v) ViaStarEvent else ReleaseViaEvent) }
@@ -1446,12 +1448,28 @@ class Sim(val air: Airspace, val rnd: Random = Random.Default, val scenario: Sce
             ph == Phase.HOLDING && p.fsm.holdFix != null -> {
                 val hf = p.fsm.holdFix!!
                 val toFix = hf.pos - p.pos
+                val side = if (p.fsm.holdLeft) 'L' else 'R'
+                val other = if (p.fsm.holdLeft) 'R' else 'L'
+                val outbound = norm360(p.fsm.holdInbound + 180)
+                // the entry is decided by the heading on the way to the fix (70° line through the fix, ICAO sectors)
+                if (p.fsm.holdLeg == HoldLeg.ENTRY) p.holdEntry = holdEntryFor(p.hdg, p.fsm.holdInbound, p.fsm.holdLeft)
                 when {
-                    // over the fix: right turn outbound, one minute after the turn
-                    // the leg is the HOLDING sub-state: over the fix → outbound (right turn), time up → inbound
-                    p.fsm.holdLeg == HoldLeg.OUTBOUND || p.fsm.holdLeg != HoldLeg.OUTBOUND && toFix.len() < 1.0 ->
-                        { tgtHdg = norm360(p.fsm.holdInbound + 180); turnDir = 'R' }
-                    else -> { tgtHdg = toFix.bearing(); turnDir = if (p.fsm.holdLeg == HoldLeg.INBOUND && abs(angleDiff(p.hdg, tgtHdg)) > 90) 'R' else null }
+                    // the leg is the HOLDING sub-state: over the fix → outbound, time up → inbound
+                    p.fsm.holdLeg == HoldLeg.OUTBOUND || p.fsm.holdLeg != HoldLeg.OUTBOUND && toFix.len() < 1.0 -> when (p.holdEntry) {
+                        // teardrop: 30° off the outbound onto the holding side, then the turn in the pattern direction
+                        HoldEntry.TEARDROP -> { tgtHdg = norm360(outbound + if (p.fsm.holdLeft) 30.0 else -30.0); turnDir = null }
+                        // parallel: outbound on the non-holding side, turning against the pattern
+                        HoldEntry.PARALLEL -> { tgtHdg = outbound; turnDir = other }
+                        HoldEntry.DIRECT -> { tgtHdg = outbound; turnDir = side }
+                    }
+                    else -> {
+                        tgtHdg = toFix.bearing()
+                        // back from a parallel entry the turn is against the pattern (more than 180°), else with it
+                        turnDir = if (p.fsm.holdLeg == HoldLeg.INBOUND && abs(angleDiff(p.hdg, tgtHdg)) > 90)
+                            (if (p.holdEntry == HoldEntry.PARALLEL) other else side) else null
+                        // established in the pattern once on the way back: every later lap is the standard racetrack
+                        if (p.fsm.holdLeg == HoldLeg.INBOUND && abs(angleDiff(p.hdg, tgtHdg)) < 30) p.holdEntry = HoldEntry.DIRECT
+                    }
                 }
                 if (!p.speedAssigned) { tgtIas = min(p.cmdIas, 210.0); p.cmdIas = tgtIas }
             }
@@ -1658,3 +1676,19 @@ fun highSpeed(p: Plane) = min(p.type.vmax - 20.0, 320.0)
 
 /** Mean seconds between recorded spawn times (null for fewer than two). */
 fun averageGap(times: List<Double>): Double? = if (times.size < 2) null else (times.max() - times.min()) / (times.size - 1)
+
+enum class HoldEntry { DIRECT, TEARDROP, PARALLEL }
+
+/**
+ * ICAO hold entry from the heading flown to the fix. For right turns (mirrored for left), relative to the inbound course:
+ * within 70° on the non-holding side through 110° on the holding side → direct; the 70° beyond that on the holding side
+ * (from behind) → teardrop; the rest, from the non-holding side → parallel.
+ */
+fun holdEntryFor(hdg: Double, inbound: Double, left: Boolean): HoldEntry {
+    val d = angleDiff(inbound, hdg).let { if (left) -it else it } // > 0: heading turned towards the holding side
+    return when {
+        d in -70.0..110.0 -> HoldEntry.DIRECT
+        d > 110.0 -> HoldEntry.TEARDROP
+        else -> HoldEntry.PARALLEL
+    }
+}

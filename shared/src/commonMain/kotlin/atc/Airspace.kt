@@ -30,7 +30,7 @@ import kotlin.math.*
 )
 @Serializable data class StarLegDef(val fix: String, val altFt: Int? = null, val speedKt: Int? = null)
 @Serializable data class StarDef(val name: String, val entry: String, val runway: String, val legs: List<StarLegDef>)
-@Serializable data class MissedDef(val altFt: Int, val fix: String, val holdInbound: Double)
+@Serializable data class MissedDef(val altFt: Int, val fix: String, val holdInbound: Double, val holdTurn: String = "R")
 @Serializable data class ApproachDef(
     val name: String, val runway: String, val transitions: Map<String, List<StarLegDef>>,
     val final: List<StarLegDef>, val missed: MissedDef,
@@ -78,7 +78,7 @@ class Star(val name: String, val runway: String, val legs: List<StarLeg>) {
 /** An instrument approach: transitions from each IAF, the common final legs, and the missed approach with its hold. */
 class Approach(
     val name: String, val runway: String, val transitions: Map<String, List<StarLeg>>, val final: List<StarLeg>,
-    val missedFix: Fix, val missedAltFt: Int, val holdInbound: Double,
+    val missedFix: Fix, val missedAltFt: Int, val holdInbound: Double, val holdLeft: Boolean = false,
 ) {
     /** Legs flown when cleared "via [fix]": its transition plus the final, or the final from that fix on. */
     fun legsVia(fix: String): List<StarLeg>? =
@@ -104,7 +104,7 @@ class Airspace(val def: AirspaceDef) {
 
     val approaches = def.approaches.map { a ->
         fun legs(l: List<StarLegDef>) = l.map { StarLeg(fix(it.fix)!!, it.altFt, it.speedKt) }
-        Approach(a.name, a.runway, a.transitions.mapValues { legs(it.value) }, legs(a.final), fix(a.missed.fix)!!, a.missed.altFt, a.missed.holdInbound)
+        Approach(a.name, a.runway, a.transitions.mapValues { legs(it.value) }, legs(a.final), fix(a.missed.fix)!!, a.missed.altFt, a.missed.holdInbound, a.missed.holdTurn == "L")
     }
 
     fun approach(runway: String) = approaches.firstOrNull { it.runway == runway }

@@ -1784,7 +1784,8 @@
    "missed": {
     "altFt": 3500,
     "fix": "PAPGO",
-    "holdInbound": 91.0
+    "holdInbound": 91.0,
+    "holdTurn": "L"
    }
   },
   {

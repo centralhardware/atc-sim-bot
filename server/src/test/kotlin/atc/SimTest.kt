@@ -570,6 +570,41 @@ class SimTest {
         assertEquals(Phase.HOLDING, h.phase)
     }
 
+    @Test fun holdEntrySectors() {
+        // right turns, inbound 360: direct 290..110, teardrop 110..180, parallel 180..290
+        assertEquals(HoldEntry.DIRECT, holdEntryFor(360.0, 360.0, false))
+        assertEquals(HoldEntry.DIRECT, holdEntryFor(100.0, 360.0, false))
+        assertEquals(HoldEntry.TEARDROP, holdEntryFor(150.0, 360.0, false))
+        assertEquals(HoldEntry.PARALLEL, holdEntryFor(220.0, 360.0, false))
+        // left turns mirror it
+        assertEquals(HoldEntry.TEARDROP, holdEntryFor(210.0, 360.0, true))
+        assertEquals(HoldEntry.PARALLEL, holdEntryFor(140.0, 360.0, true))
+        assertEquals(HoldEntry.DIRECT, holdEntryFor(260.0, 360.0, true))
+    }
+
+    @Test fun papgoHoldsLeftTurnsOnItsSide() {
+        val sim = sim()
+        val f = air.fix("PAPGO")!!
+        // arriving along the inbound course (091): direct entry
+        val p = plane(sim, "L1", unit(91.0).let { Vec(f.pos.x - it.x * 8, f.pos.y - it.y * 8) }, 5000.0, 91.0, ias = 210.0)
+        sim.apply(p, parseCommands("HOLD PAPGO")!!)
+        assertEquals(Phase.HOLDING, p.phase)
+        assertTrue(p.fsm.holdLeft, "PAPGO is published with left turns")
+        assertEquals(91.0, p.fsm.holdInbound)
+        repeat(150) { sim.tick(1.0) } // to the fix and onto the outbound leg
+        var left = 0; var right = 0
+        repeat(600) {
+            sim.tick(1.0)
+            val rel = p.pos - f.pos
+            val u = unit(91.0)
+            val cross = rel.x * u.y - rel.y * u.x // > 0: right of the inbound course
+            if (cross > 0.5) right++ else if (cross < -0.5) left++
+        }
+        assertEquals(Phase.HOLDING, p.phase)
+        assertTrue(left > right * 4, "pattern on the left of the inbound course: left=$left right=$right")
+        assertTrue((p.pos - f.pos).len() < 8, "stays near the hold fix")
+    }
+
     @Test fun orbits() {
         assertEquals(listOf(Cmd.Orbit('L', 1)), parseCommands("ORB L"))
         assertEquals(listOf(Cmd.Orbit('R', 2)), parseCommands("ORB R2"))
