@@ -1299,6 +1299,18 @@ class SimTest {
         for (r in listOf("14L", "14R", "15")) assertNotNull(north.approach(r), r)
     }
 
+    @Test fun northFlowDeparturesFlyTheirSids() {
+        val north = air.withFlow(true)
+        assertEquals(setOf("14R", "15"), north.sids.map { it.runway }.toSet())
+        assertTrue(air.sids.none { it.runway == "14R" || it.runway == "15" }, "south flow keeps the 32/33 SIDs")
+        val seed = (1..40).first { Sim(air, Random(it), flowFromWind = true).northFlow }
+        val sim = Sim(air, Random(seed), flowFromWind = true).apply { nextSpawn = 1e9; windKt = 0.0; weatherEnabled = false; pilotCalls = false }
+        for ((i, rw) in listOf("14R", "15").withIndex()) {
+            val p = sim.spawnDeparture("DEP$i", "A320", rw, 300.0)!!
+            assertEquals(rw, p.sid?.runway, "a north-flow SID off $rw")
+        }
+    }
+
     @Test fun flowFollowsTheSessionWind() {
         val flows = (1..40).map { seed -> Sim(air, Random(seed), flowFromWind = true) }
         assertTrue(flows.any { it.northFlow } && flows.any { !it.northFlow })
