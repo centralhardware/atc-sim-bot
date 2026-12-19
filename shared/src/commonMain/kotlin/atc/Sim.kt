@@ -105,6 +105,8 @@ class Plane(
     var emergency: Emergency? = null
     /** Cleared via the STAR and not vectored since: the crew turns onto the localiser on its own. */
     var ownIntercept = false
+    /** Cleared for the ILS on a heading that never meets the localiser: the crew has said so (once per heading). */
+    var noInterceptCalled = false
     /** Fixes still to fly after the current direct ("DCT PUGER KK801"). */
     val route = ArrayDeque<Fix>()
     private fun due(c: DueCall, v: Boolean) { fsm.process(if (v) CallDueEvent(c) else DueCallMadeEvent(c)) }
@@ -968,6 +970,14 @@ class Sim(baseAir: Airspace, val rnd: Random = Random.Default, val scenario: Sce
                 p.cmdHdg = r.course; p.ownIntercept = true
                 if (!p.altAssigned) p.cmdAlt = min(p.alt, interceptAlt(r))
             }
+            // cleared for the ILS on a vector that never meets the localiser: the crew asks for a heading instead of flying on
+            if ((p.phase == Phase.CLEARED || p.phase == Phase.INTERCEPTING) && !p.ownIntercept && !p.noInterceptCalled && pilotCalls && !p.ai) {
+                val r = p.fsm.rwy
+                if (r != null && abs(angleDiff(p.hdg, p.cmdHdg)) < 5 && !headingMeetsLocaliser(p, r)) {
+                    p.noInterceptCalled = true
+                    ev += Event.PilotCall(p, "${Phrase.callsign(p)}, ${Phrase.heading(p.cmdHdg)} doesn't intercept the localiser ${Phrase.runway(r.id)}, request vectors")
+                }
+            }
             // clearance limit reached without an approach clearance: hold as published, and say so
             if (before == Phase.ON_STAR && p.phase == Phase.HOLDING && pilotCalls && !p.ai)
                 ev += Event.PilotCall(p, "${Phrase.callsign(p)}, holding at ${p.fsm.holdFix!!.name}, ${Phrase.level(p.alt)}")
@@ -1213,6 +1223,17 @@ class Sim(baseAir: Airspace, val rnd: Random = Random.Default, val scenario: Sce
 
     /** Entry actions + scoring after the machine moved from [prev]. Returns an event if the phase changed. */
     /** The approach's lowest published intercept altitude, or 3000 ft. */
+    /** The present heading crosses the extended centreline 2-30 NM out (or the plane is already on it). */
+    internal fun headingMeetsLocaliser(p: Plane, r: Runway): Boolean {
+        val (along, xt) = p.ilsGeometry(r)
+        if (abs(xt) < 0.3 && along > 0) return true
+        val h = unit(p.cmdHdg); val u = unit(r.course)
+        val dXt = h.x * u.y - h.y * u.x; val dAlong = -(h.x * u.x + h.y * u.y)
+        if (abs(dXt) < 1e-6 || sign(dXt) == sign(xt)) return false
+        val at = along + dAlong * (-xt / dXt)
+        return at in 2.0..30.0
+    }
+
     private fun interceptAlt(r: Runway): Double =
         air.approach(r.id)?.let { a -> (a.transitions.values.flatten() + a.final).mapNotNull { it.altFt }.minOrNull() }?.toDouble() ?: 3000.0
 

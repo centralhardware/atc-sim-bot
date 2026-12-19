@@ -364,7 +364,7 @@ fun Sim.apply(p: Plane, cmds: List<Cmd>): Pair<String, Event?> {
             is Cmd.Heading -> {
                 p.route.clear()
                 val h = if (misheard) norm360(c.hdg + if (rnd.nextBoolean()) 10.0 else -10.0).let { if (it == 0.0) 360.0 else it } else c.hdg.toDouble()
-                p.cmdHdg = h; p.turnDir = c.dir; p.ownIntercept = false; p.sid = null
+                p.cmdHdg = h; p.turnDir = c.dir; p.ownIntercept = false; p.noInterceptCalled = false; p.sid = null
                 val turn = Phrase.turn(c.dir)
                 if (variedReadbacks && turn.isEmpty() && rnd.nextInt(3) == 0) "turning ${if (norm360(h - p.hdg) < 180) "right" else "left"} ${Phrase.heading(h)}"
                 else turn + Phrase.heading(h)

@@ -178,6 +178,8 @@ class Store(private val scope: CoroutineScope) {
             }
             is StateMsg -> {
                 reloadIfQuiet(m)
+                // the session just ended: silence the radio and clear the scope (the summary has the result)
+                if (state.running && !m.running) { Voice.stopAll(); trails.clear() }
                 if (m.time < lastTrailTime) trails.clear()
                 if (m.time - lastTrailTime >= 4 * m.speed || m.time < lastTrailTime) {
                     lastTrailTime = m.time
@@ -185,7 +187,7 @@ class Store(private val scope: CoroutineScope) {
                     val live = m.planes.map { it.cs }.toSet()
                     trails.keys.filter { it !in live }.forEach { trails.remove(it) }
                 }
-                state = m
+                state = if (m.running) m else m.copy(planes = emptyList())
                 if (selected != null && m.planes.none { it.cs == selected }) selected = null
             }
             is RadioMsg -> {
@@ -212,8 +214,8 @@ class Store(private val scope: CoroutineScope) {
     fun toggleWx() { showWx = !showWx; storeWx(showWx) }
     var timed by mutableStateOf(storedTimed())
     fun setTimedRun(on: Boolean) { timed = on; storeTimed(on) }
-    fun start(scenario: String, seed: Long? = null) { summary = null; scoreEvents.clear(); lastScore = null; send(ControlMsg("start", value = if (departures) 1 else 0, scenario = scenario, seed = seed, timed = timed)) }
-    fun stop() = send(ControlMsg("stop"))
+    fun start(scenario: String, seed: Long? = null) { summary = null; scoreEvents.clear(); lastScore = null; radio.clear(); trails.clear(); lastTrailTime = -1.0; send(ControlMsg("start", value = if (departures) 1 else 0, scenario = scenario, seed = seed, timed = timed)) }
+    fun stop() { Voice.stopAll(); send(ControlMsg("stop")) }
     fun togglePause() = send(if (state.paused) ResumeMsg else PauseMsg)
     fun setVoice(on: Boolean) { Voice.enabled = on; send(ControlMsg("voice", if (on) 1 else 0)) }
     fun pause() { if (!state.paused) send(PauseMsg) }

@@ -1529,5 +1529,19 @@ class SimTest {
         sim.apply(p, parseCommands("H090")!!)
         assertEquals(Phase.VECTORED, p.phase); assertNull(p.fsm.rwy)
     }
-}
 
+    @Test fun ilsClearanceOnANonInterceptingHeadingAsksForVectors() {
+        val s = sim().apply { pilotCalls = true }
+        val r = air.runway("32R")!!
+        val out = unit(r.course + 180); val side = unit(r.course + 90)
+        val start = r.thr + Vec(out.x * 15 + side.x * 5, out.y * 15 + side.y * 5)
+        // 30° towards the centreline: meets it; parallel to the course: never does
+        val good = plane(s, "G1", start, 4000.0, norm360(r.course - 30))
+        val bad = plane(s, "B1", start + Vec(side.x * 0.01, side.y * 0.01), 4000.0, r.course)
+        assertTrue(s.headingMeetsLocaliser(good, r)); assertFalse(s.headingMeetsLocaliser(bad, r))
+        s.apply(good, parseCommands("ILS32R")!!); s.apply(bad, parseCommands("ILS32R")!!)
+        val calls = (1..3).flatMap { s.tick(1.0) }.filterIsInstance<Event.PilotCall>()
+        assertTrue(calls.any { it.plane === bad && "request vectors" in it.text }, calls.joinToString { it.text })
+        assertTrue(calls.none { it.plane === good && "request vectors" in it.text })
+    }
+}
