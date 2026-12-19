@@ -1724,6 +1724,18 @@
   }
  ],
  "_sidNote": "Real RNAV(GNSS) SIDs from CAAM eAIP (AIRAC 2026-11-03, AIRAC AMDT 01/26): RWY 32R 1D AD 2-WMKK-6-17..20, RWY 32L 1E AD 2-WMKK-6-23..27. Leg sequences as published (first leg CF on 326, fly-over). Published altitudes are AT OR ABOVE (+470/+3000/+4000/+7000/+10000) and are used as minimums; no speed limits are published (250 kt below FL100 applies). RWY 33 1F (and KIMAT 3F, as published) from AD 2-WMKK-6-30..33 (AIRAC AMDT 01/26). North-flow 14L/14R/15 SIDs are not included. Not for navigation.",
+ "_holdNote": "Published holds from CAAM eAIP ENR 3.6 En-route Holding, Kuala Lumpur FIR (AIRAC 2026-11-03), for the fixes present in this data: inbound track (MAG), turn, leg time, level band (FL as feet), max IAS. Held over by ATC HOLD; the level band is not enforced. Not for navigation.",
+ "holds": [
+  {"fix": "KAKAK", "inbound": 154.0, "turn": "R", "minutes": 1.5, "minAltFt": 20000, "maxAltFt": 34000, "maxKt": 265},
+  {"fix": "EGURI", "inbound": 224.0, "turn": "R", "minutes": 1, "minAltFt": 5500, "maxAltFt": 13000, "maxKt": 230},
+  {"fix": "PULIP", "inbound": 190.0, "turn": "R", "minutes": 1.5, "minAltFt": 22000, "maxAltFt": 34000, "maxKt": 265},
+  {"fix": "MESUP", "inbound": 66.0, "turn": "R", "minutes": 1, "minAltFt": 2500, "maxAltFt": 8000, "maxKt": 230},
+  {"fix": "PAPGO", "inbound": 91.0, "turn": "L", "minutes": 1, "minAltFt": 3500, "maxAltFt": 13000, "maxKt": 230},
+  {"fix": "NIREN", "inbound": 123.0, "turn": "R", "minutes": 1.5, "minAltFt": 20000, "maxAltFt": 30000, "maxKt": 265},
+  {"fix": "SAROX", "inbound": 265.0, "turn": "L", "minutes": 1.5, "minAltFt": 20000, "maxAltFt": 34000, "maxKt": 265},
+  {"fix": "GUPTA", "inbound": 302.0, "turn": "R", "minutes": 1.5, "minAltFt": 20000, "maxAltFt": 34000, "maxKt": 265},
+  {"fix": "VASMA", "inbound": 107.0, "turn": "L", "minutes": 1, "minAltFt": 6000, "maxAltFt": 10000, "maxKt": 230}
+ ],
  "approaches": [
   {
    "name": "ILS 32R",

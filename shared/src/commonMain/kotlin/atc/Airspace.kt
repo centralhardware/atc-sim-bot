@@ -40,7 +40,12 @@ import kotlin.math.*
     val arp: LatLon, val runways: List<RunwayDef>, val fixes: List<FixDef>,
     val types: List<TypeDef>, val airlines: List<AirlineDef>, val stars: List<StarDef> = emptyList(),
     val approaches: List<ApproachDef> = emptyList(), val sids: List<SidDef> = emptyList(),
-    val airports: List<AirportDef> = emptyList(),
+    val airports: List<AirportDef> = emptyList(), val holds: List<HoldDef> = emptyList(),
+)
+/** A published hold (ENR 3.6): inbound track, turn side, outbound leg time, level band and speed limit. */
+@Serializable data class HoldDef(
+    val fix: String, val inbound: Double, val turn: String = "R", val minutes: Double = 1.0,
+    val minAltFt: Int? = null, val maxAltFt: Int? = null, val maxKt: Int? = null,
 )
 @Serializable data class SidDef(val name: String, val runway: String, val legs: List<StarLegDef>)
 
@@ -110,6 +115,7 @@ class Airspace(val def: AirspaceDef) {
     fun approach(runway: String) = approaches.firstOrNull { it.runway == runway }
     fun runway(id: String) = runways.firstOrNull { it.id == id && it.active }
     fun fix(name: String) = fixes.firstOrNull { it.name == name }
+    fun publishedHold(fix: String) = def.holds.firstOrNull { it.fix == fix }
 
     /** The airport's ground layout (taxiways, exits, stands), loaded once; null without data. */
     val ground: Ground? by lazy { Ground.load(this) }
