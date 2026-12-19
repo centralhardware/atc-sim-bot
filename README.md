@@ -19,3 +19,7 @@ Commands use the short grammar `H270 L270 R270 A50 FL120 S210 DCT VKL ILS 32L GA
 Env: `PORT` (default 8080). The site is open. Each browser runs its own sim; the open session is saved in localStorage (its start values and a log of ticks and commands) and rebuilt on reload, on the same build. A new deploy reloads an open page only once no session is running.
 
 Airspace data lives in `server/src/main/resources/airspace.json`. Runway thresholds come from OurAirports. The STAR fix names are real, but positions marked `approximate` and the STAR leg designs are simplified. Not for real navigation.
+
+## License
+
+AGPL-3.0, see [LICENSE](LICENSE).
