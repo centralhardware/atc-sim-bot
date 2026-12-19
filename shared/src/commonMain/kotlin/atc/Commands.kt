@@ -338,7 +338,13 @@ fun Sim.apply(p: Plane, cmds: List<Cmd>): Pair<String, Event?> {
                 val s = air.stars.firstOrNull { it.name == c.name }
                     ?: air.stars.filter { it.name.substringBefore(' ') == c.name && air.runway(it.runway) != null }.singleOrNull()
                 when {
-                    s == null -> { refusal = "unknown arrival ${if (' ' in c.name) Phrase.procedure(c.name) else spokenFix(c.name)}"; null }
+                    s == null -> {
+                        // a STAR of the other runway direction: say which one is in use from that fix
+                        val inUse = air.stars.firstOrNull { it.name.substringBefore(' ') == c.name.substringBefore(' ') }
+                        refusal = if (' ' in c.name && inUse != null) "${Phrase.procedure(c.name)} not in use, ${Phrase.procedure(inUse.name)} arrival for ${Phrase.runway(inUse.runway)}"
+                            else "unknown arrival ${if (' ' in c.name) Phrase.procedure(c.name) else spokenFix(c.name)}"
+                        null
+                    }
                     air.runway(s.runway) == null -> { refusal = "${Phrase.procedure(s.name)} arrival, ${Phrase.runway(s.runway)} not in use"; null }
                     else -> {
                         // "direct KAKAK, KAKAK 3J arrival": joins at that fix; else at the STAR fix nearest the plane
