@@ -3,21 +3,21 @@ updates:
   - package-ecosystem: "gradle"
     directory: "/"
     schedule:
-      interval: "weekly"
+      interval: "daily"
     groups:
       gradle:
         patterns: ["*"]
   - package-ecosystem: "pip"
     directory: "/tools/asr_bench"
     schedule:
-      interval: "weekly"
+      interval: "daily"
     groups:
       pip:
         patterns: ["*"]
   - package-ecosystem: "github-actions"
     directory: "/"
     schedule:
-      interval: "weekly"
+      interval: "daily"
     groups:
       github-actions:
         patterns: ["*"]
