@@ -205,7 +205,7 @@ class GameCore(
         s.atisIdx = s.rnd.nextInt(4)
         emit(null, "system", if (position == Position.DEPARTURE) "Kuala Lumpur Departure open. Departures off ${s.air.runways.filter { it.departures }.joinToString(" and ") { it.id }} on their SIDs; arrivals are worked by Approach (dimmed)."
             else "Kuala Lumpur Approach open. Runways ${s.air.runways.filter { it.active && s.air.stars.any { st -> st.runway == it.id } }.joinToString(" and ") { it.id }}, information ${s.atis}. Departures are worked by Departure (dimmed).")
-        out(staticMsg()) // the session's runway direction
+        if (!replaying) out(staticMsg()) // the session's runway direction
         pushState()
         return s
     }

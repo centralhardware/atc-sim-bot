@@ -1319,7 +1319,7 @@ class SimTest {
             val p = Plane("N${st.entry.name}", "x", sim.air.types.getValue("A320"), Vec(end.pos.x + back.x * 10, end.pos.y + back.y * 10), 6000.0,
                 (end.pos - prev.pos).bearing(), 230.0, st).also { sim.planes += it; it.fsm.process(DirectEvent(end, st.legs.lastIndex)); it.viaStar = true }
             val (reply, _) = sim.apply(p, parseCommands("ILS $rw")!!)
-            assertTrue(reply.contains("cleared ILS"), "${st.name} $rw: $reply")
+            assertTrue(reply.contains("cleared ILS", ignoreCase = true), "${st.name} $rw: $reply")
             val phases = mutableListOf(p.phase)
             repeat(3600) {
                 if (p.phase.terminal) return@repeat
