@@ -88,7 +88,7 @@ class GameCore(
                 a.name, a.runway,
                 paths = a.transitions.values.map { t -> (t + a.final).map { it.fix.name } },
                 alts = legs.mapNotNull { l -> l.altFt?.let { l.fix.name to it } }.toMap(),
-                missedFix = a.missedFix.name, missedAlt = a.missedAltFt, holdInbound = a.holdInbound,
+                missedFix = a.missedFix.name, missedAlt = a.missedAltFt, holdInbound = a.holdInbound, holdLeft = a.holdLeft,
             )
         },
     )

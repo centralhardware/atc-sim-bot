@@ -84,7 +84,7 @@ data class ScoreMsg(val events: List<ScoreEventDto>) : ServerMsg
 @Serializable
 data class ApproachDto(
     val name: String, val runway: String, val paths: List<List<String>>, val alts: Map<String, Int>,
-    val missedFix: String, val missedAlt: Int, val holdInbound: Double,
+    val missedFix: String, val missedAlt: Int, val holdInbound: Double, val holdLeft: Boolean = false,
 )
 
 @Serializable data class PlaneDto(

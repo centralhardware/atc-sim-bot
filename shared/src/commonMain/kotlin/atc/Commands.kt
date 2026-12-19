@@ -298,7 +298,7 @@ fun Sim.apply(p: Plane, cmds: List<Cmd>): Pair<String, Event?> {
                         else -> app?.legsVia(from.name) ?: if (p.phase == Phase.DIRECT && ahead) listOf(StarLeg(from, null, null)) else null
                     }
                     if (c.via != null && legs == null) null
-                    else IlsEvent(r, legs ?: implied ?: emptyList(), app?.missedFix, app?.holdInbound ?: r.course)
+                    else IlsEvent(r, legs ?: implied ?: emptyList(), app?.missedFix, app?.holdInbound ?: r.course, app?.holdLeft ?: false)
                 }
             }.also { if (it == null && refusal == null) refusal = "${Phrase.runway(c.runway)} not in use" }
             is Cmd.Hold -> air.fix(c.fix)?.let { f ->
@@ -309,7 +309,7 @@ fun Sim.apply(p: Plane, cmds: List<Cmd>): Pair<String, Event?> {
                     app.missedFix === f -> app.holdInbound
                     else -> air.runways.first { it.id == app.runway }.course
                 }
-                HoldEvent(f, inbound)
+                HoldEvent(f, inbound, app?.missedFix === f && app.holdLeft)
             }.also { if (it == null) refusal = "unknown fix ${c.fix}" }
             is Cmd.Visual -> air.runway(c.runway)?.let { r ->
                 // the crew must have the field: reported, or visual conditions within ~20 NM

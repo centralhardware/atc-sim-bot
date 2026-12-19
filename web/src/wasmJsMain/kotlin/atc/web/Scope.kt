@@ -124,7 +124,8 @@ fun Scope(store: Store, mono: FontFamily, modifier: Modifier) {
                         val t = toScreen(r.x, r.y); app.moveTo(t.x, t.y); toScreen(m.x, m.y).let { app.lineTo(it.x, it.y) }
                         // racetrack sketch: inbound leg towards the fix, 4 NM long
                         val ux = sin(a.holdInbound * PI / 180); val uy = cos(a.holdInbound * PI / 180)
-                        val px = cos(a.holdInbound * PI / 180) * 1.5; val py = -sin(a.holdInbound * PI / 180) * 1.5
+                        val side = if (a.holdLeft) -1.5 else 1.5 // pattern on the turn side of the inbound leg
+                        val px = cos(a.holdInbound * PI / 180) * side; val py = -sin(a.holdInbound * PI / 180) * side
                         val p1 = toScreen(m.x - ux * 4, m.y - uy * 4); val p2 = toScreen(m.x + px, m.y + py); val p3 = toScreen(m.x + px - ux * 4, m.y + py - uy * 4)
                         val o = toScreen(m.x, m.y)
                         app.moveTo(p1.x, p1.y); app.lineTo(o.x, o.y); app.lineTo(p2.x, p2.y); app.lineTo(p3.x, p3.y); app.lineTo(p1.x, p1.y)
