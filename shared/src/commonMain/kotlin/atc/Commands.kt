@@ -343,7 +343,7 @@ fun Sim.apply(p: Plane, cmds: List<Cmd>): Pair<String, Event?> {
                         val leg = s.legs.indexOfFirst { it.fix.name == sent }.takeIf { it >= 0 }
                             // the STAR it is already flying: carries on from where it is, never back to a fix behind
                             ?: if (s === p.fsm.star && p.phase == Phase.ON_STAR) p.fsm.leg
-                            else s.legs.indices.minBy { (s.legs[it].fix.pos - p.pos).len() }
+                            else joinLeg(s, p.pos)
                         // lateral only, as for "resume STAR": the vertical needs "descend via STAR" again
                         if (p.phase != Phase.ON_STAR) { p.viaStar = false; p.cmdAlt = p.alt; p.altAssigned = false }
                         StarEvent(s, leg)
@@ -492,4 +492,25 @@ fun spokenFix(name: String): String {
 /** "the PUGER three juliett arrival" */
 fun spokenStar(p: Plane): String = p.fsm.star.name.let { n ->
     "the ${n.substringBefore(' ')} ${Phrase.digits(n.substringAfter(' '))} ${phonetic(n.last()).lowercase()} arrival"
+}
+
+/**
+ * Where a plane joins a STAR: the leg whose segment it is closest to, flying on to that segment's end fix.
+ * Before the first segment (or nearest the entry fix) it goes to the entry, so a plane short of KAKAK
+ * flies to KAKAK first instead of cutting to a later fix that happens to be nearer.
+ */
+internal fun joinLeg(s: Star, pos: Vec): Int {
+    var best = 0
+    var bestD = (s.legs[0].fix.pos - pos).len()
+    for (j in 1 until s.legs.size) {
+        val a = s.legs[j - 1].fix.pos; val b = s.legs[j].fix.pos
+        val ab = b - a; val l2 = ab.x * ab.x + ab.y * ab.y
+        if (l2 == 0.0) continue
+        val t = ((pos.x - a.x) * ab.x + (pos.y - a.y) * ab.y) / l2
+        if (t <= 0.0) continue // not past the segment's start: that start fix comes first
+        val q = if (t >= 1.0) b else Vec(a.x + ab.x * t, a.y + ab.y * t)
+        val d = (q - pos).len()
+        if (d < bestD) { bestD = d; best = j }
+    }
+    return best
 }
