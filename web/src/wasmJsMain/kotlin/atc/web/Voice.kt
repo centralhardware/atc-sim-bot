@@ -20,12 +20,20 @@ object Voice {
      * off the main thread), so nothing here holds up a frame of the scope.
      */
     fun play(url: String) = enqueue(url)
+
+    /** Silences the radio now: what is playing stops, what is queued is dropped. */
+    fun stopAll() = flush()
 }
 
 private fun storedEnabled(): Boolean = js("localStorage.getItem('atc-voice') !== 'off'")
 private fun storeEnabled(on: Boolean): Unit = js("localStorage.setItem('atc-voice', on ? 'on' : 'off')")
 private fun unlock(): Unit = js("window.__atcUnlock && window.__atcUnlock()")
-private fun flush(): Unit = js("{ window.__atcQ = Promise.resolve(); }")
+private fun flush(): Unit = js("""{
+    window.__atcEpoch = (window.__atcEpoch || 0) + 1;
+    window.__atcQ = Promise.resolve();
+    (window.__atcSrc || []).forEach(function (s) { try { s.stop(); } catch (e) {} });
+    window.__atcSrc = [];
+}""")
 
 /** Browsers need a gesture before audio plays: create/resume the AudioContext on the first one. */
 private fun installAudio(): Unit = js("""{
@@ -52,7 +60,7 @@ private fun enqueue(url: String): Unit = js("""{
         for (var i = 0; i < n; i++) d[i] = Math.random() * 2 - 1;
         window.__atcNoise = b;
     }
-    var noise = function (sec) { var s = ac.createBufferSource(); s.buffer = window.__atcNoise; s.loop = true; return s; };
+    var noise = function (sec) { var s = track(ac.createBufferSource()); s.buffer = window.__atcNoise; s.loop = true; return s; };
     var band = function (node) {
         var hp = ac.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 300;
         var lp = ac.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 3000;
@@ -70,13 +78,18 @@ private fun enqueue(url: String): Unit = js("""{
         // the callback form too: older Safari has no promise-returning decodeAudioData
         return new Promise(function (ok, fail) { var p = ac.decodeAudioData(a, ok, fail); if (p && p.then) p.then(ok, fail); });
     });
+    var epoch = window.__atcEpoch || 0;
+    var live = function () { return (window.__atcEpoch || 0) === epoch; };
+    var track = function (n) { (window.__atcSrc = window.__atcSrc || []).push(n); n.onended = function () { var a = window.__atcSrc, i = a.indexOf(n); if (i >= 0) a.splice(i, 1); }; return n; };
     window.__atcQ = (window.__atcQ || Promise.resolve()).then(function () {
+        if (!live()) return;
         return decoded.then(function (buf) {
+            if (!live()) return;
             return new Promise(function (done) {
                 var t0 = ac.currentTime + 0.05, key = 0.12;
                 squelch(t0, 0.08, 0.35);                       // key-up click
                 // voice: band-pass, soft clip, compressor
-                var src = ac.createBufferSource(); src.buffer = buf;
+                var src = track(ac.createBufferSource()); src.buffer = buf;
                 var shaper = ac.createWaveShaper(), curve = new Float32Array(1024);
                 for (var i = 0; i < 1024; i++) { var x = i / 512 - 1; curve[i] = Math.tanh(2.2 * x) / Math.tanh(2.2); }
                 shaper.curve = curve;
