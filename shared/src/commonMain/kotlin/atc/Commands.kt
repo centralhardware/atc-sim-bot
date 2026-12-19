@@ -304,12 +304,15 @@ fun Sim.apply(p: Plane, cmds: List<Cmd>): Pair<String, Event?> {
             is Cmd.Hold -> air.fix(c.fix)?.let { f ->
                 // published hold: an approach fix holds inbound on the final course, any other fix inbound from where the plane is
                 val app = air.approaches.firstOrNull { a -> a.missedFix === f || (a.transitions.values.flatten() + a.final).any { it.fix === f } }
+                val pub = air.publishedHold(f.name)
                 val inbound = when {
+                    pub != null -> pub.inbound
                     app == null -> (f.pos - p.pos).bearing()
                     app.missedFix === f -> app.holdInbound
                     else -> air.runways.first { it.id == app.runway }.course
                 }
-                HoldEvent(f, inbound, app?.missedFix === f && app.holdLeft)
+                if (pub != null) HoldEvent(f, inbound, pub.turn == "L", pub.minutes * 60, pub.maxKt?.toDouble())
+                else HoldEvent(f, inbound, app?.missedFix === f && app.holdLeft)
             }.also { if (it == null) refusal = "unknown fix ${c.fix}" }
             is Cmd.Visual -> air.runway(c.runway)?.let { r ->
                 // the crew must have the field: reported, or visual conditions within ~20 NM

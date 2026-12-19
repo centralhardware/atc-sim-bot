@@ -605,6 +605,20 @@ class SimTest {
         assertTrue((p.pos - f.pos).len() < 8, "stays near the hold fix")
     }
 
+    @Test fun publishedHoldAtKakak() {
+        val sim = sim()
+        val f = air.fix("KAKAK")!!
+        val p = plane(sim, "K1", Vec(f.pos.x + 10, f.pos.y + 10), 21000.0, 225.0, ias = 250.0)
+        sim.apply(p, parseCommands("HOLD KAKAK")!!)
+        assertEquals(Phase.HOLDING, p.phase)
+        assertEquals(154.0, p.fsm.holdInbound) // ENR 3.6: inbound 154, right turns, 1.5 min
+        assertFalse(p.fsm.holdLeft)
+        assertEquals(90.0, p.fsm.holdOutboundS)
+        repeat(900) { sim.tick(1.0) }
+        assertEquals(Phase.HOLDING, p.phase)
+        assertTrue((p.pos - f.pos).len() < 10, "stays near the hold fix")
+    }
+
     @Test fun orbits() {
         assertEquals(listOf(Cmd.Orbit('L', 1)), parseCommands("ORB L"))
         assertEquals(listOf(Cmd.Orbit('R', 2)), parseCommands("ORB R2"))

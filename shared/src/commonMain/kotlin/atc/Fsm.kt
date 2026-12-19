@@ -95,7 +95,7 @@ class StarEvent(val star: Star, val leg: Int) : AtcEvent
 class IlsEvent(val rwy: Runway, val legs: List<StarLeg> = emptyList(), val missed: Fix? = null, val missedInbound: Double = 0.0, val missedLeft: Boolean = false) : AtcEvent
 /** Visual approach clearance; the field-in-sight check is the sim's, before the event. */
 class VisualEvent(val rwy: Runway) : AtcEvent
-class HoldEvent(val fix: Fix, val inbound: Double, val left: Boolean = false) : AtcEvent
+class HoldEvent(val fix: Fix, val inbound: Double, val left: Boolean = false, val outboundS: Double = 120.0, val maxKt: Double? = null) : AtcEvent
 object GoAroundEvent : AtcEvent
 object HandoffEvent : AtcEvent
 object DeviationEvent : AtcEvent
@@ -202,6 +202,9 @@ class PlaneFsm(initialStar: Star) {
     var holdInbound = 0.0; private set
     /** Left-hand pattern (published as such); otherwise standard right turns. */
     var holdLeft = false; private set
+    /** Outbound leg time (published, else the simulator's 2 min) and the hold's speed limit. */
+    var holdOutboundS = 120.0; private set
+    var holdMaxKt: Double? = null; private set
     var holdLeg = HoldLeg.ENTRY; private set
     /** End of the current outbound leg. */
     var holdOutUntil = 0.0; private set
@@ -448,7 +451,7 @@ class PlaneFsm(initialStar: Star) {
         fun State.clearedVisual() = transition<VisualEvent> { targetState = st(Phase.VISUAL) }
             .onTriggered { e -> rwy = e.event.rwy; procLegs = emptyList(); procLeg = 0; fix = null; missedFix = null }
         fun State.hold() = transition<HoldEvent> { targetState = st(Phase.HOLDING) }
-            .onTriggered { holdFix = it.event.fix; holdInbound = it.event.inbound; holdLeft = it.event.left; fix = null }
+            .onTriggered { holdFix = it.event.fix; holdInbound = it.event.inbound; holdLeft = it.event.left; holdOutboundS = it.event.outboundS; holdMaxKt = it.event.maxKt; fix = null }
         fun State.vectors() = transition<HeadingEvent> { targetState = st(Phase.VECTORED) }
             .onTriggered { rwy = null; fix = null }
         fun State.atcGoAround() = transition<GoAroundEvent> { targetState = st(Phase.GO_AROUND) }
@@ -503,7 +506,7 @@ class PlaneFsm(initialStar: Star) {
                 if (rwy == null) {
                     holdFix = legFix
                     val prev = star.legs.getOrNull(star.legs.lastIndex - 1)?.fix
-                    holdInbound = prev?.let { (legFix.pos - it.pos).bearing() } ?: 0.0; holdLeft = false
+                    holdInbound = prev?.let { (legFix.pos - it.pos).bearing() } ?: 0.0; holdLeft = false; holdOutboundS = 120.0; holdMaxKt = null
                 } else if (procLegs.size > 1 && procLegs.first().fix === legFix) procLeg = 1
             }
         }
@@ -532,7 +535,7 @@ class PlaneFsm(initialStar: Star) {
                 (if (l == HoldLeg.ENTRY) addInitialState(DefaultState("HOLD_${l.name}")) else addState(DefaultState("HOLD_${l.name}")))
                     .also { it.onEntry { holdLeg = l } }
             }
-            fun outbound(from: HoldLeg) = legs.getValue(from).sensed0(legs.getValue(HoldLeg.OUTBOUND), { it.holdFixReached }) { holdOutUntil = it.now + 120 }
+            fun outbound(from: HoldLeg) = legs.getValue(from).sensed0(legs.getValue(HoldLeg.OUTBOUND), { it.holdFixReached }) { holdOutUntil = it.now + holdOutboundS }
             outbound(HoldLeg.ENTRY); outbound(HoldLeg.INBOUND)
             legs.getValue(HoldLeg.OUTBOUND).sensed0(legs.getValue(HoldLeg.INBOUND), { it.holdOutboundDone })
         }
@@ -590,7 +593,7 @@ class PlaneFsm(initialStar: Star) {
             transitionOn<Sensed> {
                 guard = { event.facts.let { it.normal() && it.missedApproachAltReached } }
                 targetState = { if (missedFix != null) st(Phase.HOLDING) else st(Phase.VECTORED) }
-            }.onTriggered { holdFix = missedFix; holdInbound = missedInbound; holdLeft = missedLeft }
+            }.onTriggered { holdFix = missedFix; holdInbound = missedInbound; holdLeft = missedLeft; holdOutboundS = 120.0; holdMaxKt = null }
             onEntry { onGs = false }
         }
         with(st(Phase.TCAS_RA)) {

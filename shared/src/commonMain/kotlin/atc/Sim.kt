@@ -1471,7 +1471,7 @@ class Sim(val air: Airspace, val rnd: Random = Random.Default, val scenario: Sce
                         if (p.fsm.holdLeg == HoldLeg.INBOUND && abs(angleDiff(p.hdg, tgtHdg)) < 30) p.holdEntry = HoldEntry.DIRECT
                     }
                 }
-                if (!p.speedAssigned) { tgtIas = min(p.cmdIas, 210.0); p.cmdIas = tgtIas }
+                if (!p.speedAssigned) { tgtIas = min(p.cmdIas, min(210.0, p.fsm.holdMaxKt ?: 210.0)); p.cmdIas = tgtIas }
             }
             // vectored onto the localiser: the autopilot holds the heading until the turn-on point for its intercept
             // angle, then turns onto the course; any angle up to 90° is captured, not only shallow ones
