@@ -214,6 +214,8 @@ enum class ReleaseState { NONE, REQUESTED, RELEASED, HELD }
 /** Tower asked for a gap of [nm] behind [after] on [rwy] to get [dep] away; scored when [after] lands. */
 data class GapRequest(val rwy: String, val after: String, val nm: Int, val dep: String, val at: Double)
 
+private const val ILS_REQUEST_NM = 20.0
+
 class Sim(val air: Airspace, val rnd: Random = Random.Default, val scenario: Scenario = Scenario.CLASSIC, val departures: Boolean = false,
           /** Varies a recorded timetable per session; 0 = the exact recording. */
           val seed: Long = 0,
@@ -861,7 +863,7 @@ class Sim(val air: Airspace, val rnd: Random = Random.Default, val scenario: Sce
                 if (d < (p.alt - legs[k].altFt!!) / 318.0 + 8) { p.askedDescent = true; p.lastRequestAt = simTime; return "$cs, request descent" }
             }
         }
-        if (ph in setOf(Phase.VECTORED, Phase.DIRECT) && !p.askedDescent && p.alt > 10000 && p.pos.len() < 35 && abs(p.vs) < 100) {
+        if (ph in setOf(Phase.VECTORED, Phase.DIRECT) && !p.askedDescent && p.alt > 10000 && p.pos.len() < 35 && abs(p.vs) < 100 && wantsLower(p)) {
             p.askedDescent = true; p.lastRequestAt = simTime
             return "$cs, approaching top of descent, request " + (if (rnd.nextBoolean()) "descent" else "lower")
         }
@@ -871,13 +873,20 @@ class Sim(val air: Airspace, val rnd: Random = Random.Default, val scenario: Sce
             lastOptionalCall = simTime
             p.lastRequestAt = simTime
             val rw = Phrase.runway(p.expectedRunway)
-            return if (p.alt > 5000) "Approach, $cs, " + (if (rnd.nextBoolean()) "request further descent" else "request lower")
+            return if (p.alt > 5000) {
+                if (!wantsLower(p)) return null
+                "Approach, $cs, " + (if (rnd.nextBoolean()) "request further descent" else "request lower")
+            } else if (p.pos.len() > ILS_REQUEST_NM) return null
                 else "Approach, $cs, " + (listOf("request vectors for the ILS", "request ILS approach $rw") +
                     listOfNotNull("field in sight, request visual approach $rw".takeIf { fieldVisible(p) })).random(rnd)
                     .also { if (it.startsWith("field")) p.fieldInSight = true }
         }
         return null
     }
+
+    /** Pilot has a reason to ask for lower: no descent already cleared/in progress, and above a 3° path (+1000 ft) to the field. */
+    private fun wantsLower(p: Plane): Boolean =
+        !p.viaStar && p.cmdAlt >= p.alt - 300 && p.vs > -300 && p.alt > p.pos.len() * 318 + 1000
 
     fun tick(dt: Double): List<Event> {
         val ev = mutableListOf<Event>()
