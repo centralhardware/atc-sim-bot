@@ -1281,6 +1281,57 @@ class SimTest {
 
     // ---- every way onto 32R: each must turn onto the localiser and land ----
 
+    // ---- north flow (14L/14R/15) ----
+
+    @Test fun reciprocalRunways() {
+        assertEquals("14L", reciprocal("32R")); assertEquals("14R", reciprocal("32L")); assertEquals("15", reciprocal("33"))
+        assertEquals("32R", reciprocal("14L")); assertEquals("33", reciprocal("15"))
+    }
+
+    @Test fun northFlowAirspace() {
+        val north = air.withFlow(true)
+        assertTrue(north.northFlow); assertFalse(air.northFlow)
+        assertEquals(setOf("14L", "14R", "15"), north.runways.filter { it.active }.map { it.id }.toSet())
+        assertEquals(0.7, north.runways.first { it.id == "14R" }.departureShare)
+        assertTrue(north.stars.isNotEmpty() && north.stars.all { it.name.endsWith("3K") }, north.stars.map { it.name }.toString())
+        assertTrue(air.stars.none { it.name.endsWith("3K") }, "south flow flies only the 3J")
+        assertTrue(north.stars.all { it.legs.last().fix.name == "AREBU" })
+        for (r in listOf("14L", "14R", "15")) assertNotNull(north.approach(r), r)
+    }
+
+    @Test fun flowFollowsTheSessionWind() {
+        val flows = (1..40).map { seed -> Sim(air, Random(seed), flowFromWind = true) }
+        assertTrue(flows.any { it.northFlow } && flows.any { !it.northFlow })
+        for (s in flows) {
+            assertEquals(s.northFlow, s.air.northFlow)
+            assertTrue(s.tailwind32() <= 0.0, "into the wind: from ${s.windFrom}")
+        }
+        assertFalse(Sim(air, Random(1)).northFlow, "without flowFromWind it stays south")
+    }
+
+    @Test fun northFlowArrivalsLand() {
+        val seed = (1..40).first { Sim(air, Random(it), flowFromWind = true).northFlow }
+        for (s in Sim(air, Random(seed), flowFromWind = true).air.stars) for (rw in listOf("14L", "14R", "15")) {
+            val sim = Sim(air, Random(seed), flowFromWind = true).apply { nextSpawn = 1e9; windKt = 0.0; windDrifts = false; weatherEnabled = false; readbackErrorRate = 0.0; pilotCalls = false }
+            val st = sim.air.stars.first { it.name == s.name }
+            val end = st.legs.last().fix; val prev = st.legs[st.legs.lastIndex - 1].fix
+            val back = (prev.pos - end.pos).let { d -> Vec(d.x / d.len(), d.y / d.len()) }
+            val p = Plane("N${st.entry.name}", "x", sim.air.types.getValue("A320"), Vec(end.pos.x + back.x * 10, end.pos.y + back.y * 10), 6000.0,
+                (end.pos - prev.pos).bearing(), 230.0, st).also { sim.planes += it; it.fsm.process(DirectEvent(end, st.legs.lastIndex)); it.viaStar = true }
+            val (reply, _) = sim.apply(p, parseCommands("ILS $rw")!!)
+            assertTrue(reply.contains("cleared ILS"), "${st.name} $rw: $reply")
+            val phases = mutableListOf(p.phase)
+            repeat(3600) {
+                if (p.phase.terminal) return@repeat
+                sim.tick(1.0)
+                if (phases.last() != p.phase) phases += p.phase
+                if (p.phase == Phase.ON_GLIDESLOPE) sim.apply(p, parseCommands("HO")!!)
+            }
+            assertEquals(Phase.LANDED, p.phase, "${st.name} ILS $rw: phases $phases, ${sim.renderScope(1)}")
+            assertEquals(rw, p.fsm.rwy?.id)
+        }
+    }
+
     private fun landsOn32R(sim: Sim, p: Plane, what: String, maxS: Int = 3600) {
         val phases = mutableListOf(p.phase)
         repeat(maxS) {

@@ -64,7 +64,7 @@ class GameCore(
 
     private val coastline by lazy { Airspace.coastline() }
 
-    fun staticMsg() = StaticMsg(
+    fun staticMsg(): StaticMsg { val air = sim?.air ?: air; return StaticMsg(
         sectorNm = SECTOR_NM, build = buildId,
         runways = air.runways.map { RunwayDto(it.id, it.thr.x, it.thr.y, it.course, it.active, it.departures) },
         fixes = air.fixes.map { FixDto(it.name, it.pos.x, it.pos.y, it.entry) },
@@ -82,7 +82,7 @@ class GameCore(
         },
         credits = listOf("Ground layout: OpenStreetMap contributors (ODbL)", "ADS-B data: adsb.lol (ODbL)", "Weather: aviationweather.gov", "Coastline: Natural Earth", "Navdata: CAAM eAIP"),
         scenarios = Scenario.all.map { ScenarioDto(it.id, it.name, it.description, it.timeLimitMin, it.timetable.isNotEmpty()) },
-        approaches = air.approaches.map { a ->
+        approaches = air.approaches.filter { air.runway(it.runway) != null }.map { a ->
             val legs = (a.transitions.values.flatten() + a.final).distinctBy { it.fix.name }
             ApproachDto(
                 a.name, a.runway,
@@ -91,7 +91,7 @@ class GameCore(
                 missedFix = a.missedFix.name, missedAlt = a.missedAltFt, holdInbound = a.holdInbound, holdLeft = a.holdLeft,
             )
         },
-    )
+    ) }
 
     /** Departures not yet airborne, in take-off order (furthest along first), and tower's open gap requests. */
     fun towerDto(s: Sim) = TowerDto(
@@ -198,13 +198,14 @@ class GameCore(
         val position = if (spec.departure) Position.DEPARTURE else Position.APPROACH
         val r = Random(spec.rngSeed)
         val s = Sim(air, r, sc, departures = true, seed = spec.seed ?: (r.nextLong(1, 1_000_000_000L)),
-            live = if (sc.source == "live") live() else null, position = position, aiOthers = true, timed = spec.timed)
+            live = if (sc.source == "live") live() else null, position = position, aiOthers = true, timed = spec.timed, flowFromWind = true)
             .apply { variedReadbacks = true; towerCoordination = true }.apply(configure)
         sim = s; this.spec = spec; running = true; paused = false; scoreSent = 0; endReason = null
         radio.clear()
         s.atisIdx = s.rnd.nextInt(4)
-        emit(null, "system", if (position == Position.DEPARTURE) "Kuala Lumpur Departure open. Departures off ${air.runways.filter { it.departures }.joinToString(" and ") { it.id }} on their SIDs; arrivals are worked by Approach (dimmed)."
-            else "Kuala Lumpur Approach open. Runways 32L and 32R, information ${s.atis}. Departures are worked by Departure (dimmed).")
+        emit(null, "system", if (position == Position.DEPARTURE) "Kuala Lumpur Departure open. Departures off ${s.air.runways.filter { it.departures }.joinToString(" and ") { it.id }} on their SIDs; arrivals are worked by Approach (dimmed)."
+            else "Kuala Lumpur Approach open. Runways ${s.air.runways.filter { it.active && s.air.stars.any { st -> st.runway == it.id } }.joinToString(" and ") { it.id }}, information ${s.atis}. Departures are worked by Departure (dimmed).")
+        out(staticMsg()) // the session's runway direction
         pushState()
         return s
     }

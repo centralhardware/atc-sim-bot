@@ -218,7 +218,7 @@ data class GapRequest(val rwy: String, val after: String, val nm: Int, val dep: 
 
 private const val ILS_REQUEST_NM = 20.0
 
-class Sim(val air: Airspace, val rnd: Random = Random.Default, val scenario: Scenario = Scenario.CLASSIC, val departures: Boolean = false,
+class Sim(baseAir: Airspace, val rnd: Random = Random.Default, val scenario: Scenario = Scenario.CLASSIC, val departures: Boolean = false,
           /** Varies a recorded timetable per session; 0 = the exact recording. */
           val seed: Long = 0,
           /** Real traffic for a live scenario (source "live"); null or down = the generated flow. */
@@ -226,7 +226,17 @@ class Sim(val air: Airspace, val rnd: Random = Random.Default, val scenario: Sce
           /** The player's position; with [aiOthers] the other side's traffic is flown by the AI controller. */
           val position: Position = Position.APPROACH, val aiOthers: Boolean = false,
           /** Timed: the scenario's time limit ends the session (score runs). Untimed: it runs until stopped. */
-          val timed: Boolean = true) {
+          val timed: Boolean = true,
+          /** Picks the runway direction from a random session wind (14s or 32s); off, it is always the 32s. */
+          val flowFromWind: Boolean = false) {
+    /** Session wind: direction it blows from (true) and speed. With [flowFromWind] from the west-northwest or the
+     *  east-southeast at random (monsoon-like); without, always the 32s' west-northwest. */
+    var windFrom = (if (flowFromWind && rnd.nextBoolean()) 110.0 else 290.0) + rnd.nextInt(0, 61)
+    var windKt = scenario.windKtMin + rnd.nextDouble() * (scenario.windKtMax - scenario.windKtMin)
+    /** Runway direction for the session, from the wind it opens with: into the wind, 14s or 32s. */
+    val northFlow = cos(rad(windFrom - 146.0)) > cos(rad(windFrom - 326.0))
+    /** The airspace with the session's runways in use (and only their STARs and SIDs). */
+    val air: Airspace = baseAir.withFlow(northFlow)
     val isLive get() = scenario.source == "live"
     /** Feed state for the UI: "ok" or why the generated flow is running instead. */
     var liveStatus: String? = null
@@ -256,9 +266,6 @@ class Sim(val air: Airspace, val rnd: Random = Random.Default, val scenario: Sce
     val wakeConflicts = mutableSetOf<Pair<String, String>>()
     val runwayBusyUntil = mutableMapOf<String, Double>()
     var gameOver: String? = null
-    /** Session wind: direction it blows from (true) and speed. Favours the 32s. */
-    var windFrom = 290.0 + rnd.nextInt(0, 61)
-    var windKt = scenario.windKtMin + rnd.nextDouble() * (scenario.windKtMax - scenario.windKtMin)
     private val randomQnh = 1007 + rnd.nextInt(0, 8)
     val qnh get() = qnhOverride ?: randomQnh
     val log = ArrayDeque<String>()
@@ -598,7 +605,7 @@ class Sim(val air: Airspace, val rnd: Random = Random.Default, val scenario: Sce
         baseCeilingFt = m.ceilingFt ?: 9999
         if (m.thunder || m.vicinity) ensureWeather().seedConvection(near = m.thunder, count = if (m.thunder) 2 else 1)
         // the sim only flies the 32s: say so when the real wind favours 14
-        if (first && m.windFrom != null && m.windKt >= 5 && abs(((m.windFrom - 320 + 540) % 360) - 180) > 90) metarNote = "Real wind ${m.raw.substringAfter(' ').substringAfter(' ').substringBefore(' ')} favours runway 14; only the 32s are simulated"
+        if (first && m.windFrom != null && m.windKt >= 5 && (cos(rad(m.windFrom - 146.0)) > cos(rad(m.windFrom - 326.0))) != northFlow) metarNote = "Real wind ${m.raw.substringAfter(' ').substringAfter(' ').substringBefore(' ')} favours runway ${if (northFlow) "32" else "14"}; the session keeps the runways it opened with"
         else if (!first) systemNotes += "New METAR: ${m.raw}"
     }
     private var metarGustKt: Double? = null
@@ -1069,7 +1076,8 @@ class Sim(val air: Airspace, val rnd: Random = Random.Default, val scenario: Sce
     }
 
     /** Tailwind on the 32s (gusts included), knots; negative is a headwind. */
-    fun tailwind32(): Double = -(windGustKt ?: windKt) * cos(rad(windFrom - 326.0))
+    /** Tailwind on the runways in use (the session's flow). */
+    fun tailwind32(): Double = -(windGustKt ?: windKt) * cos(rad(windFrom - if (northFlow) 146.0 else 326.0))
     private var tailwindNoted = false
 
     // ---- ATIS ----
@@ -1103,7 +1111,7 @@ class Sim(val air: Airspace, val rnd: Random = Random.Default, val scenario: Sce
         val tw = tailwind32()
         if (tw > TAILWIND_LIMIT_KT && !tailwindNoted) {
             tailwindNoted = true
-            systemNotes += "Tailwind %.0f kt on runways 32L/32R is over the %d kt limit: a change to runways 14 would be due (the 14s are not simulated)".fmt(tw, TAILWIND_LIMIT_KT.toInt())
+            systemNotes += "Tailwind %.0f kt on runways %s is over the %d kt limit: a change of runway direction would be due (not simulated mid-session)".fmt(tw, if (northFlow) "14L/14R/15" else "32L/32R/33", TAILWIND_LIMIT_KT.toInt())
         } else if (tw < TAILWIND_LIMIT_KT - 3) tailwindNoted = false
     }
 

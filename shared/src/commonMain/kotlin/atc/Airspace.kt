@@ -102,10 +102,12 @@ class Airspace(val def: AirspaceDef) {
     }
     val fixes = def.fixes.map { Fix(it.name, toVec(it.lat, it.lon), it.entry) }
     val types = def.types.associateBy { it.code }
-    val stars = def.stars.map { sd -> Star(sd.name, sd.runway, sd.legs.map { StarLeg(fix(it.fix)!!, it.altFt, it.speedKt) }) }
+    /** Runways taking arrivals or departures: only their STARs and SIDs are flown (the data holds both directions). */
+    private val inUse = def.runways.filter { it.active || it.departureShare > 0 }.map { it.id }.toSet()
+    val stars = def.stars.filter { it.runway in inUse }.map { sd -> Star(sd.name, sd.runway, sd.legs.map { StarLeg(fix(it.fix)!!, it.altFt, it.speedKt) }) }
 
     /** Departures: the same leg shape as a STAR; altitudes are "at or above" minimums. */
-    val sids = def.sids.map { sd -> Star(sd.name, sd.runway, sd.legs.map { StarLeg(fix(it.fix)!!, it.altFt, it.speedKt) }) }
+    val sids = def.sids.filter { it.runway in inUse }.map { sd -> Star(sd.name, sd.runway, sd.legs.map { StarLeg(fix(it.fix)!!, it.altFt, it.speedKt) }) }
 
     val approaches = def.approaches.map { a ->
         fun legs(l: List<StarLegDef>) = l.map { StarLeg(fix(it.fix)!!, it.altFt, it.speedKt) }
@@ -116,6 +118,16 @@ class Airspace(val def: AirspaceDef) {
     fun runway(id: String) = runways.firstOrNull { it.id == id && it.active }
     fun fix(name: String) = fixes.firstOrNull { it.name == name }
     fun publishedHold(fix: String) = def.holds.firstOrNull { it.fix == fix }
+
+    /** True when the runways in use are the north-flow ones (14L/14R/15). */
+    val northFlow get() = runways.any { it.active && it.id.startsWith("14") }
+
+    /** This airspace with the runway direction for [north]: each runway takes the in-use flags (arrivals, departure share) of its reciprocal. */
+    fun withFlow(north: Boolean): Airspace {
+        if (north == northFlow) return this
+        val byId = def.runways.associateBy { it.id }
+        return Airspace(def.copy(runways = def.runways.map { r -> byId[reciprocal(r.id)]?.let { o -> r.copy(active = o.active, departureShare = o.departureShare) } ?: r }))
+    }
 
     /** The airport's ground layout (taxiways, exits, stands), loaded once; null without data. */
     val ground: Ground? by lazy { Ground.load(this) }
@@ -150,4 +162,12 @@ class Airspace(val def: AirspaceDef) {
             return Airspace(json.decodeFromString(text))
         }
     }
+}
+
+/** The other end of runway [id]: 32R → 14L, 33 → 15. */
+fun reciprocal(id: String): String {
+    val n = id.takeWhile { it.isDigit() }.toIntOrNull() ?: return id
+    val m = (n + 18 - 1) % 36 + 1
+    val side = when (id.drop(id.takeWhile { it.isDigit() }.length)) { "L" -> "R"; "R" -> "L"; "C" -> "C"; else -> "" }
+    return m.toString().padStart(2, '0') + side
 }

@@ -514,7 +514,22 @@
    "entry": false,
    "approximate": false,
    "source": "CAAM eAIP AD 2-WMKK-6-33 (AIRAC 2026-11-03)"
-  }
+  },
+  {"name": "AREBU", "lat": 3.033986, "lon": 101.503208, "entry": false, "approximate": false, "source": "CAAM eAIP AD 2-WMKK-7-29 waypoint list, STAR RNP 1 RWY 14L/14R/15 3K (AIRAC AMDT 01/26)"},
+  {"name": "DAKBA", "lat": 3.452403, "lon": 101.428203, "entry": false, "approximate": false, "source": "CAAM eAIP AD 2-WMKK-7-29 waypoint list, STAR RNP 1 RWY 14L/14R/15 3K (AIRAC AMDT 01/26)"},
+  {"name": "KK730", "lat": 2.926189, "lon": 101.344175, "entry": false, "approximate": false, "source": "CAAM eAIP AD 2-WMKK-7-29 waypoint list, STAR RNP 1 RWY 14L/14R/15 3K (AIRAC AMDT 01/26)"},
+  {"name": "KK893", "lat": 2.6263, "lon": 101.904236, "entry": false, "approximate": false, "source": "CAAM eAIP AD 2-WMKK-7-29 waypoint list, STAR RNP 1 RWY 14L/14R/15 3K (AIRAC AMDT 01/26)"},
+  {"name": "KK894", "lat": 2.802875, "lon": 101.785858, "entry": false, "approximate": false, "source": "CAAM eAIP AD 2-WMKK-7-29 waypoint list, STAR RNP 1 RWY 14L/14R/15 3K (AIRAC AMDT 01/26)"},
+  {"name": "KK895", "lat": 2.979042, "lon": 101.667772, "entry": false, "approximate": false, "source": "CAAM eAIP AD 2-WMKK-7-29 waypoint list, STAR RNP 1 RWY 14L/14R/15 3K (AIRAC AMDT 01/26)"},
+  {"name": "KK896", "lat": 3.093494, "lon": 101.591028, "entry": false, "approximate": false, "source": "CAAM eAIP AD 2-WMKK-7-29 waypoint list, STAR RNP 1 RWY 14L/14R/15 3K (AIRAC AMDT 01/26)"},
+  {"name": "KK847", "lat": 3.406944, "lon": 101.756197, "entry": false, "approximate": false, "source": "CAAM eAIP AD 2-WMKK-7-29 waypoint list, STAR RNP 1 RWY 14L/14R/15 3K (AIRAC AMDT 01/26)"},
+  {"name": "SADGI", "lat": 3.001492, "lon": 101.110558, "entry": false, "approximate": false, "source": "CAAM eAIP AD 2-WMKK-7-29 waypoint list, STAR RNP 1 RWY 14L/14R/15 3K (AIRAC AMDT 01/26)"},
+  {"name": "VEKTO", "lat": 2.700144, "lon": 102.259597, "entry": false, "approximate": false, "source": "CAAM eAIP AD 2-WMKK-7-29 waypoint list, STAR RNP 1 RWY 14L/14R/15 3K (AIRAC AMDT 01/26)"},
+  {"name": "RULPA", "lat": 3.046717, "lon": 101.521994, "entry": false, "approximate": false, "source": "CAAM eAIP AD 2-WMKK-8-2 (ILS RWY 14L IF, D19.5 IEL)"},
+  {"name": "KK14F", "lat": 2.97, "lon": 101.57325, "entry": false, "approximate": false, "source": "CAAM eAIP AD 2-WMKK-8-2 (ILS RWY 14L FAP D14.0 IEL; unnamed on the chart)"},
+  {"name": "KK14R", "lat": 2.891278, "lon": 101.598694, "entry": false, "approximate": false, "source": "CAAM eAIP AD 2-WMKK-8-10 (ILS RWY 14R FAP D10.8 IWR; unnamed on the chart)"},
+  {"name": "VAKTU", "lat": 2.936161, "lon": 101.544639, "entry": false, "approximate": false, "source": "CAAM eAIP AD 2-WMKK-8-16 (ILS RWY 15 IF, D14.4 IWK)"},
+  {"name": "KK15F", "lat": 2.843806, "lon": 101.606694, "entry": false, "approximate": false, "source": "CAAM eAIP AD 2-WMKK-8-16 (ILS RWY 15 FAP D7.8 IWK; unnamed on the chart)"}
  ],
  "types": [
   {
@@ -1036,9 +1051,16 @@
      "speedKt": 210
     }
    ]
-  }
+  },
+  {"name": "PUGER 3K", "entry": "PUGER", "runway": "15", "legs": [{"fix": "PUGER", "altFt": 22000}, {"fix": "SADGI"}, {"fix": "KK730", "altFt": 7000}, {"fix": "AREBU", "altFt": 4500}]},
+  {"name": "NIREN 3K", "entry": "NIREN", "runway": "15", "legs": [{"fix": "NIREN", "altFt": 22000}, {"fix": "SADGI"}, {"fix": "KK730", "altFt": 7000}, {"fix": "AREBU", "altFt": 4500}]},
+  {"name": "KAKAK 3K", "entry": "KAKAK", "runway": "14L", "legs": [{"fix": "KAKAK", "altFt": 16000}, {"fix": "DAKBA"}, {"fix": "AREBU", "altFt": 4500}]},
+  {"name": "PULIP 3K", "entry": "PULIP", "runway": "14L", "legs": [{"fix": "PULIP", "altFt": 16000}, {"fix": "KK847", "altFt": 8000}, {"fix": "KK896", "altFt": 6000}, {"fix": "AREBU", "altFt": 4500}]},
+  {"name": "SAROX 3K", "entry": "SAROX", "runway": "14L", "legs": [{"fix": "SAROX", "altFt": 22000}, {"fix": "VEKTO"}, {"fix": "KK893", "altFt": 14000}, {"fix": "KK894"}, {"fix": "KK895"}, {"fix": "KK896", "altFt": 6000}, {"fix": "AREBU", "altFt": 4500}]},
+  {"name": "GUPTA 3K", "entry": "GUPTA", "runway": "15", "legs": [{"fix": "GUPTA", "altFt": 22000}, {"fix": "KK893", "altFt": 14000}, {"fix": "KK894"}, {"fix": "KK895"}, {"fix": "KK896", "altFt": 6000}, {"fix": "AREBU", "altFt": 4500}]},
+  {"name": "SALAX 3K", "entry": "SALAX", "runway": "15", "legs": [{"fix": "SALAX", "altFt": 16000}, {"fix": "KK730", "altFt": 7000}, {"fix": "AREBU", "altFt": 4500}]}
  ],
- "_starNote": "Real RNP 1 STARs from CAAM eAIP AD 2-WMKK-7-19/20/21 (PUGER/KAKAK/SAROX/NIREN/PULIP/GUPTA/SALAX 3J, RWY 32R/32L/33; AMDT 02/2023, current at AIRAC 2026-11-03). Leg sequences are as published. Published altitudes are AT OR ABOVE (+FL220/+FL160/+10000/+4500) and are used here as targets; the charts publish no speed limits: 250 kt at the 10000 ft fixes (the general below-FL100 limit) and 210 kt at KARBO are simulator values. All 3J STARs end at KARBO; each STAR's runway follows AIRAC AIP SUP 50/25 (assignment by direction of entry, 0000-1600 UTC): west entries NIREN/PUGER/SALAX/GUPTA to RWY 33, east entries KAKAK/PULIP/SAROX to RWY 32R; the SUP names STARs 1G/1H, not in this data, with the same entries: the STARs serve all three south-flow runways. North-flow 1K/3K STARs (RWY 14L/14R/15) are not included.",
+ "_starNote": "Real RNP 1 STARs from CAAM eAIP AD 2-WMKK-7-19/20/21 (PUGER/KAKAK/SAROX/NIREN/PULIP/GUPTA/SALAX 3J, RWY 32R/32L/33; AMDT 02/2023, current at AIRAC 2026-11-03). Leg sequences are as published. Published altitudes are AT OR ABOVE (+FL220/+FL160/+10000/+4500) and are used here as targets; the charts publish no speed limits: 250 kt at the 10000 ft fixes (the general below-FL100 limit) and 210 kt at KARBO are simulator values. All 3J STARs end at KARBO; each STAR's runway follows AIRAC AIP SUP 50/25 (assignment by direction of entry, 0000-1600 UTC): west entries NIREN/PUGER/SALAX/GUPTA to RWY 33, east entries KAKAK/PULIP/SAROX to RWY 32R; the SUP names STARs 1G/1H, not in this data, with the same entries: the STARs serve all three south-flow runways. North flow: the RNP 1 3K STARs from AD 2-WMKK-7-28/29 (AIRAC AMDT 01/26), all ending at AREBU; east entries (KAKAK/PULIP/SAROX) to RWY 14L, west entries (PUGER/NIREN/GUPTA/SALAX) to RWY 15, mirroring the south-flow split. The 1K (RNAV) STARs are not included.",
  "sids": [
   {
    "name": "RUSBU 1D",
@@ -1836,9 +1858,12 @@
     "fix": "MESUP",
     "holdInbound": 66.0
    }
-  }
+  },
+  {"name": "ILS 14L", "runway": "14L", "transitions": {"AREBU": [{"fix": "AREBU", "altFt": 4500, "speedKt": 210}, {"fix": "RULPA", "altFt": 4500, "speedKt": 185}], "RULPA": [{"fix": "RULPA", "altFt": 4500, "speedKt": 185}]}, "final": [{"fix": "KK14F", "altFt": 4500, "speedKt": 160}], "missed": {"altFt": 5500, "fix": "EGURI", "holdInbound": 224.0}},
+  {"name": "ILS 14R", "runway": "14R", "transitions": {"AREBU": [{"fix": "AREBU", "altFt": 3500, "speedKt": 185}]}, "final": [{"fix": "KK14R", "altFt": 3500, "speedKt": 160}], "missed": {"altFt": 2500, "fix": "MESUP", "holdInbound": 66.0}},
+  {"name": "ILS 15", "runway": "15", "transitions": {"AREBU": [{"fix": "AREBU", "altFt": 4500, "speedKt": 210}, {"fix": "VAKTU", "altFt": 2500, "speedKt": 185}], "VAKTU": [{"fix": "VAKTU", "altFt": 2500, "speedKt": 185}]}, "final": [{"fix": "KK15F", "altFt": 2500, "speedKt": 160}], "missed": {"altFt": 2500, "fix": "MESUP", "holdInbound": 66.0}}
  ],
- "_approachNote": "ILS fixes, altitudes and missed approaches from CAAM eAIP: ILS 32R AD 2-WMKK-8-29/30 (IF MOTKA 4500, FAP 13.9 DME IER = KK957; missed: climb 5500 on 326, at D4.9 VKL turn right 340, after 2000 right to EGURI, hold inbound 224 right turns, MHA 5500, max 230 kt); ILS 32L AD 2-WMKK-8-23/24 (IF KARBO 3500, FAP 10.8 DME IWL = KK960; missed: climb 3500 on 326 to D4.0 IWL, then RDL 271 VKL to PAPGO, hold inbound 091 left turns, MHA 3500); ILS 33 AD 2-WMKK-8-41/42 (IF BEGIN 2500, FAP 7.8 DME IWM = KK963; missed: climb 2500 on 326, left on 216 to RDL 246 VKL to MESUP, hold inbound 066 right turns, MHA 2500). Simplifications: the missed approach is flown as a direct climb to the hold fix; the KARBO transitions to 32R and 33 stand in for radar vectors (not published); IAS 185 kt at the IF is from the charts, 160/210 kt are simulator values. Hold inbound tracks are magnetic (variation ~0). Not for navigation.",
+ "_approachNote": "North flow: ILS 14L AD 2-WMKK-8-1/2 (IF RULPA D19.5 IEL 4500, FAP D14.0 IEL 4500 = KK14F; missed: climb 5500 on 146 to VKL, RDL 116 VKL, before D11 turn left to EGURI, hold 224 right); ILS 14R AD 2-WMKK-8-9/10 (IF AREBU D21.1 IWR 3500, FAP D10.8 IWR 3500 = KK14R; missed: climb 2500 on 146, D4.0 VKL turn right 276 to RDL 246 VKL to MESUP, hold 066 right); ILS 15 AD 2-WMKK-8-15/16 (IF VAKTU D14.4 IWK 2500, FAP D7.8 IWK 2500 = KK15F; missed: climb 2500 on 146, D3.5 VSP turn right 276 to RDL 246 VKL to MESUP, hold 066 right). AREBU transitions to 14L/15 are simulator links (the 3K STARs end at AREBU). ILS fixes, altitudes and missed approaches from CAAM eAIP: ILS 32R AD 2-WMKK-8-29/30 (IF MOTKA 4500, FAP 13.9 DME IER = KK957; missed: climb 5500 on 326, at D4.9 VKL turn right 340, after 2000 right to EGURI, hold inbound 224 right turns, MHA 5500, max 230 kt); ILS 32L AD 2-WMKK-8-23/24 (IF KARBO 3500, FAP 10.8 DME IWL = KK960; missed: climb 3500 on 326 to D4.0 IWL, then RDL 271 VKL to PAPGO, hold inbound 091 left turns, MHA 3500); ILS 33 AD 2-WMKK-8-41/42 (IF BEGIN 2500, FAP 7.8 DME IWM = KK963; missed: climb 2500 on 326, left on 216 to RDL 246 VKL to MESUP, hold inbound 066 right turns, MHA 2500). Simplifications: the missed approach is flown as a direct climb to the hold fix; the KARBO transitions to 32R and 33 stand in for radar vectors (not published); IAS 185 kt at the IF is from the charts, 160/210 kt are simulator values. Hold inbound tracks are magnetic (variation ~0). Not for navigation.",
  "_flightNumberNote": "flightNumbers: [min, max, weight] ranges and the share of alphanumeric numbers. MAS, AXM and MXD weights are the 3- vs 4-digit counts observed in ADS-B callsigns around WMKK on 2026-12-13 13:07-15:40 local (MAS 16/10 of 26, AXM 15/6 of 21, MXD 6/5 of 11; no suffixes seen; MAS keeps weight 1 for 1-2 digit numbers like MH1 and AXM a 3% suffix share, both unobserved). Others are provisional estimates.",
  "airports": [
   {
