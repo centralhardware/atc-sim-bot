@@ -1537,7 +1537,7 @@ class SimTest {
         val start = r.thr + Vec(out.x * 15 + side.x * 5, out.y * 15 + side.y * 5)
         // 30° towards the centreline: meets it; parallel to the course: never does
         val good = plane(s, "G1", start, 4000.0, norm360(r.course - 30))
-        val bad = plane(s, "B1", start + Vec(side.x * 0.01, side.y * 0.01), 4000.0, r.course)
+        val bad = plane(s, "B1", start - Vec(side.x * 10, side.y * 10), 4000.0, r.course) // far from G1: no TCAS
         assertTrue(s.headingMeetsLocaliser(good, r)); assertFalse(s.headingMeetsLocaliser(bad, r))
         s.apply(good, parseCommands("ILS32R")!!); s.apply(bad, parseCommands("ILS32R")!!)
         val calls = (1..3).flatMap { s.tick(1.0) }.filterIsInstance<Event.PilotCall>()

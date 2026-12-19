@@ -1224,7 +1224,7 @@ class Sim(baseAir: Airspace, val rnd: Random = Random.Default, val scenario: Sce
     /** Entry actions + scoring after the machine moved from [prev]. Returns an event if the phase changed. */
     /** The approach's lowest published intercept altitude, or 3000 ft. */
     /** The present heading crosses the extended centreline 2-30 NM out (or the plane is already on it). */
-    internal fun headingMeetsLocaliser(p: Plane, r: Runway): Boolean {
+    fun headingMeetsLocaliser(p: Plane, r: Runway): Boolean {
         val (along, xt) = p.ilsGeometry(r)
         if (abs(xt) < 0.3 && along > 0) return true
         val h = unit(p.cmdHdg); val u = unit(r.course)
