@@ -289,6 +289,22 @@ class GameCore(
     }
 
     /**
+     * The departure on the ground (not yet flying, so [Sim.find] doesn't know it) that [text] is about, and the words after
+     * its callsign: named in the text, even with another aircraft selected; else the selected one; else, for a bare
+     * "released", the only one tower is asking about. Null when it is about none.
+     */
+    private fun towerLine(s: Sim, callsign: String?, text: String): Pair<Plane, String>? {
+        val onGround = s.planes.filter { it.taxiOut != null && !it.phase.terminal }
+        fun named(cs: String) = onGround.firstOrNull { it.callsign.equals(cs, ignoreCase = true) }
+        val line = text.trim()
+        splitCallsign(line, air)?.let { (cs, rest) -> named(cs)?.let { return it to rest } }
+        named(line.substringBefore(' '))?.let { return it to line.substringAfter(' ', "") }
+        callsign?.let(::named)?.let { return it to line }
+        if (parse(line)?.takeIf { it.isNotEmpty() }?.all { it == Cmd.Release || it == Cmd.NoRelease } != true) return null
+        return onGround.filter { it.release == ReleaseState.REQUESTED }.singleOrNull()?.let { it to line }
+    }
+
+    /**
      * A controller transmission. [callsign] may be null: then the text must start with one. [nlu]: the server model's
      * reading of the line, used when [parse] can't read it.
      */
@@ -312,15 +328,21 @@ class GameCore(
             if (isStopResume(cmds)) return stopOrResume(line, cmds!!)
             if (toTower != null) return error("tower takes: stop departures, resume departures; or <callsign> released / not released")
         }
-        val p = s.find(cs) ?: return error("unknown callsign $cs")
-        // a departure's release, answered to tower (whichever position you work)
-        lineOf(callsign, text)?.let { l -> parse(l)?.let { l to it } }?.takeIf { (_, c) -> c.isNotEmpty() && c.all { it is TowerCmd } }?.let { (l, cmds) ->
-            // "stop departures" typed with an aircraft selected: still for tower
-            if (isStopResume(cmds)) return stopOrResume(l, cmds)
-            if (p.taxiOut == null) return error("${p.callsign} is not waiting for a release")
-            emit(p.callsign, "atc", "Tower, ${p.callsign} ${if (cmds.last() == Cmd.Release) "released" else "not released"}")
-            emit(p.callsign, "tower", s.answerRelease(p, cmds.last() == Cmd.Release))
+        // a departure still on the ground is tower's: the only thing to say about it is the answer to its release request
+        towerLine(s, callsign, text)?.let { (dep, line) ->
+            val cmds = parse(line).orEmpty()
+            if (isStopResume(cmds)) return stopOrResume(line, cmds)
+            val answer = cmds.lastOrNull().takeIf { it == Cmd.Release || it == Cmd.NoRelease }
+                ?: return error("${dep.callsign} is on the ground with tower: REL (released) or NREL (not released)")
+            emit(dep.callsign, "atc", "Tower, ${dep.callsign} ${if (answer == Cmd.Release) "released" else "not released"}")
+            emit(dep.callsign, "tower", s.answerRelease(dep, answer == Cmd.Release))
             return pushState()
+        }
+        val p = s.find(cs) ?: return error("unknown callsign $cs")
+        // a line for tower typed with an aircraft selected
+        lineOf(callsign, text)?.let { l -> parse(l)?.let { l to it } }?.takeIf { (_, c) -> c.isNotEmpty() && c.all { it is TowerCmd } }?.let { (l, cmds) ->
+            if (isStopResume(cmds)) return stopOrResume(l, cmds)
+            return error("no departure is waiting for a release" + if (s.planes.any { it.release == ReleaseState.REQUESTED && it.taxiOut != null }) " by that name: say which one" else "")
         }
         if (p.ai) return error("${p.callsign} is not on your frequency (${if (p.departure) "Departure" else "Approach"}; switch position before starting)")
         val line = lineOf(callsign, text) ?: return

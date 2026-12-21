@@ -140,7 +140,7 @@ private val PHRASE_RULES = listOf(
     PhraseRule(Regex("""(?<!not )\bapproved(?: as requested)?\b""")) { Cmd.Approve },
     // coordination with tower
     PhraseRule(Regex("""\b(?:not released|no release|hold for release)\b""")) { Cmd.NoRelease },
-    PhraseRule(Regex("""(?<!not )\breleased\b""")) { Cmd.Release },
+    PhraseRule(Regex("""(?<!not |no |for )\breleased?\b""")) { Cmd.Release },
     PhraseRule(Regex("""\bstop (?:all )?departures\b""")) { Cmd.StopDepartures },
     PhraseRule(Regex("""\bresume departures\b|\bdepartures (?:may )?resume\b""")) { Cmd.ResumeDepartures },
     PhraseRule(Regex("""descend via (?:the )?(?:star|standard arrival|(?!to\b|except\b)[a-z]{5}(?: \d)?(?: (?!to\b|except\b|arrival\b)[a-z]+)?)(?: arrival)?""" +
