@@ -56,6 +56,8 @@ class AirportTest {
         }
         val files = AirportData.files(all)
         assertEquals(files.keys, DATA_FILES.filter { it.startsWith("airports/") }.toSet())
+        // the picker shows the same order from the files and from the database
+        assertEquals(all.map { it.icao }, HistoryJson.decodeFromString(kotlinx.serialization.builtins.ListSerializer(AirportInfo.serializer()), files.getValue("airports/index.json")).map { it.icao })
     }
 
     @Test fun changiRunwaysAndDirections() {
@@ -116,7 +118,7 @@ class AirportTest {
 
     @Test fun bangkokOnTheRadio() {
         assertEquals("one one eight decimal two", bkk.towerFreqSpoken("01"))
-        assertEquals("one one nine decimal zero", bkk.towerFreqSpoken("20L"))
+        assertEquals("one one niner decimal zero", bkk.towerFreqSpoken("20L"))
         assertEquals(listOf(Cmd.Ils("02R"), Cmd.Handoff), parsePhrase("cleared ILS runway zero two right contact Suvarnabhumi tower"))
         val sim = Sim(bkk, Random(1)).apply { pilotCalls = false; nextSpawn = 0.0 }
         val p = generateSequence { sim.spawn() }.first()

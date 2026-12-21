@@ -69,7 +69,9 @@ class ClickHouseHistoryTest {
             store.migrate() // nothing pending: a no-op
             // the airports came in once, and read back as they are in the files
             assertEquals("${Airspace.airports.size}\n", admin("SELECT count() FROM atc_sim.airports"))
-            assertEquals(AirportData.bundled(), store.airports().sortedBy { it.icao != DEFAULT_AIRPORT })
+            val stored = store.airports().associateBy { it.icao }; val bundled = AirportData.bundled()
+            assertEquals(bundled.map { it.icao }.toSet(), stored.keys)
+            for (a in bundled) assertTrue(a == stored[a.icao], "${a.icao} differs from its files") // not assertEquals: the data is too long for the CI log
             assertEquals(55, store.userOf(c1), "the first claim")
             assertEquals(0, store.userOf(c2))
             assertEquals(listOf(c1), store.listUser(55).map { it.sessionId })

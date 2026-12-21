@@ -1,5 +1,5 @@
 [
  {"icao": "WMKK", "iata": "KUL", "city": "Kuala Lumpur"},
- {"icao": "WSSS", "iata": "SIN", "city": "Singapore"},
- {"icao": "VTBS", "iata": "BKK", "city": "Bangkok"}
+ {"icao": "VTBS", "iata": "BKK", "city": "Bangkok"},
+ {"icao": "WSSS", "iata": "SIN", "city": "Singapore"}
 ]
