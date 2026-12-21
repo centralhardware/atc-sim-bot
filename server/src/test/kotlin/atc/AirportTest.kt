@@ -8,6 +8,7 @@ import kotlin.test.*
 /** Every airport's data is complete and playable, and a session stays at the airport it was started at. */
 class AirportTest {
     private val sin = Airspace.load("WSSS")
+    private val bkk = Airspace.load("VTBS")
 
     private fun flows(icao: String) = Airspace.load(icao).let { listOf(it.withFlow(false), it.withFlow(true)) }
 
@@ -73,11 +74,15 @@ class AirportTest {
         for (s in sims) assertTrue(s.tailwindKt() <= 0.0, "from ${s.windFrom}")
     }
 
-    @Test fun changiArrivalsLandOffEveryStar() {
+    @Test fun changiArrivalsLandOffEveryStar() = landOffEveryStar(sin)
+
+    @Test fun bangkokArrivalsLandOffEveryStar() = landOffEveryStar(bkk)
+
+    private fun landOffEveryStar(ap: Airspace) {
         val failed = mutableListOf<String>()
         for (other in listOf(false, true)) {
-            val seed = (1..40).first { Sim(sin, Random(it), flowFromWind = true).otherFlow == other }
-            fun sim() = Sim(sin, Random(seed), flowFromWind = true).apply { nextSpawn = 1e9; windKt = 0.0; windDrifts = false; weatherEnabled = false; readbackErrorRate = 0.0; pilotCalls = false }
+            val seed = (1..40).first { Sim(ap, Random(it), flowFromWind = true).otherFlow == other }
+            fun sim() = Sim(ap, Random(seed), flowFromWind = true).apply { nextSpawn = 1e9; windKt = 0.0; windDrifts = false; weatherEnabled = false; readbackErrorRate = 0.0; pilotCalls = false }
             for (name in sim().air.stars.map { it.name }) for (type in listOf("A320", "A359")) {
                 val sim = sim(); val st = sim.air.stars.first { it.name == name }
                 val p = Plane("N1", "x", sim.air.types.getValue(type), st.entry.pos, 15000.0, (st.legs[1].fix.pos - st.entry.pos).bearing(), 280.0, st)
@@ -98,6 +103,26 @@ class AirportTest {
         assertTrue(failed.isEmpty(), failed.joinToString("\n"))
     }
 
+    @Test fun bangkokRunwaysAndDirections() {
+        val south = bkk.withFlow(true)
+        assertEquals(setOf("01", "02R"), bkk.runways.filter { it.active }.map { it.id }.toSet())
+        assertEquals(setOf("19", "20L"), south.runways.filter { it.active }.map { it.id }.toSet())
+        // the west runway has no ILS: departures only
+        assertEquals(setOf("01", "02L"), bkk.runways.filter { it.departures }.map { it.id }.toSet())
+        assertEquals(setOf("19", "20R"), south.runways.filter { it.departures }.map { it.id }.toSet())
+        for (r in bkk.runways) assertTrue(abs(angleDiff(r.course, if (r.id.startsWith("0")) 14.4 else 194.4)) < 0.5, "${r.id} ${r.course}")
+        for (air in listOf(bkk, south)) for (r in air.runways.filter { it.departures }) assertEquals(20, air.sids.count { it.runway == r.id }, r.id)
+    }
+
+    @Test fun bangkokOnTheRadio() {
+        assertEquals("one one eight decimal two", bkk.towerFreqSpoken("01"))
+        assertEquals("one one nine decimal zero", bkk.towerFreqSpoken("20L"))
+        assertEquals(listOf(Cmd.Ils("02R"), Cmd.Handoff), parsePhrase("cleared ILS runway zero two right contact Suvarnabhumi tower"))
+        val sim = Sim(bkk, Random(1)).apply { pilotCalls = false; nextSpawn = 0.0 }
+        val p = generateSequence { sim.spawn() }.first()
+        assertTrue(sim.initialCall(p, "Alfa").startsWith("Suvarnabhumi Arrival, "))
+    }
+
     @Test fun changiOnTheRadio() {
         assertEquals("one one eight decimal two five", sin.towerFreqSpoken("02C"))
         assertEquals("one one eight decimal eight", Airspace.load().towerFreqSpoken("32L"))
@@ -109,11 +134,11 @@ class AirportTest {
         assertTrue(sim.initialCall(p, "Alfa").startsWith("Singapore Approach, "))
     }
 
-    @Test fun everyRouteReachesChangi() {
+    @Test fun everyRouteReachesTheAirport() {
         // a generated arrival from any origin finds a STAR, Manila (just over 45° from both neighbours) included
-        for (other in listOf(false, true)) for (ap in sin.def.airports) {
-            val air = sin.withFlow(other)
-            assertTrue(abs(angleDiff(air.bearingTo(ap.icao)!!, air.starsToward(air.bearingTo(ap.icao)!!).first().entry.pos.bearing())) < 50, ap.icao)
+        for (base in listOf(sin, bkk)) for (other in listOf(false, true)) for (ap in base.def.airports) {
+            val air = base.withFlow(other)
+            assertTrue(abs(angleDiff(air.bearingTo(ap.icao)!!, air.starsToward(air.bearingTo(ap.icao)!!).first().entry.pos.bearing())) < 50, "${base.def.icao} ${ap.icao}")
         }
     }
 
