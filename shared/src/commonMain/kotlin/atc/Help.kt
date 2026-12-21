@@ -138,7 +138,7 @@ private fun helpVars(air: Airspace): Map<String, String> {
         "DEP_CS" to "${airline.icao}123",
         "MIXED" to air.runways.filter { r -> r.active && r.departures && air.stars.any { it.runway == r.id } }.joinToString(", ") { it.id }.ifEmpty { "none at the moment" },
         "RWY" to rwy, "RWY_SPOKEN" to rwy.dropLast(1).map { DIGIT_WORDS[it - '0'] }.joinToString(" ") +
-            when (rwy.last()) { 'L' -> " left"; 'R' -> " right"; else -> " " + DIGIT_WORDS[rwy.last() - '0'] },
+            when (rwy.last()) { 'L' -> " left"; 'R' -> " right"; 'C' -> " centre"; else -> " " + DIGIT_WORDS[rwy.last() - '0'] },
     )
 }
 

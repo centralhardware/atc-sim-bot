@@ -17,7 +17,6 @@ class AuthTest {
     private val token = "123456:test-token-not-real"
     private val now = 1_765_800_000_000L
     private val auth = TelegramAuth("atc_test_bot", token, clock = { now })
-    private val air = Airspace.load()
 
     /** Signs [fields] the way Telegram does. */
     private fun signed(fields: Map<String, String>, key: String = token): Map<String, String> {
@@ -60,7 +59,7 @@ class AuthTest {
     }
 
     private fun ApplicationTestBuilder.app(store: HistoryStore) = application {
-        module(air, speech = { null }, history = { store }, build = BUILD_ID, auth = auth)
+        module(speech = { null }, history = { store }, build = BUILD_ID, auth = auth)
     }
 
     private fun upload(sessionId: String) = UploadDto(SessionMetaDto(sessionId, BUILD_ID, "quiet", "approach", timed = false, seed = null, rngSeed = 1,
@@ -111,7 +110,7 @@ class AuthTest {
     }
 
     @Test fun loginIsOffWithoutTheBot() = testApplication {
-        application { module(air, speech = { null }, history = { MemoryHistory() }, build = BUILD_ID, auth = null) }
+        application { module(speech = { null }, history = { MemoryHistory() }, build = BUILD_ID, auth = null) }
         assertEquals(HttpStatusCode.NotFound, client.get("/auth/me").status)
         assertEquals(HttpStatusCode.NotFound, client.post("/auth/telegram") { setBody("{}") }.status)
     }

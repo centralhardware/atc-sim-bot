@@ -79,15 +79,17 @@ class ClickHouseHistoryTest {
             // V5: the cmd_log JSON became log rows, and the column is gone
             assertEquals(listOf(LogRowDto(0, "t", 1000, 6), LogRowDto(1, "c", callsign = "AXM1", text = "descend via star"), LogRowDto(2, "t", 4000, 3)), old.log)
             assertEquals(0, old.meta.simVersion)
+            // V7: everything recorded before there was a choice of airport was at WMKK
+            assertEquals("WMKK", old.meta.airport)
             assertEquals("0\n", admin("SELECT count() FROM system.columns WHERE database = 'atc_sim' AND table = 'sessions' AND name = 'cmd_log'"))
-            assertEquals(if (preFlyway) "1\tBASELINE\t1\n2\tSQL\t1\n3\tSQL\t1\n4\tSQL\t1\n5\tSQL\t1\n6\tSQL\t1\n" else "1\tSQL\t1\n2\tSQL\t1\n3\tSQL\t1\n4\tSQL\t1\n5\tSQL\t1\n6\tSQL\t1\n",
+            assertEquals(if (preFlyway) "1\tBASELINE\t1\n2\tSQL\t1\n3\tSQL\t1\n4\tSQL\t1\n5\tSQL\t1\n6\tSQL\t1\n7\tSQL\t1\n" else "1\tSQL\t1\n2\tSQL\t1\n3\tSQL\t1\n4\tSQL\t1\n5\tSQL\t1\n6\tSQL\t1\n7\tSQL\t1\n",
                 admin("SELECT version, type, toUInt8(success) FROM atc_sim.flyway_schema_history WHERE version IS NOT NULL ORDER BY installed_rank"))
             if (!preFlyway) assertEquals("", admin("SELECT name FROM system.columns WHERE database = 'atc_sim' AND table != 'flyway_schema_history' AND type LIKE 'Nullable%'"))
 
             val sid = "browser-sid-1"
             val id = "6f1c7a52-2c43-4bb0-9b51-0a1f6d3e9c11"
             val meta = SessionMetaDto(id, "build", "training", "approach", timed = false, seed = null, rngSeed = 42, startedAt = 1_765_000_000_123,
-                durationS = 4.0, score = 5, grade = "B", simVersion = SIM_VERSION, parentSessionId = "6f1c7a52-2c43-4bb0-9b51-0a1f6d3e9c21", forkTMs = 120_000)
+                durationS = 4.0, score = 5, grade = "B", simVersion = SIM_VERSION, parentSessionId = "6f1c7a52-2c43-4bb0-9b51-0a1f6d3e9c21", forkTMs = 120_000, airport = "WSSS")
             store.write(sid, UploadDto(meta, log = listOf(LogRowDto(0, "t", 1000, 5), LogRowDto(1, "c", callsign = "MAS1", text = "H270", nlu = "[]"), LogRowDto(2, "t", 1000, 2))))
             store.write(sid, UploadDto(meta,
                 log = listOf(LogRowDto(2, "t", 1000, 9)), // the last tick run grew

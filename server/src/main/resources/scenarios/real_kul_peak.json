@@ -1,5 +1,6 @@
 {
  "id": "real_kul_peak",
+ "airport": "WMKK",
  "name": "Real KUL peak",
  "description": "Real WMKK traffic replayed: 28 arrivals landed between 14:05 and 15:05 local (21 departures in the same hour). Callsigns not broadcast take the operator from the aircraft database with a generated flight number (callsignInferred); STAR entries come from the real inbound direction where logged (entrySource). Switch DEPARTURES ON to replay the real departures too.",
  "spawnIntervalStartS": 9999,

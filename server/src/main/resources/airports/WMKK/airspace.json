@@ -1,5 +1,14 @@
 {
  "_note": "Runway thresholds and ends from CAAM eAIP WMKK AD 2.12, localiser antennas (which set each ILS course) from AD 2.19 (AIRAC 2026-11-03). Fixes, VKL, STARs and ILS approaches from the CAAM Malaysia eAIP (https://aip.caam.gov.my/, AIRAC 2026-11-03): entry fixes from ENR 4.4, terminal fixes from the AD 2 WMKK chart tabulations (read by OCR, cross-checked between charts). Each fix carries its source. Not for real navigation.",
+ "icao": "WMKK",
+ "iata": "KUL",
+ "city": "Kuala Lumpur",
+ "approachCall": "Kuala Lumpur Approach",
+ "departureCall": "Kuala Lumpur Departure",
+ "towerCall": "Kuala Lumpur Tower",
+ "towerFreqs": {"": "118.8"},
+ "primaryTrack": 326.0,
+ "credit": "Navdata: CAAM eAIP",
  "arp": {
   "lat": 2.7433,
   "lon": 101.6981

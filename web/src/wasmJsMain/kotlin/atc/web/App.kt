@@ -108,7 +108,7 @@ private fun SidePanel(store: Store, modifier: Modifier) {
     Column(modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         // header
         Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            Text(if (store.departures) "KUL DEP" else "KUL APP", fontWeight = FontWeight.Medium, fontSize = 15.sp)
+            Text("${store.static?.iata.orEmpty()} ${if (store.departures) "DEP" else "APP"}", fontWeight = FontWeight.Medium, fontSize = 15.sp)
             Text(if (store.connected) "●" else "○ offline", color = if (store.connected) MID else ALERT)
             if (store.historyNotSaving) Text("HISTORY NOT SAVING" + (if (store.unsavedUploads > 0) " · ${store.unsavedUploads} queued" else ""), color = ALERT, fontSize = 11.sp)
             Spacer(Modifier.weight(1f))
@@ -177,7 +177,7 @@ private fun SidePanel(store: Store, modifier: Modifier) {
         if (s.running && store.viewer == null) OutlinedTextField(
             value = text, onValueChange = { text = it },
             label = { Text(store.selected?.let { "→ $it" } ?: "→ callsign + instruction") },
-            placeholder = { Text("H270 A50 S210 · ILS 32L · descend four thousand feet", color = DIM) },
+            placeholder = { Text("H270 A50 S210 · ILS ${store.static?.runways?.firstOrNull { it.active }?.id ?: "32L"} · descend four thousand feet", color = DIM) },
             singleLine = true,
             keyboardOptions = KeyboardOptions(imeAction = ImeAction.Send),
             keyboardActions = KeyboardActions(onSend = { send() }),
@@ -295,7 +295,7 @@ private fun Picker(store: Store, modifier: Modifier) {
     var tab by remember { mutableStateOf(storedTab()) }
     Column(modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            Text("KUL APPROACH / DEPARTURE", fontWeight = FontWeight.Medium, fontSize = 15.sp)
+            Text("${store.static?.iata.orEmpty()} APPROACH / DEPARTURE", fontWeight = FontWeight.Medium, fontSize = 15.sp)
             if (!store.connected) Text("○ offline", color = ALERT)
             Spacer(Modifier.weight(1f))
             SmallButton("HELP", if (store.showHelp) SEL else DIM) { store.showHelp = !store.showHelp }
@@ -314,6 +314,19 @@ private fun Picker(store: Store, modifier: Modifier) {
         // scrolls on its own: on a short screen (a phone) the list doesn't fit
         Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             if (tab == "HISTORY") HistoryList(store) else {
+                val airports = store.static?.airports.orEmpty()
+                if (airports.size > 1) {
+                    Text("AIRPORT", color = DIM, fontSize = 11.sp)
+                    Row(Modifier.fillMaxWidth().border(1.dp, SEL, MaterialTheme.shapes.small)) {
+                        for (a in airports) {
+                            val on = store.airport == a.icao
+                            Box(Modifier.weight(1f).background(if (on) SEL else Color.Transparent).clickable { store.chooseAirport(a.icao) }.padding(vertical = 7.dp),
+                                contentAlignment = Alignment.Center) {
+                                Text("${a.iata} · ${a.city}", color = if (on) Color.Black else SEL, fontWeight = FontWeight.Medium)
+                            }
+                        }
+                    }
+                }
                 // the controller position: its own row, a two-way segmented control
                 Text("YOUR POSITION", color = DIM, fontSize = 11.sp)
                 Row(Modifier.fillMaxWidth().border(1.dp, SEL, MaterialTheme.shapes.small)) {
@@ -350,7 +363,7 @@ private fun Picker(store: Store, modifier: Modifier) {
                     Row {
                         Text(sc.name, fontWeight = FontWeight.Medium)
                         Spacer(Modifier.weight(1f))
-                        bestScore(sc.id)?.let { Text("best $it", color = DIM, fontSize = 11.sp) }
+                        bestScore(store.bestKey(sc.id))?.let { Text("best $it", color = DIM, fontSize = 11.sp) }
                         sc.timeLimitMin?.takeIf { store.timed }?.let { Text("  ${it.roundToInt()} min", color = DIM, fontSize = 11.sp) }
                     }
                     Text(sc.description, color = DIM, fontSize = 11.sp)
@@ -371,7 +384,7 @@ private fun storeTab(t: String): Unit = js("localStorage.setItem('atc-tab', t)")
 @Composable
 private fun Sources(credits: List<String>) {
     var open by remember { mutableStateOf(false) }
-    Text("Data: © OSM · adsb.lol · AWC · NE · CAAM  " + if (open) "▴" else "SOURCES ▾", color = DIM, fontSize = 9.sp, lineHeight = 10.sp,
+    Text("Data: © OSM · adsb.lol · AWC · NE · AIP  " + if (open) "▴" else "SOURCES ▾", color = DIM, fontSize = 9.sp, lineHeight = 10.sp,
         modifier = Modifier.clickable { open = !open })
     if (open) {
         for (c in credits) Text(c, color = DIM, fontSize = 9.sp, lineHeight = 10.sp)
@@ -409,7 +422,7 @@ private fun HistoryList(store: Store) {
     for (m in list.orEmpty()) Row(Modifier.fillMaxWidth().border(1.dp, DIM).clickable { store.openHistory(m.sessionId) }.padding(5.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         Text(dateTime(m.startedAt), color = DIM, fontSize = 11.sp)
-        Text(m.scenario, fontSize = 11.sp, modifier = Modifier.weight(1f))
+        Text("${m.airport}  ${m.scenario}", fontSize = 11.sp, modifier = Modifier.weight(1f))
         Text("%d:%02d".fmt((m.durationS / 60).toInt(), (m.durationS % 60).toInt()), color = DIM, fontSize = 11.sp)
         Text("${m.score}", fontSize = 11.sp)
         Text(if (m.ended) m.grade else "…", color = MID, fontSize = 11.sp)
@@ -546,7 +559,7 @@ private fun SummaryCard(m: SummaryMsg, previousBest: Int?, modifier: Modifier, o
 /** Every command and procedure, from atc.helpSections (checked against the parser by HelpTest), over the scope. */
 @Composable
 private fun HelpPage(store: Store, modifier: Modifier) {
-    val sections = remember { runCatching { atc.helpSections(atc.Airspace.load()) }.getOrNull() }
+    val sections = remember { runCatching { atc.helpSections(atc.Airspace.load(store.static?.airport?.ifEmpty { null } ?: atc.DEFAULT_AIRPORT)) }.getOrNull() }
     Column(modifier.background(BG).padding(16.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text("HELP · COMMANDS AND PROCEDURES", fontWeight = FontWeight.Medium, fontSize = 15.sp)

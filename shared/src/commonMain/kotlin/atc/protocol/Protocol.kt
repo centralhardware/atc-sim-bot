@@ -27,7 +27,11 @@ data class StaticMsg(
     val ground: GroundMapDto? = null,
     /** The server's [BUILD_ID]; a client built from another commit reloads. */
     val build: String = "",
+    /** The airport shown, and those to choose from. */
+    val airport: String = "", val iata: String = "", val airports: List<AirportDto> = emptyList(),
 ) : ServerMsg
+
+@Serializable data class AirportDto(val icao: String, val iata: String, val city: String)
 
 /** The airport for the ground view, in NM: taxiway segments [x1, y1, x2, y2], stands, outlines. */
 @Serializable

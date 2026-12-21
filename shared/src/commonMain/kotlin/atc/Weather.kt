@@ -100,7 +100,7 @@ class WeatherCell(
 data class WxPhase(
     val atMin: Double,
     /** none: no new cells (existing ones live out their lives); scattered: cells across the sector, drifting in from
-     *  upwind; airmass: afternoon convection popping up within 30 NM of KUL; squall: a line of cells upwind, once. */
+     *  upwind; airmass: afternoon convection popping up within 30 NM of the field; squall: a line of cells upwind, once. */
     val kind: String,
     val cells: Int = 0,
     /** Peak intensity scale (0..1]: 1 lets cells reach extreme. */

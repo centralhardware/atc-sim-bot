@@ -21,7 +21,7 @@ CACHE = os.path.join(HERE, ".cache")
 UA = {"User-Agent": "atc-sim/1.0"}
 SR = 16000
 
-AIRSPACE = json.load(open(os.path.join(ROOT, "server/src/main/resources/airspace.json")))
+AIRSPACE = json.load(open(os.path.join(ROOT, "server/src/main/resources/airports/WMKK/airspace.json")))
 PHRASE_KT = open(os.path.join(ROOT, "shared/src/commonMain/kotlin/atc/Phrase.kt")).read()
 NATO = ["alfa", "bravo", "charlie", "delta", "echo", "foxtrot", "golf", "hotel", "india", "juliett", "kilo", "lima",
         "mike", "november", "oscar", "papa", "quebec", "romeo", "sierra", "tango", "uniform", "victor", "whiskey",

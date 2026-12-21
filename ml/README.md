@@ -10,7 +10,7 @@ A tiny, non-LLM parser for free-text controller instructions. The bot tries the 
   Only characters are embedded, so unseen fix names and typos still get tagged; ~340k params, ~1.3 MB ONNX.
 * **Data** (`gen.py`): synthetic, from templates + perturbations: full ICAO phraseology with spoken digits
   (tree/fife/niner), plain digits, sloppy shorthand (`left 270 down 5k`, `H270 A50`), typos, phonetically spelled
-  fixes, optional callsigns. Fixes, runways and airlines come from `src/main/resources/airspace.json`.
+  fixes, optional callsigns. Fixes, runways and airlines come from `src/main/resources/airports/WMKK/airspace.json`.
 * **Hand-written test set**: `handwritten.tsv`, realistic lines not produced by the generator.
 * **Kotlin side**: `src/main/kotlin/atc/Nlu.kt` runs the ONNX model (onnxruntime), turns slot words into numbers
   (spoken digits, `thousand`/`hundred`, `5k`, `A50`, `FL120`), snaps fixes/runways/callsigns to airspace.json by edit

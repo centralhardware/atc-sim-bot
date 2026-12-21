@@ -38,6 +38,8 @@ data class Scenario(
     val id: String,
     val name: String,
     val description: String,
+    /** Only at this airport (recorded traffic); null = anywhere. */
+    val airport: String? = null,
     /** Seconds between arrivals at the start and after [rampMinutes]; linear in between. */
     val spawnIntervalStartS: Double,
     val spawnIntervalEndS: Double = spawnIntervalStartS,
@@ -128,6 +130,8 @@ data class Scenario(
                 parse(resourceText("scenarios/$id.json") ?: error("scenarios/$id.json not loaded")).also { check(it.id == id) { "id mismatch $id" } }
             }
         }
+        /** The scenarios playable at [icao]. */
+        fun at(icao: String) = all.filter { it.airport == null || it.airport == icao }
         fun byId(id: String?) = all.firstOrNull { it.id == id } ?: all.first { it.id == "quiet" }
 
         /** The classic sim settings, for tests and as a fallback. */

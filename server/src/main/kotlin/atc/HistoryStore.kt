@@ -139,6 +139,7 @@ class ClickHouseHistory(private val url: String, private val user: String, priva
             put("parent_session_id", m.parentSessionId.ifEmpty { ZERO_UUID })
             put("fork_t_ms", m.forkTMs)
             put("user_id", userId)
+            put("airport", m.airport)
         }
         val rec = now / 1000
         if (up.track.isNotEmpty()) run(INSERT_TRACK, up.track.joinToString("\n") { r ->
@@ -220,6 +221,7 @@ class ClickHouseHistory(private val url: String, private val user: String, priva
         simVersion = o.s("sim_version").toIntOrNull() ?: 0,
         parentSessionId = o.s("parent_key").takeIf { it != ZERO_UUID }.orEmpty(),
         forkTMs = o.s("fork_t_ms").toLongOrNull() ?: 0,
+        airport = o.s("airport").ifEmpty { DEFAULT_AIRPORT },
     )
 
     override fun list(sid: String, limit: Int, beforeMs: Long?) = rows(run(
@@ -294,7 +296,8 @@ class ClickHouseHistory(private val url: String, private val user: String, priva
             grade,
             sim_version,
             toString(parent_session_id) AS parent_key,
-            fork_t_ms
+            fork_t_ms,
+            airport
         """.trimIndent().replace("\n", "\n    ")
 
         val INSERT_SESSION = """
@@ -439,7 +442,8 @@ class ClickHouseHistory(private val url: String, private val user: String, priva
             |    sim_version,
             |    parent_session_id,
             |    fork_t_ms,
-            |    user_id
+            |    user_id,
+            |    airport
             |)
             |SELECT
             |    sid,
@@ -464,7 +468,8 @@ class ClickHouseHistory(private val url: String, private val user: String, priva
             |    sim_version,
             |    parent_session_id,
             |    fork_t_ms,
-            |    {u:Int64}
+            |    {u:Int64},
+            |    airport
             |FROM atc_sim.sessions FINAL
             |WHERE sid = {sid:String}
             |  AND user_id = 0

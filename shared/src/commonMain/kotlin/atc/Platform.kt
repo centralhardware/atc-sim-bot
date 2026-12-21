@@ -5,7 +5,7 @@ import kotlin.math.abs
 import kotlin.math.floor
 import kotlin.math.pow
 
-/** A data file (airspace.json, scenarios/…, wmkk_ground.json, coastline.json): classpath on the JVM, fetched in the browser. */
+/** A data file (airports/…, scenarios/…, nlu/…): classpath on the JVM, fetched in the browser. */
 expect fun resourceText(path: String): String?
 
 /** Wall-clock milliseconds (only for feed timestamps, never for the sim's own time). */

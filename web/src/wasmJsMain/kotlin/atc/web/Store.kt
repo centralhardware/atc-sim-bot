@@ -91,7 +91,7 @@ class Store(private val scope: CoroutineScope) {
         busy = null
         if (d == null) { error = "could not load that session"; return@launch }
         val v = Viewer(d)
-        viewer = v; summary = null; selected = null; trails.clear(); lastTrailTime = -1.0
+        viewer = v; local.selectAirport(d.meta.airport); summary = null; selected = null; trails.clear(); lastTrailTime = -1.0
         seek(0.0)
         viewerJob?.cancel()
         viewerJob = scope.launch {
@@ -117,6 +117,7 @@ class Store(private val scope: CoroutineScope) {
         val why = local.continueFrom(v.detail, v.t)
         if (why != null) { error = why; return }
         viewerJob?.cancel(); viewer = null
+        static?.airport?.let { airport = it }
         trails.clear(); lastTrailTime = -1.0
     }
 
@@ -124,6 +125,7 @@ class Store(private val scope: CoroutineScope) {
         viewerJob?.cancel(); viewer = null
         radio.clear(); scoreEvents.clear(); trails.clear(); lastTrailTime = -1.0
         state = StateMsg(running = false, speed = 1)
+        local.selectAirport(airport)
         loadHistory()
     }
 
@@ -152,7 +154,7 @@ class Store(private val scope: CoroutineScope) {
         val l = local
         scope.launch {
             busy = "Loading…"
-            try { l.init { busy = it }; connected = true } catch (e: CancellationException) { throw e } catch (e: Throwable) { error = "could not load the sim: ${e.message}" }
+            try { l.init(airport) { busy = it }; connected = true } catch (e: CancellationException) { throw e } catch (e: Throwable) { error = "could not load the sim: ${e.message}" }
             busy = null
         }
         // a new build is announced by /version; the page reloads once no session is open
@@ -169,11 +171,14 @@ class Store(private val scope: CoroutineScope) {
         when (m) {
             is StaticMsg -> {
                 static = m
+                // a restored session may be at another airport than the last one chosen; a recording doesn't change the choice
+                if (viewer == null && m.airport.isNotEmpty()) airport = m.airport
                 if (m.build.isNotEmpty() && m.build != BUILD_ID && BUILD_ID != "dev") newVersion = true
             }
             is SummaryMsg -> {
-                previousBest = bestScore(m.scenario)
-                if (m.timed && (previousBest == null || m.score > previousBest!!)) saveBest(m.scenario, m.score)
+                val key = bestKey(m.scenario)
+                previousBest = bestScore(key)
+                if (m.timed && (previousBest == null || m.score > previousBest!!)) saveBest(key, m.score)
                 summary = m
             }
             is StateMsg -> {
@@ -203,6 +208,12 @@ class Store(private val scope: CoroutineScope) {
     }
 
     private fun send(m: ClientMsg) = local.send(m)
+
+    /** The airport chosen for the next session; remembered in localStorage. */
+    var airport by mutableStateOf(storedAirport().ifEmpty { atc.DEFAULT_AIRPORT }); private set
+    fun chooseAirport(icao: String) { airport = icao; storeAirport(icao); summary = null; trails.clear(); local.selectAirport(icao) }
+    /** Best scores are kept per airport; the default one keeps the keys it had before there was a choice. */
+    fun bestKey(scenario: String) = (static?.airport ?: airport).let { if (it == atc.DEFAULT_AIRPORT) scenario else "$it-$scenario" }
 
     /** The controller position: Departure when true, else Approach (the other side is AI); remembered in localStorage. */
     var departures by mutableStateOf(storedDepartures())
@@ -259,6 +270,8 @@ private fun telegramLogin(botId: String, url: String, done: (String) -> Unit): U
 fun bestScore(scenario: String): Int? = bestRaw(scenario).toIntOrNull()
 private fun bestRaw(scenario: String): String = js("localStorage.getItem('atc-best-' + scenario) || ''")
 private fun saveBest(scenario: String, score: Int): Unit = js("localStorage.setItem('atc-best-' + scenario, String(score))")
+private fun storedAirport(): String = js("localStorage.getItem('atc-airport') || ''")
+private fun storeAirport(icao: String): Unit = js("localStorage.setItem('atc-airport', icao)")
 private fun storedTimed(): Boolean = js("localStorage.getItem('atc-timed') === 'timed'")
 private fun storeTimed(on: Boolean): Unit = js("localStorage.setItem('atc-timed', on ? 'timed' : 'untimed')")
 private fun storedWx(): Boolean = js("localStorage.getItem('atc-wx') !== 'off'")

@@ -18,10 +18,11 @@ data class SessionMetaDto(
     val durationS: Double = 0.0, val score: Int = 0, val landed: Int = 0, val sepLosses: Int = 0, val goArounds: Int = 0,
     val missingHandoffs: Int = 0, val grade: String = "", val simVersion: Int = 0,
     val parentSessionId: String = "", val forkTMs: Long = 0,
+    val airport: String = DEFAULT_AIRPORT,
 )
 
 /** The RunSpec these columns hold (the classic sim is the one run with no scenario id). */
-fun SessionMetaDto.runSpec() = RunSpec(scenario.takeIf { it != Scenario.CLASSIC.id }, position == "departure", seed, rngSeed, timed, build, simVersion)
+fun SessionMetaDto.runSpec() = RunSpec(scenario.takeIf { it != Scenario.CLASSIC.id }, position == "departure", seed, rngSeed, timed, build, simVersion, airport)
 
 /** One entry of a run's log, in order ([seq]): kind "t" = [n] ticks of [dtMs], kind "c" = a command ([nlu]: Cmds as JSON, or ""). */
 @Serializable
@@ -140,7 +141,7 @@ class Recorder(private val core: GameCore, val sessionId: String, val startedAt:
                 spec.seed, spec.rngSeed, startedAt, ended = !core.running, endReason = core.endReason.orEmpty(), durationS = s.simTime,
                 score = s.score, landed = s.landed, sepLosses = s.sepLosses, goArounds = s.goArounds,
                 missingHandoffs = s.missingHandoffs, grade = sum.grade, simVersion = spec.sim,
-                parentSessionId = parentSessionId, forkTMs = forkTMs),
+                parentSessionId = parentSessionId, forkTMs = forkTMs, airport = spec.airport),
             track.toList(), events.toList(), rows,
         )
         track.clear(); events.clear()

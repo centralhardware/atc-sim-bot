@@ -24,9 +24,13 @@ private val CALLSIGN = Regex("[A-Z0-9]{2,8}")
 
 /** The data files the browser's sim loads (everything else on the classpath stays private). */
 val DATA_FILES = setOf(
-    "airspace.json",
-    "coastline.json",
-    "wmkk_ground.json",
+    "airports/index.json",
+    "airports/WMKK/airspace.json",
+    "airports/WMKK/coastline.json",
+    "airports/WMKK/ground.json",
+    "airports/WSSS/airspace.json",
+    "airports/WSSS/coastline.json",
+    "airports/WSSS/ground.json",
     "nlu/vocab.json",
     "nlu/weights.json",
     "scenarios/index.json",
@@ -42,7 +46,7 @@ val DATA_FILES = setOf(
 
 private val apiJson = kotlinx.serialization.json.Json { ignoreUnknownKeys = true; encodeDefaults = false }
 
-fun Application.module(air: Airspace = Airspace.load(), live: () -> LiveSource = { LiveFeed.shared(air) }, speech: () -> Speech? = { CachedSpeech.shared },
+fun Application.module(live: (String) -> LiveSource = { LiveFeed.shared(it) }, speech: () -> Speech? = { CachedSpeech.shared },
     history: () -> HistoryStore? = { DefaultHistory.store }, build: String = atc.protocol.BUILD_ID,
     auth: TelegramAuth? = TelegramAuth.fromEnv()) {
     install(AutoHeadResponse)
@@ -68,7 +72,9 @@ fun Application.module(air: Airspace = Airspace.load(), live: () -> LiveSource =
             call.respondText(text, ContentType.Application.Json)
         }
         get("/live") {
-            val src = live()
+            val icao = call.request.queryParameters["ap"] ?: DEFAULT_AIRPORT
+            if (!Airspace.known(icao)) return@get call.respond(HttpStatusCode.BadRequest)
+            val src = live(icao)
             val wanted = call.request.queryParameters["cs"].orEmpty().split(',').map { it.trim() }.filter { CALLSIGN.matches(it) }.take(60)
             val dto = LiveDto(
                 snapshot = src.snapshot(), metar = src.metar(), status = (src as? LiveFeed)?.status,

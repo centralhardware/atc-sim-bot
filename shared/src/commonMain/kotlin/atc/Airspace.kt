@@ -24,7 +24,7 @@ import kotlin.math.*
 @Serializable data class AirportDef(val icao: String, val iata: String, val city: String, val lat: Double, val lon: Double)
 @Serializable data class AirlineDef(
     val icao: String, val telephony: String, val types: List<String>, val weight: Int,
-    /** Where it flies to and from KUL: airport ICAO → relative weight. */
+    /** Where it flies to and from the airport: airport ICAO → relative weight. */
     val routes: Map<String, Int> = emptyMap(),
     val flightNumbers: FlightNumbersDef? = null,
 )
@@ -36,7 +36,18 @@ import kotlin.math.*
     val final: List<StarLegDef>, val missed: MissedDef,
 )
 @Serializable data class CoastlineDef(val lines: List<List<List<Double>>>)
+/** An airport the sim can be played at (airports/index.json); its data is in airports/<icao>/. */
+@Serializable data class AirportInfo(val icao: String, val iata: String, val city: String)
 @Serializable data class AirspaceDef(
+    val icao: String, val iata: String, val city: String,
+    /** How the positions are called on the radio. */
+    val approachCall: String, val departureCall: String, val towerCall: String,
+    /** Tower frequency by runway id; "" for every other runway. */
+    val towerFreqs: Map<String, String>,
+    /** The track of the runways marked active in the data; the other direction is its reciprocal. */
+    val primaryTrack: Double,
+    /** The navdata source line for the credits. */
+    val credit: String,
     val arp: LatLon, val runways: List<RunwayDef>, val fixes: List<FixDef>,
     val types: List<TypeDef>, val airlines: List<AirlineDef>, val stars: List<StarDef> = emptyList(),
     val approaches: List<ApproachDef> = emptyList(), val sids: List<SidDef> = emptyList(),
@@ -90,6 +101,9 @@ class Approach(
         transitions[fix]?.let { it + final } ?: final.indexOfFirst { it.fix.name == fix }.takeIf { it >= 0 }?.let { final.drop(it) }
 }
 
+/** Sessions recorded before there was a choice were all here. */
+const val DEFAULT_AIRPORT = "WMKK"
+
 class Airspace(val def: AirspaceDef) {
     private val cosLat = cos(rad(def.arp.lat))
     fun toVec(lat: Double, lon: Double) = Vec((lon - def.arp.lon) * 60 * cosLat, (lat - def.arp.lat) * 60)
@@ -119,12 +133,29 @@ class Airspace(val def: AirspaceDef) {
     fun fix(name: String) = fixes.firstOrNull { it.name == name }
     fun publishedHold(fix: String) = def.holds.firstOrNull { it.fix == fix }
 
-    /** True when the runways in use are the north-flow ones (14L/14R/15). */
-    val northFlow get() = runways.any { it.active && it.id.startsWith("14") }
+    /** The two landing directions: that of the runways marked active in the data, and the other one. */
+    val primaryTrack get() = def.primaryTrack
+    val otherTrack = norm360(def.primaryTrack + 180)
 
-    /** This airspace with the runway direction for [north]: each runway takes the in-use flags (arrivals, departure share) of its reciprocal. */
-    fun withFlow(north: Boolean): Airspace {
-        if (north == northFlow) return this
+    /** True when the runways in use are those of the other direction (KUL: 14L/14R/15, SIN: 20R/20C). */
+    val otherFlow = runways.any { it.active && abs(angleDiff(it.course, def.primaryTrack)) > 90 }
+
+    /** The runways of one direction, "32L/32R/33", for messages. */
+    fun flowName(other: Boolean) = def.runways.map { it.id }.zip(runways).filter { (_, r) -> (abs(angleDiff(r.course, def.primaryTrack)) > 90) == other }
+        .map { it.first }.sorted().joinToString("/")
+
+    /** Wind [from] favours the other direction. */
+    fun windFavoursOther(from: Double) = cos(rad(from - otherTrack)) > cos(rad(from - primaryTrack))
+
+    /** Tower's frequency for [runway], spoken: "one one eight decimal eight". */
+    fun towerFreqSpoken(runway: String?): String {
+        val f = runway?.let { def.towerFreqs[it] } ?: def.towerFreqs[""] ?: def.towerFreqs.values.first()
+        return f.split('.').joinToString(" decimal ") { Phrase.digits(it) }
+    }
+
+    /** This airspace with the runway direction for [other]: each runway takes the in-use flags (arrivals, departure share) of its reciprocal. */
+    fun withFlow(other: Boolean): Airspace {
+        if (other == otherFlow) return this
         val byId = def.runways.associateBy { it.id }
         return Airspace(def.copy(runways = def.runways.map { r -> byId[reciprocal(r.id)]?.let { o -> r.copy(active = o.active, departureShare = o.departureShare) } ?: r }))
     }
@@ -152,13 +183,18 @@ class Airspace(val def: AirspaceDef) {
         private val json = Json { ignoreUnknownKeys = true }
 
         /** Video map coastline: polylines in NM around the ARP (see coastline.json for the source). */
-        fun coastline(): List<List<List<Double>>> {
-            val text = resourceText("coastline.json") ?: return emptyList()
+        fun coastline(icao: String): List<List<List<Double>>> {
+            val text = resourceText("airports/$icao/coastline.json") ?: return emptyList()
             return json.decodeFromString<CoastlineDef>(text).lines
         }
 
-        fun load(): Airspace {
-            val text = resourceText("airspace.json") ?: error("airspace.json not loaded")
+        /** The airports to choose from, the default first. */
+        val airports: List<AirportInfo> by lazy { json.decodeFromString(resourceText("airports/index.json") ?: error("airports/index.json not loaded")) }
+        fun known(icao: String) = airports.any { it.icao == icao }
+
+        /** An airport's airspace; the one place its data is read from. */
+        fun load(icao: String = DEFAULT_AIRPORT): Airspace {
+            val text = resourceText("airports/$icao/airspace.json") ?: error("no airspace data for $icao")
             return Airspace(json.decodeFromString(text))
         }
     }

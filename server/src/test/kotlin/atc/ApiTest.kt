@@ -9,7 +9,6 @@ import kotlin.test.*
 
 /** The HTTP API the browser's sim uses: data files, the NLU fallback, the live feed, pilot voices. */
 class ApiTest {
-    private val air = Airspace.load()
     private val json = Json { ignoreUnknownKeys = true }
 
     private val fakeLive = object : LiveSource {
@@ -20,16 +19,16 @@ class ApiTest {
     }
 
     private fun ApplicationTestBuilder.setup() = application {
-        module(air, live = { fakeLive }, speech = { null })
+        module(live = { fakeLive }, speech = { null })
     }
 
     @Test fun dataFilesAreServedAndNothingElse() = testApplication {
         setup()
-        val a = client.get("/data/airspace.json")
+        val a = client.get("/data/airports/WMKK/airspace.json")
         assertEquals(HttpStatusCode.OK, a.status)
-        assertEquals(resourceText("airspace.json"), a.bodyAsText())
+        assertEquals(resourceText("airports/WMKK/airspace.json"), a.bodyAsText())
         assertEquals(HttpStatusCode.OK, client.get("/data/scenarios/index.json").status)
-        assertEquals(HttpStatusCode.OK, client.get("/data/wmkk_ground.json").status)
+        assertEquals(HttpStatusCode.OK, client.get("/data/airports/WSSS/ground.json").status)
         for (f in DATA_FILES) assertEquals(HttpStatusCode.OK, client.get("/data/$f").status, f)
         val bad = listOf(
             "/data/nlu/model.onnx", "/data/x.json", "/data/application.conf", "/data/logback.xml", "/data/scenarios/", "/data/",
@@ -65,7 +64,7 @@ class ApiTest {
 
     @Test fun sayServesTheLineInTheVoiceOnceSynthesised() = testApplication {
         val fake = TtsTest.Fake()
-        application { module(air, live = { fakeLive }, speech = { fake }) }
+        application { module(live = { fakeLive }, speech = { fake }) }
         val a = client.get("/say?v=3&t=" + "Malaysian 123, heading two seven zero".encodeURLParameter())
         assertEquals(HttpStatusCode.OK, a.status)
         assertEquals("3:Malaysian 123, heading two seven zero", a.bodyAsText())

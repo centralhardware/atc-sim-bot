@@ -14,6 +14,7 @@ data class RunSpec(
     val build: String = "",
     /** The [SIM_VERSION] that recorded it: a replay is exact only on the same version (0: from before versions). */
     val sim: Int = 0,
+    val airport: String = DEFAULT_AIRPORT,
 )
 
 /** One step of a session's log: [n] ticks of [dt] seconds, or a controller transmission. */
@@ -30,7 +31,7 @@ sealed interface LogEntry {
  * and storage ([record] sees every tick and command, in order, so replaying them rebuilds the session).
  */
 class GameCore(
-    val air: Airspace,
+    air: Airspace,
     private val out: (ServerMsg) -> Unit,
     /** The line parser: short grammar and phrases, plus the NLU model where the host has one. */
     private val parse: (String) -> List<Cmd>? = { parseLine(it) },
@@ -39,6 +40,8 @@ class GameCore(
     private val buildId: String = BUILD_ID,
     private val configure: Sim.() -> Unit = {},
 ) {
+    /** The airport's airspace: changed by [selectAirport], or by a session started elsewhere. */
+    var air: Airspace = air; private set
     var sim: Sim? = null; private set
     var speed = 1; private set
     /** Paused: the sim does not tick; commands still apply (clearances, movement frozen). */
@@ -62,14 +65,23 @@ class GameCore(
 
     // ---- out ----
 
-    private val coastline by lazy { Airspace.coastline() }
+    private var coastlineOf: Pair<String, List<List<List<Double>>>>? = null
+    private fun coastline(icao: String) = (coastlineOf?.takeIf { it.first == icao } ?: (icao to Airspace.coastline(icao)).also { coastlineOf = it }).second
+
+    /** Shows [icao] for the next session (ignored while one is open, or for an airport without data). */
+    fun selectAirport(icao: String) {
+        if (running || !Airspace.known(icao)) return
+        if (icao != air.def.icao) { air = Airspace.load(icao); sim = null }
+        out(staticMsg())
+    }
 
     fun staticMsg(): StaticMsg { val air = sim?.air ?: air; return StaticMsg(
         sectorNm = SECTOR_NM, build = buildId,
+        airport = air.def.icao, iata = air.def.iata, airports = Airspace.airports.map { AirportDto(it.icao, it.iata, it.city) },
         runways = air.runways.map { RunwayDto(it.id, it.thr.x, it.thr.y, it.course, it.active, it.departures) },
         fixes = air.fixes.map { FixDto(it.name, it.pos.x, it.pos.y, it.entry) },
         stars = air.stars.map { s -> StarDto(s.name, s.runway, s.legs.map { it.fix.name }) },
-        coastline = coastline,
+        coastline = coastline(air.def.icao),
         ground = Ground.shared(air)?.let { g ->
             fun r(v: Double) = (v * 10000).roundToInt() / 10000.0
             GroundMapDto(
@@ -80,8 +92,8 @@ class GameCore(
                 terminals = g.def.terminals.map { t -> t.outline.map { air.toVec(it[0], it[1]).let { v -> listOf(r(v.x), r(v.y)) } } },
             )
         },
-        credits = listOf("Ground layout: OpenStreetMap contributors (ODbL)", "ADS-B data: adsb.lol (ODbL)", "Weather: aviationweather.gov", "Coastline: Natural Earth", "Navdata: CAAM eAIP"),
-        scenarios = Scenario.all.map { ScenarioDto(it.id, it.name, it.description, it.timeLimitMin, it.timetable.isNotEmpty()) },
+        credits = listOf("Ground layout: OpenStreetMap contributors (ODbL)", "ADS-B data: adsb.lol (ODbL)", "Weather: aviationweather.gov", "Coastline: Natural Earth", air.def.credit),
+        scenarios = Scenario.at(air.def.icao).map { ScenarioDto(it.id, it.name, it.description, it.timeLimitMin, it.timetable.isNotEmpty()) },
         approaches = air.approaches.filter { air.runway(it.runway) != null }.map { a ->
             val legs = (a.transitions.values.flatten() + a.final).distinctBy { it.fix.name }
             ApproachDto(
@@ -152,10 +164,10 @@ class GameCore(
         return "%02d:%02dZ".fmt(minOfDay / 60, minOfDay % 60)
     }
 
-    /** "SIN→KUL" for an arrival, "KUL→SIN" for a departure; empty when unknown. */
+    /** "SIN→KUL" for an arrival at KUL, "KUL→SIN" for a departure; empty when unknown. */
     private fun route(p: Plane): String = when {
-        p.departure -> p.dest.takeIf { it.isNotEmpty() }?.let { "KUL→${air.iata(it)}" }
-        else -> p.origin.takeIf { it.isNotEmpty() }?.let { "${air.iata(it)}→KUL" }
+        p.departure -> p.dest.takeIf { it.isNotEmpty() }?.let { "${air.def.iata}→${air.iata(it)}" }
+        else -> p.origin.takeIf { it.isNotEmpty() }?.let { "${air.iata(it)}→${air.def.iata}" }
     }.orEmpty()
 
     fun pushState() {
@@ -190,10 +202,11 @@ class GameCore(
 
     /** A new spec for a fresh session (its seeds drawn from [rnd]). */
     fun newSpec(scenarioId: String?, position: Position, seed: Long?, timed: Boolean, rnd: Random) =
-        RunSpec(scenarioId, position == Position.DEPARTURE, seed, rnd.nextLong(), timed, buildId, SIM_VERSION)
+        RunSpec(scenarioId, position == Position.DEPARTURE, seed, rnd.nextLong(), timed, buildId, SIM_VERSION, air.def.icao)
 
     /** Opens a session from [spec] (a fresh one, or one about to be replayed). */
     fun start(spec: RunSpec): Sim {
+        if (spec.airport != air.def.icao) air = Airspace.load(spec.airport)
         val sc = if (spec.scenario == null) Scenario.CLASSIC else Scenario.byId(spec.scenario)
         val position = if (spec.departure) Position.DEPARTURE else Position.APPROACH
         val r = Random(spec.rngSeed)
@@ -203,8 +216,8 @@ class GameCore(
         sim = s; this.spec = spec; running = true; paused = false; scoreSent = 0; endReason = null
         radio.clear()
         s.atisIdx = s.rnd.nextInt(4)
-        emit(null, "system", if (position == Position.DEPARTURE) "Kuala Lumpur Departure open. Departures off ${s.air.runways.filter { it.departures }.joinToString(" and ") { it.id }} on their SIDs; arrivals are worked by Approach (dimmed)."
-            else "Kuala Lumpur Approach open. Runways ${s.air.runways.filter { it.active && s.air.stars.any { st -> st.runway == it.id } }.joinToString(" and ") { it.id }}, information ${s.atis}. Departures are worked by Departure (dimmed).")
+        emit(null, "system", if (position == Position.DEPARTURE) "${air.def.departureCall} open. Departures off ${s.air.runways.filter { it.departures }.joinToString(" and ") { it.id }} on their SIDs; arrivals are worked by Approach (dimmed)."
+            else "${air.def.approachCall} open. Runways ${s.air.runways.filter { it.active && s.air.stars.any { st -> st.runway == it.id } }.joinToString(" and ") { it.id }}, information ${s.atis}. Departures are worked by Departure (dimmed).")
         if (!replaying) out(staticMsg()) // the session's runway direction
         pushState()
         return s

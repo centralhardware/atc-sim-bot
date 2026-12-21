@@ -416,7 +416,7 @@ fun Sim.apply(p: Plane, cmds: List<Cmd>): Pair<String, Event?> {
                 "cleared visual approach ${Phrase.runway(p.fsm.rwy!!.id)}"
             }
             Cmd.GoAround -> "going around"
-            Cmd.Handoff -> "contact Kuala Lumpur Tower one one eight decimal eight, good day"
+            Cmd.Handoff -> "contact ${air.def.towerCall} ${air.towerFreqSpoken(p.fsm.rwy?.id ?: p.expectedRunway)}, good day"
             is Cmd.Orbit -> "orbit ${if (c.dir == 'L') "left" else "right"}" + when (c.count) {
                 null -> ", continue orbiting until advised"; 1 -> ""; else -> ", ${Phrase.digits(c.count.toString())} orbits"
             }
@@ -471,7 +471,7 @@ fun Sim.report(p: Plane, kind: ReportKind): String {
         ReportKind.POSITION -> {
             val r = p.fsm.rwy
             if (p.phase.onLocaliser && r != null) "${Phrase.digits(p.ilsGeometry(r).first.roundToInt())} miles final ${Phrase.runway(r.id)}"
-            else "${Phrase.digits(p.pos.len().roundToInt())} miles ${CARDINAL[((p.pos.bearing() + 22.5) / 45).toInt() % 8]} of Kuala Lumpur"
+            else "${Phrase.digits(p.pos.len().roundToInt())} miles ${CARDINAL[((p.pos.bearing() + 22.5) / 45).toInt() % 8]} of ${air.def.city}"
         }
         ReportKind.ESTABLISHED -> if (p.phase.onLocaliser) "established localiser ${Phrase.runway(p.fsm.rwy!!.id)}" else "negative, not established"
         ReportKind.STAR -> "$star, next ${p.fsm.legFix.name}"

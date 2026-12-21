@@ -91,7 +91,8 @@ private data class SavedRun(
 /** Fetches the sim's data files (airspace, ground, coastline, NLU model, scenarios) before the sim is touched. */
 suspend fun loadDataFiles(client: HttpClient) = coroutineScope {
     suspend fun get(path: String) { DataFiles.texts[path] = client.get("${origin()}/data/$path").also { check(it.status == HttpStatusCode.OK) { "$path: ${it.status}" } }.bodyAsText() }
-    listOf("airspace.json", "coastline.json", "wmkk_ground.json", "nlu/vocab.json", "nlu/weights.json", "scenarios/index.json").map { async { get(it) } }.awaitAll()
+    listOf("airports/index.json", "nlu/vocab.json", "nlu/weights.json", "scenarios/index.json").map { async { get(it) } }.awaitAll()
+    Airspace.airports.flatMap { a -> listOf("airspace", "coastline", "ground").map { "airports/${a.icao}/$it.json" } }.map { async { get(it) } }.awaitAll()
     json.decodeFromString<List<String>>(DataFiles.texts.getValue("scenarios/index.json")).map { async { get("scenarios/$it.json") } }.awaitAll()
 }
 
@@ -122,10 +123,13 @@ class LocalSim(private val scope: CoroutineScope, private val client: HttpClient
     }
     private fun step(dt: Double) { core.step(dt); recorder?.afterStep() }
 
-    suspend fun init(onProgress: (String?) -> Unit) {
+    /** Shows another airport on the scope, for the next session (or the recording about to be played). */
+    fun selectAirport(icao: String) { if (!restoring && ::core.isInitialized) core.selectAirport(icao) }
+
+    suspend fun init(airport: String, onProgress: (String?) -> Unit) {
         installUploadQueue(uploadStatus)
         loadDataFiles(client)
-        core = GameCore(Airspace.load(), out = deliver, parse = { parseLine(it) }, live = { live.also { it.start() } })
+        core = GameCore(Airspace.load(airport.takeIf { Airspace.known(it) } ?: DEFAULT_AIRPORT), out = deliver, parse = { parseLine(it) }, live = { live.also { it.start(core.air.def.icao) } })
         core.record = { e ->
             val last = log.lastOrNull()
             if (e is LogEntry.Ticks && last is LogEntry.Ticks && last.dt == e.dt) log[log.lastIndex] = last.copy(n = last.n + e.n) else log += e
@@ -188,6 +192,7 @@ class LocalSim(private val scope: CoroutineScope, private val client: HttpClient
         } finally { core.replaying = false; restoring = false; onProgress(null) }
         if (!core.running) { clearSaved(); core.pushState(); return }
         spec = saved.spec; log.clear(); log += saved.log
+        deliver(core.staticMsg()) // its airport and runway direction
         // the rebuilt radio log, as it was
         core.radio.forEach(deliver)
         deliver(core.scoreHistory())
@@ -254,6 +259,7 @@ class LocalSim(private val scope: CoroutineScope, private val client: HttpClient
                 spec = sp.takeIf { Scenario.byId(sp.scenario).source != "live" }
                 recorder = Recorder(core, newUuid(), nowMs(), uploadedUntil = r.t - 1e-6,
                     parentSessionId = d.meta.sessionId, forkTMs = kotlin.math.round(r.t * 1000).toLong())
+                deliver(core.staticMsg())
                 core.radio.forEach(deliver)
                 deliver(core.scoreHistory())
                 core.setPaused(true, announce = false)
@@ -287,12 +293,16 @@ private class BrowserLive(private val scope: CoroutineScope, private val client:
     private val endpoints = mutableMapOf<String, Set<String>>()
     private val origins = mutableMapOf<String, String>()
 
-    fun start() {
-        if (job != null) return
+    private var airport = ""
+
+    fun start(icao: String) {
+        if (job != null && icao == airport) return
+        // another airport: its own feed, from scratch
+        job?.cancel(); airport = icao; last = null; fetchedAt = 0L
         job = scope.launch {
             while (isActive) {
                 val want = last?.snapshot?.aircraft.orEmpty().map { it.callsign.trim() }.filter { it.isNotEmpty() && it !in endpoints }.take(60)
-                runCatching { json.decodeFromString(LiveDto.serializer(), client.get("${origin()}/live?cs=${want.joinToString(",")}").bodyAsText()) }
+                runCatching { json.decodeFromString(LiveDto.serializer(), client.get("${origin()}/live?ap=$icao&cs=${want.joinToString(",")}").bodyAsText()) }
                     .onSuccess { d -> last = d; fetchedAt = nowMs(); d.endpoints.forEach { (k, v) -> endpoints[k] = v.toSet() }; origins += d.origins }
                 delay(if (last?.snapshot == null) 3000 else 12_000)
             }

@@ -9,7 +9,7 @@ const val VISUAL_RANGE_NM = 20.0
 const val VISUAL_JOIN_MIN_NM = 3.0
 const val VISUAL_JOIN_NM = 4.0
 const val VISUAL_JOIN_MAX_NM = 5.0
-/** Mean time between spontaneous wind shifts; the published tailwind limit on the 32s. */
+/** Mean time between spontaneous wind shifts; the tailwind limit on the runways in use. */
 const val WIND_SHIFT_MEAN_S = 1800.0
 const val TAILWIND_LIMIT_KT = 10.0
 /** A generated arrival's STAR entry lies within this of the bearing to its origin. */
@@ -55,6 +55,8 @@ const val LEVEL_BEFORE_REQUEST_S = 90.0
 /** Per-second chances: a ride report from a plane in the mid levels, a request for high speed on the STAR. */
 const val RIDE_REPORT_P = 0.0002
 const val HIGH_SPEED_P = 0.0008
+/** A crew does not ask for descent this soon after its first call or its last exchange with the controller. */
+const val DESCENT_REQUEST_IDLE_S = 40.0
 /** A refused request is not repeated for this long. */
 const val REFUSED_REQUEST_S = 240.0
 
@@ -229,16 +231,16 @@ class Sim(baseAir: Airspace, val rnd: Random = Random.Default, val scenario: Sce
           val position: Position = Position.APPROACH, val aiOthers: Boolean = false,
           /** Timed: the scenario's time limit ends the session (score runs). Untimed: it runs until stopped. */
           val timed: Boolean = true,
-          /** Picks the runway direction from a random session wind (14s or 32s); off, it is always the 32s. */
+          /** Picks the runway direction from a random session wind; off, it is always the primary one (KUL: the 32s). */
           val flowFromWind: Boolean = false) {
-    /** Session wind: direction it blows from (true) and speed. With [flowFromWind] from the west-northwest or the
-     *  east-southeast at random (monsoon-like); without, always the 32s' west-northwest. */
-    var windFrom = (if (flowFromWind && rnd.nextBoolean()) 110.0 else 290.0) + rnd.nextInt(0, 61)
+    /** Session wind: direction it blows from (true) and speed. Within about 36° of either landing
+     *  direction, at random with [flowFromWind] (monsoon-like); without, always the primary one. */
+    var windFrom = norm360((if (flowFromWind && rnd.nextBoolean()) baseAir.otherTrack else baseAir.primaryTrack) - 36.0 + rnd.nextInt(0, 61))
     var windKt = scenario.windKtMin + rnd.nextDouble() * (scenario.windKtMax - scenario.windKtMin)
-    /** Runway direction for the session, from the wind it opens with: into the wind, 14s or 32s. */
-    val northFlow = cos(rad(windFrom - 146.0)) > cos(rad(windFrom - 326.0))
+    /** Runway direction for the session, from the wind it opens with: into the wind; true = the other direction (KUL: the 14s). */
+    val otherFlow = baseAir.windFavoursOther(windFrom)
     /** The airspace with the session's runways in use (and only their STARs and SIDs). */
-    val air: Airspace = baseAir.withFlow(northFlow)
+    val air: Airspace = baseAir.withFlow(otherFlow)
     val isLive get() = scenario.source == "live"
     /** Feed state for the UI: "ok" or why the generated flow is running instead. */
     var liveStatus: String? = null
@@ -606,8 +608,8 @@ class Sim(baseAir: Airspace, val rnd: Random = Random.Default, val scenario: Sce
         baseVisibilityM = m.visM ?: 9999
         baseCeilingFt = m.ceilingFt ?: 9999
         if (m.thunder || m.vicinity) ensureWeather().seedConvection(near = m.thunder, count = if (m.thunder) 2 else 1)
-        // the sim only flies the 32s: say so when the real wind favours 14
-        if (first && m.windFrom != null && m.windKt >= 5 && (cos(rad(m.windFrom - 146.0)) > cos(rad(m.windFrom - 326.0))) != northFlow) metarNote = "Real wind ${m.raw.substringAfter(' ').substringAfter(' ').substringBefore(' ')} favours runway ${if (northFlow) "32" else "14"}; the session keeps the runways it opened with"
+        // the direction is fixed for the session: say so when the real wind favours the other one
+        if (first && m.windFrom != null && m.windKt >= 5 && air.windFavoursOther(m.windFrom) != otherFlow) metarNote = "Real wind ${m.raw.substringAfter(' ').substringAfter(' ').substringBefore(' ')} favours runways ${air.flowName(!otherFlow)}; the session keeps the runways it opened with"
         else if (!first) systemNotes += "New METAR: ${m.raw}"
     }
     private var metarGustKt: Double? = null
@@ -748,7 +750,9 @@ class Sim(baseAir: Airspace, val rnd: Random = Random.Default, val scenario: Sce
         val origin = weighted(airline.routes)
         val free = air.stars.filter { st -> active().none { (it.pos - st.entry.pos).len() < 8 } }
         val star = (origin?.let { o -> air.bearingTo(o) }?.let { b ->
-            air.starsToward(b).filter { abs(angleDiff(b, it.entry.pos.bearing())) <= ORIGIN_STAR_MAX_DEG }.firstOrNull { it in free }
+            val toward = air.starsToward(b)
+            // the best-placed entry always counts, however far round it lies
+            toward.filterIndexed { i, st -> i == 0 || abs(angleDiff(b, st.entry.pos.bearing())) <= ORIGIN_STAR_MAX_DEG }.firstOrNull { it in free }
                 ?: return null   // its entry is busy: it comes a little later
         } ?: free.randomOrNull(rnd)) ?: return null
         // heavy share from the scenario, within what the airline flies when it can
@@ -782,14 +786,14 @@ class Sim(baseAir: Airspace, val rnd: Random = Random.Default, val scenario: Sce
 
     fun initialCall(p: Plane, info: String): String {
         p.fsm.process(InitialCallEvent)
-        if (p.departure) return "Kuala Lumpur Departure, ${Phrase.callsign(p)}, passing ${Phrase.level(p.alt)}, climbing ${Phrase.level(p.cmdAlt)}" +
+        if (p.departure) return "${air.def.departureCall}, ${Phrase.callsign(p)}, passing ${Phrase.level(p.alt)}, climbing ${Phrase.level(p.cmdAlt)}" +
             (p.sid?.let { ", ${Phrase.procedure(it.name)} departure" } ?: "")
         val star = p.fsm.star.name
         val starSpoken = "${star.substringBefore(' ')} ${Phrase.digits(star.substringAfter(' '))} ${phonetic(star.last())}"
         // crews sometimes say where they come from
         val city = air.airport(p.origin)?.city
         val from = if (city != null && (!variedReadbacks || rnd.nextBoolean())) ", inbound from $city" else ""
-        return "Kuala Lumpur Approach, ${Phrase.callsign(p)}, ${Phrase.level(p.alt)}, $starSpoken arrival$from, " +
+        return "${air.def.approachCall}, ${Phrase.callsign(p)}, ${Phrase.level(p.alt)}, $starSpoken arrival$from, " +
             "information $info, expecting ILS ${Phrase.runway(p.expectedRunway)}"
     }
 
@@ -804,7 +808,7 @@ class Sim(baseAir: Airspace, val rnd: Random = Random.Default, val scenario: Sce
                 val e = p.emergency!!
                 val what = if (e == Emergency.FUEL) "minimum fuel, fuel endurance two zero minutes, request priority landing"
                     else "medical emergency on board, passenger unconscious, request priority landing"
-                return "${e.call}, Kuala Lumpur Approach, $cs, $what"
+                return "${e.call}, ${air.def.approachCall}, $cs, $what"
             }
         }
         if (p.altAssigned && !p.levelReported && abs(p.alt - p.cmdAlt) < 50 && ph !in setOf(Phase.TCAS_RA, Phase.GO_AROUND)) {
@@ -868,7 +872,7 @@ class Sim(baseAir: Airspace, val rnd: Random = Random.Default, val scenario: Sce
             }
         }
         // on the STAR without a descent clearance: ask near the top of descent (3° path to the next lower constraint)
-        if (ph == Phase.ON_STAR && !p.viaStar && !p.altAssigned && !p.askedDescent && !p.departure) {
+        if (ph == Phase.ON_STAR && !p.viaStar && !p.altAssigned && !p.askedDescent && !p.departure && idle >= DESCENT_REQUEST_IDLE_S) {
             val legs = p.fsm.star.legs.drop(p.fsm.leg)
             val k = legs.indexOfFirst { (it.altFt ?: Int.MAX_VALUE) < p.alt - 500 }
             if (k >= 0) {
@@ -1086,9 +1090,8 @@ class Sim(baseAir: Airspace, val rnd: Random = Random.Default, val scenario: Sce
         return if (extra >= 10) windKt + extra else null
     }
 
-    /** Tailwind on the 32s (gusts included), knots; negative is a headwind. */
-    /** Tailwind on the runways in use (the session's flow). */
-    fun tailwind32(): Double = -(windGustKt ?: windKt) * cos(rad(windFrom - if (northFlow) 146.0 else 326.0))
+    /** Tailwind on the runways in use (gusts included), knots; negative is a headwind. */
+    fun tailwindKt(): Double = -(windGustKt ?: windKt) * cos(rad(windFrom - if (otherFlow) air.otherTrack else air.primaryTrack))
     private var tailwindNoted = false
 
     // ---- ATIS ----
@@ -1119,10 +1122,10 @@ class Sim(baseAir: Airspace, val rnd: Random = Random.Default, val scenario: Sce
             // the crews on frequency pick it up and say so, each in its own time
             for (p in active()) if (!p.ai && p.fsm.contacted && !p.phase.onLocaliser) p.atisReportAt = simTime + rnd.nextDouble(20.0, 120.0)
         }
-        val tw = tailwind32()
+        val tw = tailwindKt()
         if (tw > TAILWIND_LIMIT_KT && !tailwindNoted) {
             tailwindNoted = true
-            systemNotes += "Tailwind %.0f kt on runways %s is over the %d kt limit: a change of runway direction would be due (not simulated mid-session)".fmt(tw, if (northFlow) "14L/14R/15" else "32L/32R/33", TAILWIND_LIMIT_KT.toInt())
+            systemNotes += "Tailwind %.0f kt on runways %s is over the %d kt limit: a change of runway direction would be due (not simulated mid-session)".fmt(tw, air.flowName(otherFlow), TAILWIND_LIMIT_KT.toInt())
         } else if (tw < TAILWIND_LIMIT_KT - 3) tailwindNoted = false
     }
 
@@ -1679,7 +1682,7 @@ class Sim(baseAir: Airspace, val rnd: Random = Random.Default, val scenario: Sce
 
     fun renderScope(speed: Int): String {
         val sb = StringBuilder()
-        sb.append("KUL APP  32L/32R  x$speed  T+${simTime.toInt() / 60}m  WIND %03d/%02d\n".fmt(windFrom.roundToInt().let { if (it == 0) 360 else it }, windKt.roundToInt()))
+        sb.append("${air.def.iata} APP  ${air.flowName(otherFlow)}  x$speed  T+${simTime.toInt() / 60}m  WIND %03d/%02d\n".fmt(windFrom.roundToInt().let { if (it == 0) 360 else it }, windKt.roundToInt()))
         gameOver?.let { sb.append("\n$it — GAME OVER\n\n") }
         runwayBusyUntil.filter { it.value > simTime }.forEach { (id, t) -> sb.append("RWY $id occupied %.0fs\n".fmt(t - simTime)) }
         sb.append("CS       TYP  ALT   ↕ HDG SPD  DST/BRG  CLR\n")

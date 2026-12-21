@@ -1,14 +1,14 @@
 """Synthetic training data for the ATC command parser.
 
 Every sample is a list of (token, BIO-tag) pairs plus a set of intents. Fixes, runways and airlines are read
-from src/main/resources/airspace.json, so the model never sees a hard-coded list of them.
+from src/main/resources/airports/WMKK/airspace.json, so the model never sees a hard-coded list of them.
 """
 import json, random, re
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-RES = next(p for p in (ROOT / "server/src/main/resources", ROOT / "src/main/resources") if (p / "airspace.json").exists())
-AIR = json.loads((RES / "airspace.json").read_text())
+RES = next(p for p in (ROOT / "server/src/main/resources", ROOT / "src/main/resources") if (p / "airports/WMKK/airspace.json").exists())
+AIR = json.loads((RES / "airports/WMKK/airspace.json").read_text())
 FIXES = [f["name"] for f in AIR["fixes"]]
 RUNWAYS = [r["id"] for r in AIR["runways"]]
 AIRLINES = AIR["airlines"]

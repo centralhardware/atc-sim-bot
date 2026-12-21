@@ -94,7 +94,7 @@ class HistoryTest {
     }
 
     private fun ApplicationTestBuilder.app(store: HistoryStore) = application {
-        module(air, speech = { null }, history = { store }, build = BUILD_ID)
+        module(speech = { null }, history = { store }, build = BUILD_ID)
     }
 
     @Test fun uploadListAndViewBack() = testApplication {

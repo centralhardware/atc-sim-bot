@@ -22,7 +22,7 @@ import kotlin.math.abs
 
 class Stand(val ref: String, val pos: Vec, val terminal: String, val node: String)
 
-/** The airport's taxiway graph (from OSM, resources/wmkk_ground.json) and the stands. */
+/** The airport's taxiway graph (from OSM, airports/<icao>/ground.json) and the stands. */
 class Ground(val def: GroundDef, val air: Airspace) {
     val pos: Map<String, Vec> = def.nodes.mapValues { (_, v) -> air.toVec(v[0], v[1]) }
     private val adj: Map<String, List<String>> = buildMap<String, MutableList<String>> {
@@ -70,7 +70,7 @@ class Ground(val def: GroundDef, val air: Airspace) {
     companion object {
         private val json = Json { ignoreUnknownKeys = true }
         fun shared(air: Airspace): Ground? = air.ground
-        fun load(air: Airspace): Ground? = resourceText("wmkk_ground.json")?.let { Ground(json.decodeFromString(it), air) }
+        fun load(air: Airspace): Ground? = resourceText("airports/${air.def.icao}/ground.json")?.let { Ground(json.decodeFromString(it), air) }
     }
 }
 

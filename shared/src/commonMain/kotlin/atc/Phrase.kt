@@ -129,8 +129,8 @@ private val PHRASE_RULES = listOf(
     PhraseRule(Regex("""(?:climb|descend)(?: and maintain)?(?: to)? (\d{2,3})(?!\d)(?! ?(?:feet|ft|knots|kt))""")) { m ->
         m.groupValues[1].toInt().takeIf { it in 20..450 }?.let { Cmd.Altitude(it * 100) }
     },
-    PhraseRule(Regex("""expect(?: vectors)?(?: (?:for )?(?:the )?ils)?(?: approach)?(?: runway)? (\d\d ?[lrc]?)""")) { m ->
-        Cmd.Expect(m.groupValues[1].replace(" ", "").uppercase())
+    PhraseRule(Regex("""expect(?: vectors)?(?: (?:for )?(?:the )?ils)?(?: approach)?(?: runway)? (\d\d)(?: ?(l|r|c|left|right|centre|center)\b)?""")) { m ->
+        Cmd.Expect(m.groupValues[1] + m.groupValues[2].take(1).uppercase())
     },
     PhraseRule(Regex("""deviation (?:approved|ok)(?: up to (\d{1,2}) degrees? (left|right))?(?: of track)?""")) { m ->
         Cmd.Deviation(true, m.groupValues[1].toIntOrNull(), m.groupValues[2].firstOrNull()?.uppercaseChar())
@@ -175,7 +175,7 @@ private val PHRASE_RULES = listOf(
     // a speed needs a speed word: a bare number is never read as a speed
     PhraseRule(Regex("""(?:reduce |increase )?speed(?: to)? (\d{3})(?: knots| kt)?""")) { m -> Cmd.Speed(m.groupValues[1].toInt()) },
     PhraseRule(Regex("""(?:report|advise)(?: the)? (?:field|airport|runway) in sight""")) { Cmd.Report(ReportKind.FIELD_IN_SIGHT) },
-    PhraseRule(Regex("""cleared (?:for )?(?:the )?visual(?: approach)?(?: runway)? (\d{2})(?: ?(l|r|left|right))?""")) { m ->
+    PhraseRule(Regex("""cleared (?:for )?(?:the )?visual(?: approach)?(?: runway)? (\d{2})(?: ?(l|r|c|left|right|centre|center)\b)?""")) { m ->
         Cmd.Visual(m.groupValues[1] + (m.groupValues[2].firstOrNull()?.uppercaseChar()?.toString() ?: ""))
     },
     PhraseRule(Regex("""(?:report|say|confirm)(?: your)? (height|altitude|flight level|level|heading|speed|airspeed|position|distance|intentions|established|star|arrival)""")) { m ->
@@ -194,15 +194,15 @@ private val PHRASE_RULES = listOf(
             .map { it.groupValues[1].replace(" ", "").uppercase() }.toList()
         Cmd.Direct(m.groupValues[1].replace(" ", "").uppercase(), then)
     },
-    PhraseRule(Regex("""cleared (?:for )?(?:the )?ils(?: approach)?(?: runway)? (\d{2})(?: ?(l|r|left|right))? via ([a-z]{2,5}(?: ?\d{1,3})?)""")) { m ->
+    PhraseRule(Regex("""cleared (?:for )?(?:the )?ils(?: approach)?(?: runway)? (\d{2})(?: ?(l|r|c|left|right|centre|center)\b)? via ([a-z]{2,5}(?: ?\d{1,3})?)""")) { m ->
         Cmd.Ils(m.groupValues[1] + (m.groupValues[2].firstOrNull()?.uppercaseChar()?.toString() ?: ""), m.groupValues[3].replace(" ", "").uppercase())
     },
     PhraseRule(Regex("""hold (?:at|over) ([a-z]{2,5}(?: ?\d{1,3})?)(?: as published)?""")) { m -> Cmd.Hold(m.groupValues[1].replace(" ", "").uppercase()) },
-    PhraseRule(Regex("""cleared (?:for )?(?:the )?ils(?: approach)?(?: runway)? (\d{2})(?: ?(l|r|left|right))?""")) { m ->
+    PhraseRule(Regex("""cleared (?:for )?(?:the )?ils(?: approach)?(?: runway)? (\d{2})(?: ?(l|r|c|left|right|centre|center)\b)?""")) { m ->
         Cmd.Ils(m.groupValues[1] + (m.groupValues[2].firstOrNull()?.uppercaseChar()?.toString() ?: ""))
     },
     PhraseRule(Regex("""go around""")) { Cmd.GoAround },
-    PhraseRule(Regex("""contact (?:kuala lumpur )?tower""")) { Cmd.Handoff },
+    PhraseRule(Regex("""contact (?:(?:kuala lumpur|singapore) )?tower""")) { Cmd.Handoff },
     PhraseRule(Regex("""resume (?:the )?(?:star|own navigation)""")) { Cmd.ResumeStar },
     // a STAR by name, "kakak 3 juliett arrival" / "kakak 3j arrival": checked against the airspace's STARs when applied
     // or by its fix alone, "cleared pulip arrival", when that names one STAR (resolved when applied)

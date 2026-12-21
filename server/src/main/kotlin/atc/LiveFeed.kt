@@ -11,7 +11,7 @@ import java.net.http.HttpResponse
 import java.time.Duration
 
 /**
- * The shared poller: one adsb.lol request every [periodS] for all sessions, and the WMKK METAR every 10 minutes.
+ * The shared poller: one adsb.lol request every [periodS] for all sessions at an airport, and its METAR every 10 minutes.
  * Started by the first live session; requests carry an app-only User-Agent.
  */
 class LiveFeed(private val air: Airspace, private val periodS: Long = 12) : LiveSource {
@@ -72,7 +72,7 @@ class LiveFeed(private val air: Airspace, private val periodS: Long = 12) : Live
                 }
                 lookupRoutes()
                 if (System.currentTimeMillis() >= nextMetar) {
-                    get("https://aviationweather.gov/api/data/metar?ids=WMKK&format=json")?.let { b -> runCatching { LiveParse.metar(b) }.getOrNull()?.let { lastMetar = it } }
+                    get("https://aviationweather.gov/api/data/metar?ids=${air.def.icao}&format=json")?.let { b -> runCatching { LiveParse.metar(b) }.getOrNull()?.let { lastMetar = it } }
                     nextMetar = System.currentTimeMillis() + 600_000
                 }
                 Thread.sleep(periodS * 1000)
@@ -81,7 +81,8 @@ class LiveFeed(private val air: Airspace, private val periodS: Long = 12) : Live
     }
 
     companion object {
-        private var instance: LiveFeed? = null
-        @Synchronized fun shared(air: Airspace) = instance ?: LiveFeed(air).also { instance = it }
+        private val feeds = mutableMapOf<String, LiveFeed>()
+        /** One poller per airport, started by its first live session. */
+        @Synchronized fun shared(icao: String) = feeds.getOrPut(icao) { LiveFeed(Airspace.load(icao)) }
     }
 }

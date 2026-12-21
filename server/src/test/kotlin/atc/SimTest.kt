@@ -1290,7 +1290,7 @@ class SimTest {
 
     @Test fun northFlowAirspace() {
         val north = air.withFlow(true)
-        assertTrue(north.northFlow); assertFalse(air.northFlow)
+        assertTrue(north.otherFlow); assertFalse(air.otherFlow)
         assertEquals(setOf("14L", "14R", "15"), north.runways.filter { it.active }.map { it.id }.toSet())
         assertEquals(0.7, north.runways.first { it.id == "14R" }.departureShare)
         assertTrue(north.stars.isNotEmpty() && north.stars.all { it.name.endsWith("3K") }, north.stars.map { it.name }.toString())
@@ -1303,7 +1303,7 @@ class SimTest {
         val north = air.withFlow(true)
         assertEquals(setOf("14R", "15"), north.sids.map { it.runway }.toSet())
         assertTrue(air.sids.none { it.runway == "14R" || it.runway == "15" }, "south flow keeps the 32/33 SIDs")
-        val seed = (1..40).first { Sim(air, Random(it), flowFromWind = true).northFlow }
+        val seed = (1..40).first { Sim(air, Random(it), flowFromWind = true).otherFlow }
         val sim = Sim(air, Random(seed), flowFromWind = true).apply { nextSpawn = 1e9; windKt = 0.0; weatherEnabled = false; pilotCalls = false }
         for ((i, rw) in listOf("14R", "15").withIndex()) {
             val p = sim.spawnDeparture("DEP$i", "A320", rw, 300.0)!!
@@ -1313,16 +1313,16 @@ class SimTest {
 
     @Test fun flowFollowsTheSessionWind() {
         val flows = (1..40).map { seed -> Sim(air, Random(seed), flowFromWind = true) }
-        assertTrue(flows.any { it.northFlow } && flows.any { !it.northFlow })
+        assertTrue(flows.any { it.otherFlow } && flows.any { !it.otherFlow })
         for (s in flows) {
-            assertEquals(s.northFlow, s.air.northFlow)
-            assertTrue(s.tailwind32() <= 0.0, "into the wind: from ${s.windFrom}")
+            assertEquals(s.otherFlow, s.air.otherFlow)
+            assertTrue(s.tailwindKt() <= 0.0, "into the wind: from ${s.windFrom}")
         }
-        assertFalse(Sim(air, Random(1)).northFlow, "without flowFromWind it stays south")
+        assertFalse(Sim(air, Random(1)).otherFlow, "without flowFromWind it stays south")
     }
 
     @Test fun northFlowArrivalsLand() {
-        val seed = (1..40).first { Sim(air, Random(it), flowFromWind = true).northFlow }
+        val seed = (1..40).first { Sim(air, Random(it), flowFromWind = true).otherFlow }
         for (s in Sim(air, Random(seed), flowFromWind = true).air.stars) for (rw in listOf("14L", "14R", "15")) {
             val sim = Sim(air, Random(seed), flowFromWind = true).apply { nextSpawn = 1e9; windKt = 0.0; windDrifts = false; weatherEnabled = false; readbackErrorRate = 0.0; pilotCalls = false }
             val st = sim.air.stars.first { it.name == s.name }

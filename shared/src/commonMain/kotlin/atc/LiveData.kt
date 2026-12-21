@@ -123,12 +123,12 @@ class LiveTraffic(val air: Airspace) {
 
     /**
      * Airborne, inside the radius, tracking towards the airport and descending or below FL250, not climbing away.
-     * A known route only vetoes: if neither endpoint is WMKK (the database sometimes stores routes reversed, so
+     * A known route only vetoes: if neither endpoint is this airport (the database sometimes stores routes reversed, so
      * either end counts), it is accepted only when the heuristic is overwhelming: low (below 10000 ft) and close.
      */
     fun isArrival(a: LiveAc, routeEndpoints: Set<String>? = null): Boolean {
         val inbound = heuristic(a)
-        if (routeEndpoints == null || "WMKK" in routeEndpoints) return inbound
+        if (routeEndpoints == null || air.def.icao in routeEndpoints) return inbound
         return inbound && (a.altFt ?: 99999.0) < 10000 && distNm(a) < 40
     }
 

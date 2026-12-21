@@ -182,7 +182,7 @@ class WeatherTest {
         // wind from behind the 32s: a tailwind note, once
         val t = sim().apply { windFrom = 150.0; windKt = 14.0 }
         repeat(3) { t.tick(1.0) }
-        assertTrue(t.tailwind32() > 10)
+        assertTrue(t.tailwindKt() > 10)
         assertEquals(1, t.systemNotes.count { it.startsWith("Tailwind") }, t.systemNotes.toString())
     }
 
