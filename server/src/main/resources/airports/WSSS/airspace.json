@@ -1,5 +1,5 @@
 {
- "_note": "Singapore Changi. Runways AD 2.12, localisers AD 2.19, SID/STAR waypoints AD 2.22 para 20, frequencies AD 2.18, procedures AD 2.24 charts: CAAS AIP Singapore (https://aim-sg.caas.gov.sg/aip/), edition of 29 OCT 2026. Runway 02R/20L is left out: published as not available for civil use until further advised. Runway 20R uses its displaced threshold. Not for real navigation.",
+ "_note": "Singapore Changi. Runways AD 2.12, localisers AD 2.19, SID/STAR waypoints AD 2.22 para 20, frequencies AD 2.18, procedures AD 2.24 charts: CAAS AIP Singapore (https://aim-sg.caas.gov.sg/aip/), edition of 29 OCT 2026. Runway 02R/20L is only drawn, as closed: the approach charts (AD-2-WSSS-IAC) say it is not available for civil use until further advised. Runway 20R uses its displaced threshold. Not for real navigation.",
  "_starNote": "RNAV(GNSS) STARs AD-2-WSSS-STAR-1..19 (AIRAC 31 OCT 2024). Leg sequences, levels and speeds as published; at-or-above and at-or-below levels are both used as targets. Every STAR serves all runways of its direction; the runway given here is a simulator split (west and south to 02L, north and east to 02C; north and LELIB to 20R, the rest to 20C). ELALO starts at PIBAP and KARTO at KARTO: their earlier fixes are outside the 100 NM sector. Left out: MABAL (the same route as ELALO from KILOT) and LEBAR (a transition from fixes inside the sector).",
  "_sidNote": "RNAV(GNSS) SIDs AD-2-WSSS-SID-1..64 for 02L, 02C, 20R and 20C. Levels as published where at or above, or at; at-or-below levels (VANBU, SEBVO 9000 ft) are left out because the simulator reads a SID level as a minimum. VOVOS is left out: it is not in the AD 2.22 para 19.3.2 list of planned SIDs.",
  "_holdNote": "AD 2.22 para 23.4.4 approach holding areas: inbound track (MAG), turn, 1 min, level band, max 220 kt. The level band is not enforced.",
@@ -71,6 +71,9 @@
    "locLat": 1.325667,
    "locLon": 103.9837
   }
+ ],
+ "closedRunways": [
+  {"ref": "02R/20L", "line": [[1.322386, 103.999847], [1.355681, 104.013903]]}
  ],
  "fixes": [
   {

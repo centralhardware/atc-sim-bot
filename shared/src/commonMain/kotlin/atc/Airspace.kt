@@ -52,6 +52,8 @@ import kotlin.math.*
     val types: List<TypeDef>, val airlines: List<AirlineDef>, val stars: List<StarDef> = emptyList(),
     val approaches: List<ApproachDef> = emptyList(), val sids: List<SidDef> = emptyList(),
     val airports: List<AirportDef> = emptyList(), val holds: List<HoldDef> = emptyList(),
+    /** Runways that exist but take no traffic: drawn on the scope as closed, unknown to the sim. Ends as [lat, lon]. */
+    val closedRunways: List<GroundRunwayDef> = emptyList(),
 )
 /** A published hold (ENR 3.6): inbound track, turn side, outbound leg time, level band and speed limit. */
 @Serializable data class HoldDef(

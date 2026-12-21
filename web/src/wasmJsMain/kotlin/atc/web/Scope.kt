@@ -156,6 +156,16 @@ fun Scope(store: Store, mono: FontFamily, modifier: Modifier) {
                 drawPath(stars, STAR, style = Stroke(1f, pathEffect = PathEffect.dashPathEffect(floatArrayOf(3f, 5f))))
                 drawPath(app, APPROACH, style = Stroke(1f))
                 for ((o, t) in appLabels) drawText(measurer, t, o, label.copy(color = APPROACH, fontSize = 9.sp))
+                // closed runways: dim, a cross at each end, no centreline
+                static?.closedRunways?.forEach { r ->
+                    val a = toScreen(r.x, r.y); val b = toScreen(r.endX, r.endY)
+                    drawLine(MAP_LINE, a, b, 3f)
+                    for (e in listOf(a, b)) {
+                        drawLine(FIX, Offset(e.x - 5f, e.y - 5f), Offset(e.x + 5f, e.y + 5f), 1.5f)
+                        drawLine(FIX, Offset(e.x - 5f, e.y + 5f), Offset(e.x + 5f, e.y - 5f), 1.5f)
+                    }
+                    drawText(measurer, "${r.id} CLOSED", Offset((a.x + b.x) / 2 + 7f, (a.y + b.y) / 2 - 6f), label.copy(fontSize = 9.sp))
+                }
                 static?.runways?.forEach { r ->
                     val ux = sin(r.course * PI / 180); val uy = cos(r.course * PI / 180)
                     drawLine(RWY, toScreen(r.x, r.y), toScreen(r.x + ux * 2.2, r.y + uy * 2.2), 3f)

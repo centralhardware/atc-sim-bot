@@ -112,7 +112,7 @@ object AirportTables {
             "airport_ground_edges" to g.edges.map { listOf(it[0], it[1], it.getOrElse(2) { "" }) },
             "airport_stands" to g.stands.map { listOf(it.ref, it.lat, it.lon, it.terminal, it.node, it.refInferred) },
             "airport_shapes" to g.runways.map { listOf("runway", it.ref.orEmpty(), "", it.line) } + g.terminals.map { listOf("terminal", it.name, it.group, it.outline) } +
-                g.aprons.map { listOf("apron", "", "", it) } + a.coastline.lines.map { listOf("coastline", "", "", it) },
+                g.aprons.map { listOf("apron", "", "", it) } + s.closedRunways.map { listOf("closed_runway", it.ref.orEmpty(), "", it.line) } + a.coastline.lines.map { listOf("coastline", "", "", it) },
         )
         fun row(table: String, values: List<Any?>): JsonObject {
             val cols = COLUMNS.getValue(table)
@@ -141,6 +141,7 @@ object AirportTables {
         val shapes = rows("airport_shapes").groupBy { it.s("kind") }
         val nodes = rows("airport_ground_nodes")
         fun shape(kind: String) = shapes[kind].orEmpty()
+        fun runwayLine(o: JsonObject) = GroundRunwayDef(o.s("name").ifEmpty { null }, points(o.getValue("points")))
         return AirportData(
             AirspaceDef(
                 icao = icao, iata = a.s("iata"), city = a.s("city"), approachCall = a.s("approach_call"), departureCall = a.s("departure_call"), towerCall = a.s("tower_call"),
@@ -162,12 +163,13 @@ object AirportTables {
                 sids = procedures["sid"].orEmpty().map { SidDef(it.s("name"), it.s("runway"), readLegs(it.getValue("legs"))) },
                 airports = rows("airport_destinations").map { AirportDef(it.s("destination"), it.s("iata"), it.s("city"), it.d("lat"), it.d("lon")) },
                 holds = rows("airport_holds").map { HoldDef(it.s("fix"), it.d("inbound"), it.s("turn"), it.d("minutes"), it.i("min_alt_ft").given(), it.i("max_alt_ft").given(), it.i("max_kt").given()) },
+                closedRunways = shape("closed_runway").map(::runwayLine),
             ),
             GroundDef(
                 attribution = a.s("ground_attribution"),
                 nodes = nodes.associate { it.s("node") to listOf(it.d("lat"), it.d("lon")) },
                 edges = rows("airport_ground_edges").map { listOf(it.s("node_a"), it.s("node_b"), it.s("taxiway")) },
-                runways = shape("runway").map { GroundRunwayDef(it.s("name").ifEmpty { null }, points(it.getValue("points"))) },
+                runways = shape("runway").map(::runwayLine),
                 exits = nodes.filter { it.i("exit_order") > 0 }.sortedBy { it.i("exit_order") }.map { it.s("node") },
                 stands = rows("airport_stands").map { StandDef(it.s("ref"), it.d("lat"), it.d("lon"), it.s("terminal"), it.s("node"), it.b("ref_inferred")) },
                 terminals = shape("terminal").map { OutlineDef(it.s("name"), it.s("group_name"), points(it.getValue("points"))) },

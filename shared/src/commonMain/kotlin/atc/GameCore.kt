@@ -81,6 +81,10 @@ class GameCore(
         runways = air.runways.map { RunwayDto(it.id, it.thr.x, it.thr.y, it.course, it.active, it.departures) },
         fixes = air.fixes.map { FixDto(it.name, it.pos.x, it.pos.y, it.entry) },
         stars = air.stars.map { s -> StarDto(s.name, s.runway, s.legs.map { it.fix.name }) },
+        closedRunways = air.def.closedRunways.map { rw ->
+            val a = air.toVec(rw.line.first()[0], rw.line.first()[1]); val b = air.toVec(rw.line.last()[0], rw.line.last()[1])
+            ClosedRunwayDto(rw.ref.orEmpty(), a.x, a.y, b.x, b.y)
+        },
         coastline = coastline(air.def.icao),
         ground = Ground.shared(air)?.let { g ->
             fun r(v: Double) = (v * 10000).roundToInt() / 10000.0

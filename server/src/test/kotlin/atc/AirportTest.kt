@@ -63,6 +63,11 @@ class AirportTest {
         assertEquals(setOf("20R", "20C"), south.runways.filter { it.active }.map { it.id }.toSet())
         assertEquals(0.7, south.runways.first { it.id == "20C" }.departureShare)
         for (r in sin.runways) assertTrue(abs(angleDiff(r.course, if (r.id.startsWith("02")) 23.0 else 203.0)) < 0.5, "${r.id} ${r.course}")
+        // the third runway is drawn as closed, and nothing uses it
+        val closed = GameCore(sin, out = {}).staticMsg().closedRunways.single()
+        assertEquals("02R/20L", closed.id)
+        assertEquals(2.16, Vec(closed.endX - closed.x, closed.endY - closed.y).len(), 0.02)
+        assertTrue(sin.withFlow(true).runways.none { it.id in closed.id.split("/") })
         val sims = (1..40).map { Sim(sin, Random(it), flowFromWind = true) }
         assertTrue(sims.any { it.otherFlow } && sims.any { !it.otherFlow })
         for (s in sims) assertTrue(s.tailwindKt() <= 0.0, "from ${s.windFrom}")

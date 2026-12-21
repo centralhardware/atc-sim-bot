@@ -12,6 +12,8 @@ val ProtocolJson = Json { classDiscriminator = "type"; ignoreUnknownKeys = true;
 @Serializable sealed interface ServerMsg
 
 @Serializable data class RunwayDto(val id: String, val x: Double, val y: Double, val course: Double, val active: Boolean, val departures: Boolean = false)
+/** A closed runway: its name and ends, NM around the ARP. */
+@Serializable data class ClosedRunwayDto(val id: String, val x: Double, val y: Double, val endX: Double, val endY: Double)
 @Serializable data class FixDto(val name: String, val x: Double, val y: Double, val entry: Boolean)
 @Serializable data class StarDto(val name: String, val runway: String, val legs: List<String>)
 
@@ -29,6 +31,7 @@ data class StaticMsg(
     val build: String = "",
     /** The airport shown, and those to choose from. */
     val airport: String = "", val iata: String = "", val airports: List<AirportDto> = emptyList(),
+    val closedRunways: List<ClosedRunwayDto> = emptyList(),
 ) : ServerMsg
 
 @Serializable data class AirportDto(val icao: String, val iata: String, val city: String)
