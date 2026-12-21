@@ -70,7 +70,7 @@ class Ground(val def: GroundDef, val air: Airspace) {
     companion object {
         private val json = Json { ignoreUnknownKeys = true }
         fun shared(air: Airspace): Ground? = air.ground
-        fun load(air: Airspace): Ground? = resourceText("airports/${air.def.icao}/ground.json")?.let { Ground(json.decodeFromString(it), air) }
+        fun load(air: Airspace): Ground? = AirportSource.text("airports/${air.def.icao}/ground.json")?.let { Ground(json.decodeFromString(it), air) }
     }
 }
 

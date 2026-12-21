@@ -18,7 +18,7 @@ Commands use the short grammar `H270 L270 R270 A50 FL120 S210 DCT VKL ILS 32L GA
 ## Running
 Env: `PORT` (default 8080). The site is open. Each browser runs its own sim; the open session is saved in localStorage (its start values and a log of ticks and commands) and rebuilt on reload, on the same build. A new deploy reloads an open page only once no session is running.
 
-Each airport has its data in `server/src/main/resources/airports/<icao>/`: `airspace.json` (runways, fixes, procedures, airlines, radio names, runway direction; its `_…Note` fields give the sources and simplifications), `ground.json` (OpenStreetMap) and `coastline.json`. To add an airport: that folder, a line in `airports/index.json`, and its files in `DATA_FILES` (`Main.kt`). `AirportTest` checks the data of every airport. Not for real navigation.
+Each airport has its data in `server/src/main/resources/airports/<icao>/`: `airspace.json` (runways, fixes, procedures, airlines, radio names, runway direction; its `_…Note` fields give the sources and simplifications), `ground.json` (OpenStreetMap) and `coastline.json`. With ClickHouse configured, a repeatable Flyway migration (`R__Airport_data`) loads these files into the `atc_sim.airport*` tables whenever they change (each load is a new revision), and the server serves the airports from there; without it, or if it cannot be read, it serves the files. To add an airport: that folder, a line in `airports/index.json`, and its files in `DATA_FILES` (`Main.kt`). `AirportTest` checks the data of every airport. Not for real navigation.
 
 ## License
 

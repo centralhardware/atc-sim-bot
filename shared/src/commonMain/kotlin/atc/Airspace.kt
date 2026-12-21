@@ -104,6 +104,11 @@ class Approach(
 /** Sessions recorded before there was a choice were all here. */
 const val DEFAULT_AIRPORT = "WMKK"
 
+/** Where the airports' data (airports/…) is read from: the data files, or what the server loaded from its database. */
+object AirportSource {
+    var text: (String) -> String? = ::resourceText
+}
+
 class Airspace(val def: AirspaceDef) {
     private val cosLat = cos(rad(def.arp.lat))
     fun toVec(lat: Double, lon: Double) = Vec((lon - def.arp.lon) * 60 * cosLat, (lat - def.arp.lat) * 60)
@@ -184,17 +189,17 @@ class Airspace(val def: AirspaceDef) {
 
         /** Video map coastline: polylines in NM around the ARP (see coastline.json for the source). */
         fun coastline(icao: String): List<List<List<Double>>> {
-            val text = resourceText("airports/$icao/coastline.json") ?: return emptyList()
+            val text = AirportSource.text("airports/$icao/coastline.json") ?: return emptyList()
             return json.decodeFromString<CoastlineDef>(text).lines
         }
 
         /** The airports to choose from, the default first. */
-        val airports: List<AirportInfo> by lazy { json.decodeFromString(resourceText("airports/index.json") ?: error("airports/index.json not loaded")) }
+        val airports: List<AirportInfo> get() = json.decodeFromString(AirportSource.text("airports/index.json") ?: error("airports/index.json not loaded"))
         fun known(icao: String) = airports.any { it.icao == icao }
 
         /** An airport's airspace; the one place its data is read from. */
         fun load(icao: String = DEFAULT_AIRPORT): Airspace {
-            val text = resourceText("airports/$icao/airspace.json") ?: error("no airspace data for $icao")
+            val text = AirportSource.text("airports/$icao/airspace.json") ?: error("no airspace data for $icao")
             return Airspace(json.decodeFromString(text))
         }
     }

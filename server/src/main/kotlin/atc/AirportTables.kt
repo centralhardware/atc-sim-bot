@@ -1,0 +1,199 @@
+package atc
+
+import kotlinx.serialization.builtins.ListSerializer
+import kotlinx.serialization.json.*
+import org.flywaydb.core.api.migration.BaseJavaMigration
+import org.flywaydb.core.api.migration.Context
+import java.util.zip.CRC32
+
+/** One airport's data, as the sim uses it. */
+data class AirportData(val airspace: AirspaceDef, val ground: GroundDef, val coastline: CoastlineDef, val notes: Map<String, String> = emptyMap()) {
+    val icao get() = airspace.icao
+
+    companion object {
+        private val json = Json { ignoreUnknownKeys = true }
+        private fun text(path: String) = resourceText(path) ?: error("$path missing")
+
+        /** The airports of this build's files (airports/), the default first. */
+        fun bundled(): List<AirportData> = json.decodeFromString(ListSerializer(AirportInfo.serializer()), text("airports/index.json")).map { a ->
+            val airspace = text("airports/${a.icao}/airspace.json"); val ground = text("airports/${a.icao}/ground.json"); val coast = text("airports/${a.icao}/coastline.json")
+            val notes = listOf("" to airspace, "ground" to ground, "coastline" to coast).flatMap { (file, t) ->
+                json.parseToJsonElement(t).jsonObject.filterKeys { it.startsWith("_") }.map { (k, v) -> file + k to v.jsonPrimitive.content }
+            }.toMap()
+            AirportData(json.decodeFromString(AirspaceDef.serializer(), airspace), json.decodeFromString(GroundDef.serializer(), ground),
+                json.decodeFromString(CoastlineDef.serializer(), coast), notes)
+        }
+
+        /** The data files (path → text) the browser and [Airspace.load] read, made from [airports]. */
+        fun files(airports: List<AirportData>): Map<String, String> = buildMap {
+            val sorted = airports.sortedWith(compareBy({ it.icao != DEFAULT_AIRPORT }, { it.icao }))
+            put("airports/index.json", json.encodeToString(ListSerializer(AirportInfo.serializer()), sorted.map { AirportInfo(it.icao, it.airspace.iata, it.airspace.city) }))
+            for (a in sorted) {
+                put("airports/${a.icao}/airspace.json", json.encodeToString(AirspaceDef.serializer(), a.airspace))
+                put("airports/${a.icao}/ground.json", json.encodeToString(GroundDef.serializer(), a.ground))
+                put("airports/${a.icao}/coastline.json", json.encodeToString(CoastlineDef.serializer(), a.coastline))
+            }
+        }
+    }
+}
+
+/** The airport tables (V8__airports.sql): an airport to rows and back. */
+object AirportTables {
+    const val AIRPORTS = "airports"
+
+    /** Table → its columns besides icao and revision. */
+    val COLUMNS: Map<String, List<String>> = mapOf(
+        AIRPORTS to listOf("iata", "city", "approach_call", "departure_call", "tower_call", "tower_freqs", "primary_track", "credit", "lat", "lon",
+            "ground_attribution", "airline_terminals", "notes"),
+        "airport_runways" to listOf("seq", "id", "lat", "lon", "elevation_ft", "end_lat", "end_lon", "active", "loc_lat", "loc_lon", "departure_share"),
+        "airport_fixes" to listOf("seq", "name", "lat", "lon", "entry", "approximate"),
+        "airport_aircraft_types" to listOf("seq", "code", "vmin", "vmax", "vapp", "climb_fpm", "descent_fpm", "heavy"),
+        "airport_airlines" to listOf("seq", "airline", "telephony", "types", "weight", "routes", "number_ranges", "suffix_share"),
+        "airport_destinations" to listOf("seq", "destination", "iata", "city", "lat", "lon"),
+        "airport_procedures" to listOf("seq", "kind", "name", "runway", "entry", "legs", "transitions", "missed_alt_ft", "missed_fix", "missed_hold_inbound", "missed_hold_turn"),
+        "airport_holds" to listOf("seq", "fix", "inbound", "turn", "minutes", "min_alt_ft", "max_alt_ft", "max_kt"),
+        "airport_ground_nodes" to listOf("seq", "node", "lat", "lon", "exit_order"),
+        "airport_ground_edges" to listOf("seq", "node_a", "node_b", "taxiway"),
+        "airport_stands" to listOf("seq", "ref", "lat", "lon", "terminal", "node", "ref_inferred"),
+        "airport_shapes" to listOf("seq", "kind", "name", "group_name", "points"),
+    )
+
+    /** The newest revision of every airport. */
+    val LATEST = """
+        SELECT
+            icao,
+            max(revision) AS latest
+        FROM atc_sim.airports
+        GROUP BY icao
+        ORDER BY icao
+        FORMAT JSONEachRow
+    """.trimIndent()
+
+    fun insert(table: String) = "INSERT INTO atc_sim.$table\nFORMAT JSONEachRow"
+
+    fun select(table: String): String {
+        val cols = COLUMNS.getValue(table)
+        return "SELECT\n    " + cols.joinToString(",\n    ") + "\nFROM atc_sim.$table\nWHERE icao = {icao:String}\n  AND revision = {rev:UInt64}\n" +
+            (if ("seq" in cols) "ORDER BY seq\n" else "LIMIT 1\n") + "FORMAT JSONEachRow"
+    }
+
+    val QUERIES get() = listOf(LATEST) + COLUMNS.keys.flatMap { listOf(insert(it), select(it)) }
+
+    private fun js(v: Any?): JsonElement = when (v) {
+        is JsonElement -> v
+        null -> JsonNull
+        is String -> JsonPrimitive(v)
+        is Number -> JsonPrimitive(v)
+        is Boolean -> JsonPrimitive(v)
+        is Map<*, *> -> JsonObject(v.entries.associate { it.key.toString() to js(it.value) })
+        is List<*> -> JsonArray(v.map(::js))
+        else -> error("no column value for $v")
+    }
+
+    private fun legs(l: List<StarLegDef>) = l.map { mapOf("fix" to it.fix, "alt_ft" to (it.altFt ?: 0), "speed_kt" to (it.speedKt ?: 0)) }
+
+    /** [a]'s rows by table, columns in the order of [COLUMNS]; the airports row is last. */
+    fun rows(a: AirportData, revision: Long): Map<String, List<JsonObject>> {
+        val s = a.airspace; val g = a.ground
+        val exitOrder = g.exits.withIndex().associate { (i, n) -> n to i + 1 }
+        val none = listOf(0, "", 0.0, "")
+        val lists: Map<String, List<List<Any?>>> = mapOf(
+            "airport_runways" to s.runways.map { listOf(it.id, it.lat, it.lon, it.elevationFt, it.endLat, it.endLon, it.active, it.locLat ?: 0.0, it.locLon ?: 0.0, it.departureShare) },
+            "airport_fixes" to s.fixes.map { listOf(it.name, it.lat, it.lon, it.entry, it.approximate) },
+            "airport_aircraft_types" to s.types.map { listOf(it.code, it.vmin, it.vmax, it.vapp, it.climbFpm, it.descentFpm, it.heavy) },
+            "airport_airlines" to s.airlines.map { listOf(it.icao, it.telephony, it.types, it.weight, it.routes, it.flightNumbers?.ranges.orEmpty(), it.flightNumbers?.suffixShare ?: 0.0) },
+            "airport_destinations" to s.airports.map { listOf(it.icao, it.iata, it.city, it.lat, it.lon) },
+            "airport_procedures" to s.stars.map { listOf("star", it.name, it.runway, it.entry, legs(it.legs), emptyMap<String, Any>()) + none } +
+                s.sids.map { listOf("sid", it.name, it.runway, "", legs(it.legs), emptyMap<String, Any>()) + none } +
+                s.approaches.map { listOf("approach", it.name, it.runway, "", legs(it.final), it.transitions.mapValues { (_, l) -> legs(l) },
+                    it.missed.altFt, it.missed.fix, it.missed.holdInbound, it.missed.holdTurn) },
+            "airport_holds" to s.holds.map { listOf(it.fix, it.inbound, it.turn, it.minutes, it.minAltFt ?: 0, it.maxAltFt ?: 0, it.maxKt ?: 0) },
+            "airport_ground_nodes" to g.nodes.map { (n, p) -> listOf(n, p[0], p[1], exitOrder[n] ?: 0) },
+            "airport_ground_edges" to g.edges.map { listOf(it[0], it[1], it.getOrElse(2) { "" }) },
+            "airport_stands" to g.stands.map { listOf(it.ref, it.lat, it.lon, it.terminal, it.node, it.refInferred) },
+            "airport_shapes" to g.runways.map { listOf("runway", it.ref.orEmpty(), "", it.line) } + g.terminals.map { listOf("terminal", it.name, it.group, it.outline) } +
+                g.aprons.map { listOf("apron", "", "", it) } + a.coastline.lines.map { listOf("coastline", "", "", it) },
+        )
+        fun row(table: String, values: List<Any?>): JsonObject {
+            val cols = COLUMNS.getValue(table)
+            check(cols.size == values.size) { "$table: ${values.size} values for ${cols.size} columns" }
+            return JsonObject(mapOf("icao" to js(a.icao), "revision" to js(revision)) + cols.zip(values.map(::js)))
+        }
+        return lists.mapValues { (t, l) -> l.mapIndexed { i, v -> row(t, listOf<Any?>(i) + v) } } + (AIRPORTS to listOf(row(AIRPORTS, listOf(
+            s.iata, s.city, s.approachCall, s.departureCall, s.towerCall, s.towerFreqs, s.primaryTrack, s.credit, s.arp.lat, s.arp.lon,
+            g.attribution, g.airlineTerminals, a.notes))))
+    }
+
+    private fun JsonObject.s(k: String) = getValue(k).jsonPrimitive.content
+    private fun JsonObject.d(k: String) = s(k).toDouble()
+    private fun JsonObject.i(k: String) = s(k).toInt()
+    private fun JsonObject.b(k: String) = s(k) == "true"
+    private fun JsonObject.map(k: String) = getValue(k).jsonObject.mapValues { it.value.jsonPrimitive.content }
+    private fun Int.given() = takeIf { it != 0 }
+    private fun Double.given() = takeIf { it != 0.0 }
+    private fun points(e: JsonElement) = e.jsonArray.map { p -> p.jsonArray.map { it.jsonPrimitive.double } }
+    private fun readLegs(e: JsonElement) = e.jsonArray.map { it.jsonObject }.map { StarLegDef(it.s("fix"), it.i("alt_ft").given(), it.i("speed_kt").given()) }
+
+    /** The airport whose rows (in seq order) [rows] gives by table. */
+    fun read(icao: String, rows: (String) -> List<JsonObject>): AirportData {
+        val a = rows(AIRPORTS).single()
+        val procedures = rows("airport_procedures").groupBy { it.s("kind") }
+        val shapes = rows("airport_shapes").groupBy { it.s("kind") }
+        val nodes = rows("airport_ground_nodes")
+        fun shape(kind: String) = shapes[kind].orEmpty()
+        return AirportData(
+            AirspaceDef(
+                icao = icao, iata = a.s("iata"), city = a.s("city"), approachCall = a.s("approach_call"), departureCall = a.s("departure_call"), towerCall = a.s("tower_call"),
+                towerFreqs = a.map("tower_freqs"), primaryTrack = a.d("primary_track"), credit = a.s("credit"), arp = LatLon(a.d("lat"), a.d("lon")),
+                runways = rows("airport_runways").map { RunwayDef(it.s("id"), it.d("lat"), it.d("lon"), it.i("elevation_ft"), it.d("end_lat"), it.d("end_lon"), it.b("active"),
+                    it.d("loc_lat").given(), it.d("loc_lon").given(), it.d("departure_share")) },
+                fixes = rows("airport_fixes").map { FixDef(it.s("name"), it.d("lat"), it.d("lon"), it.b("entry"), it.b("approximate")) },
+                types = rows("airport_aircraft_types").map { TypeDef(it.s("code"), it.i("vmin"), it.i("vmax"), it.i("vapp"), it.i("climb_fpm"), it.i("descent_fpm"), it.b("heavy")) },
+                airlines = rows("airport_airlines").map { r ->
+                    val ranges = r.getValue("number_ranges").jsonArray.map { x -> x.jsonArray.map { it.jsonPrimitive.int } }
+                    AirlineDef(r.s("airline"), r.s("telephony"), r.getValue("types").jsonArray.map { it.jsonPrimitive.content }, r.i("weight"),
+                        r.map("routes").mapValues { it.value.toInt() }, if (ranges.isEmpty()) null else FlightNumbersDef(ranges, r.d("suffix_share")))
+                },
+                stars = procedures["star"].orEmpty().map { StarDef(it.s("name"), it.s("entry"), it.s("runway"), readLegs(it.getValue("legs"))) },
+                approaches = procedures["approach"].orEmpty().map { r ->
+                    ApproachDef(r.s("name"), r.s("runway"), r.getValue("transitions").jsonObject.mapValues { readLegs(it.value) }, readLegs(r.getValue("legs")),
+                        MissedDef(r.i("missed_alt_ft"), r.s("missed_fix"), r.d("missed_hold_inbound"), r.s("missed_hold_turn")))
+                },
+                sids = procedures["sid"].orEmpty().map { SidDef(it.s("name"), it.s("runway"), readLegs(it.getValue("legs"))) },
+                airports = rows("airport_destinations").map { AirportDef(it.s("destination"), it.s("iata"), it.s("city"), it.d("lat"), it.d("lon")) },
+                holds = rows("airport_holds").map { HoldDef(it.s("fix"), it.d("inbound"), it.s("turn"), it.d("minutes"), it.i("min_alt_ft").given(), it.i("max_alt_ft").given(), it.i("max_kt").given()) },
+            ),
+            GroundDef(
+                attribution = a.s("ground_attribution"),
+                nodes = nodes.associate { it.s("node") to listOf(it.d("lat"), it.d("lon")) },
+                edges = rows("airport_ground_edges").map { listOf(it.s("node_a"), it.s("node_b"), it.s("taxiway")) },
+                runways = shape("runway").map { GroundRunwayDef(it.s("name").ifEmpty { null }, points(it.getValue("points"))) },
+                exits = nodes.filter { it.i("exit_order") > 0 }.sortedBy { it.i("exit_order") }.map { it.s("node") },
+                stands = rows("airport_stands").map { StandDef(it.s("ref"), it.d("lat"), it.d("lon"), it.s("terminal"), it.s("node"), it.b("ref_inferred")) },
+                terminals = shape("terminal").map { OutlineDef(it.s("name"), it.s("group_name"), points(it.getValue("points"))) },
+                aprons = shape("apron").map { points(it.getValue("points")) },
+                airlineTerminals = a.map("airline_terminals"),
+            ),
+            CoastlineDef(shape("coastline").map { points(it.getValue("points")) }),
+            a.map("notes"),
+        )
+    }
+}
+
+/** Repeatable migration: loads this build's airports as a new revision, again whenever their files change. */
+@Suppress("ClassName") // Flyway takes the kind and description from the name
+class R__Airport_data(private val insert: (query: String, body: String) -> Unit) : BaseJavaMigration() {
+    private val airports by lazy { AirportData.bundled() }
+
+    override fun getChecksum(): Int = CRC32().also { c ->
+        for (a in airports) AirportTables.rows(a, 0).forEach { (t, rows) -> c.update(t.toByteArray()); rows.forEach { c.update(it.toString().toByteArray()) } }
+    }.value.toInt()
+
+    override fun canExecuteInTransaction() = false
+
+    override fun migrate(context: Context) {
+        val revision = System.currentTimeMillis()
+        // the airports table is last in rows(): the revision counts once everything else is in
+        for (a in airports) for ((table, rows) in AirportTables.rows(a, revision)) if (rows.isNotEmpty()) insert(AirportTables.insert(table), rows.joinToString("\n"))
+    }
+}

@@ -67,6 +67,9 @@ class ClickHouseHistoryTest {
             admin("INSERT INTO atc_sim.session_owner VALUES ('$c1', 55, now64(3) - 10), ('$c1', 66, now64(3))")
             store.migrate()
             store.migrate() // nothing pending: a no-op
+            // the airports came in once, and read back as they are in the files
+            assertEquals("${Airspace.airports.size}\n", admin("SELECT count() FROM atc_sim.airports"))
+            assertEquals(AirportData.bundled(), store.airports().sortedBy { it.icao != DEFAULT_AIRPORT })
             assertEquals(55, store.userOf(c1), "the first claim")
             assertEquals(0, store.userOf(c2))
             assertEquals(listOf(c1), store.listUser(55).map { it.sessionId })
@@ -82,7 +85,7 @@ class ClickHouseHistoryTest {
             // V7: everything recorded before there was a choice of airport was at WMKK
             assertEquals("WMKK", old.meta.airport)
             assertEquals("0\n", admin("SELECT count() FROM system.columns WHERE database = 'atc_sim' AND table = 'sessions' AND name = 'cmd_log'"))
-            assertEquals(if (preFlyway) "1\tBASELINE\t1\n2\tSQL\t1\n3\tSQL\t1\n4\tSQL\t1\n5\tSQL\t1\n6\tSQL\t1\n7\tSQL\t1\n" else "1\tSQL\t1\n2\tSQL\t1\n3\tSQL\t1\n4\tSQL\t1\n5\tSQL\t1\n6\tSQL\t1\n7\tSQL\t1\n",
+            assertEquals(if (preFlyway) "1\tBASELINE\t1\n2\tSQL\t1\n3\tSQL\t1\n4\tSQL\t1\n5\tSQL\t1\n6\tSQL\t1\n7\tSQL\t1\n8\tSQL\t1\n" else "1\tSQL\t1\n2\tSQL\t1\n3\tSQL\t1\n4\tSQL\t1\n5\tSQL\t1\n6\tSQL\t1\n7\tSQL\t1\n8\tSQL\t1\n",
                 admin("SELECT version, type, toUInt8(success) FROM atc_sim.flyway_schema_history WHERE version IS NOT NULL ORDER BY installed_rank"))
             if (!preFlyway) assertEquals("", admin("SELECT name FROM system.columns WHERE database = 'atc_sim' AND table != 'flyway_schema_history' AND type LIKE 'Nullable%'"))
 

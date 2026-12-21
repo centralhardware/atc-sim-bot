@@ -62,13 +62,15 @@ fun Application.module(live: (String) -> LiveSource = { LiveFeed.shared(it) }, s
         // ---- the browser's sim: its data, and what only the server has (voices, the live feeds) ----
         get("/data/{path...}") {
             val path = call.parameters.getAll("path").orEmpty().joinToString("/")
-            if (path !in DATA_FILES) return@get call.respond(HttpStatusCode.NotFound)
-            // the files change only with the build: a reload revalidates and gets 304 (the NLU weights are 1.4 MB)
-            val tag = "\"${atc.protocol.BUILD_ID}\""
+            // an airport from the database, else the build's file
+            val stored = Airports.files[path]
+            if (stored == null && path !in DATA_FILES) return@get call.respond(HttpStatusCode.NotFound)
+            // the files change only with the build, an airport from the database with its content: a reload revalidates and gets 304 (the NLU weights are 1.4 MB)
+            val tag = "\"${atc.protocol.BUILD_ID}${stored?.let { "-" + it.hashCode().toUInt().toString(16) }.orEmpty()}\""
             call.response.header(HttpHeaders.CacheControl, "no-cache")
             call.response.header(HttpHeaders.ETag, tag)
             if (call.request.headers[HttpHeaders.IfNoneMatch] == tag) return@get call.respond(HttpStatusCode.NotModified)
-            val text = resourceText(path) ?: return@get call.respond(HttpStatusCode.NotFound)
+            val text = stored ?: resourceText(path) ?: return@get call.respond(HttpStatusCode.NotFound)
             call.respondText(text, ContentType.Application.Json)
         }
         get("/live") {
@@ -119,7 +121,25 @@ fun main() {
     }.start(wait = true)
 }
 
-/** The history store from the environment, opened on first use. */
+/** The airports read from the database at startup; until then, and without a database, the build's own files serve. */
+object Airports {
+    /** Data file path → text; empty = nothing loaded. */
+    @Volatile var files: Map<String, String> = emptyMap()
+        private set
+
+    fun loadFrom(db: ClickHouseHistory) {
+        runCatching { db.airports().also { check(it.any { a -> a.icao == DEFAULT_AIRPORT }) { "no $DEFAULT_AIRPORT" } } }
+            .onSuccess { use(it) }
+            .onFailure { System.err.println("airports not read from the database, using the bundled files: ${it.message}") }
+    }
+
+    fun use(airports: List<AirportData>) {
+        files = AirportData.files(airports)
+        AirportSource.text = { files[it] ?: resourceText(it) }
+        println("airports from the database: ${airports.joinToString { it.icao }}")
+    }
+}
+
 /** History from the environment: migrated at startup, and offered (else 503) only once the schema is in place. */
 object DefaultHistory {
     @Volatile var store: HistoryStore? = null
@@ -129,7 +149,7 @@ object DefaultHistory {
         val s = HistoryStore.fromEnv() ?: return
         Thread {
             runCatching { s.migrate() }
-                .onSuccess { store = s }
+                .onSuccess { store = s; Airports.loadFrom(s) }
                 .onFailure { System.err.println("history migrations failed, history off: ${it.message}") }
         }.start()
     }

@@ -45,6 +45,18 @@ class AirportTest {
         }
     }
 
+    @Test fun airportsSurviveTheTables() {
+        val all = AirportData.bundled()
+        for (a in all) {
+            val rows = AirportTables.rows(a, 1)
+            assertEquals(AirportTables.AIRPORTS, rows.keys.last(), "the row that makes a revision count is written last")
+            assertEquals(AirportTables.COLUMNS.keys, rows.keys)
+            assertEquals(a, AirportTables.read(a.icao) { rows.getValue(it) })
+        }
+        val files = AirportData.files(all)
+        assertEquals(files.keys, DATA_FILES.filter { it.startsWith("airports/") }.toSet())
+    }
+
     @Test fun changiRunwaysAndDirections() {
         assertEquals("02C/02L", sin.flowName(false)); assertEquals("20C/20R", sin.flowName(true))
         val south = sin.withFlow(true)
@@ -66,14 +78,16 @@ class AirportTest {
                 val p = Plane("N1", "x", sim.air.types.getValue(type), st.entry.pos, 15000.0, (st.legs[1].fix.pos - st.entry.pos).bearing(), 280.0, st)
                 sim.planes += p; p.viaStar = true
                 val phases = mutableListOf(p.phase); var cleared = false
+                val trace = mutableListOf<String>()
                 repeat(5400) {
                     if (p.phase.terminal) return@repeat
                     if (!cleared && (p.pos - st.legs.last().fix.pos).len() < 15) { sim.apply(p, parseCommands("ILS ${st.runway}")!!); cleared = true }
                     sim.tick(1.0)
                     if (phases.last() != p.phase) phases += p.phase
                     if (p.phase == Phase.ON_GLIDESLOPE) sim.apply(p, parseCommands("HO")!!)
+                    if (sim.simTime.toInt() % 20 == 0 && Phase.GO_AROUND !in phases) trace += "%.1f/%.1f %.0fft %.0fkt %.0f %s".fmt(p.pos.x, p.pos.y, p.alt, p.ias, p.hdg, p.phase)
                 }
-                if (p.phase != Phase.LANDED || p.fsm.rwy?.id != st.runway || Phase.GO_AROUND in phases) failed += "$name ILS ${st.runway} $type: $phases"
+                if (p.phase != Phase.LANDED || p.fsm.rwy?.id != st.runway || Phase.GO_AROUND in phases) failed += "$name ILS ${st.runway} $type: $phases ${p.fsm.goAroundReason}; ${trace.takeLast(30)}"
             }
         }
         assertTrue(failed.isEmpty(), failed.joinToString("\n"))

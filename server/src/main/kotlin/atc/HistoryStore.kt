@@ -99,7 +99,7 @@ class ClickHouseHistory(private val url: String, private val user: String, priva
      */
     fun migrate(target: String? = null) {
         Flyway.configure()
-            .apply { if (target != null) target(target) }
+            .apply { if (target != null) target(target) else javaMigrations(R__Airport_data { q, body -> run(q, body) }) }
             .baselineOnMigrate(true)
             .baselineVersion("1")
             .baselineDescription("tables created before Flyway")
@@ -110,6 +110,12 @@ class ClickHouseHistory(private val url: String, private val user: String, priva
             .createSchemas(false)
             .load()
             .migrate()
+    }
+
+    /** Every airport in the database, at its newest revision. */
+    fun airports(): List<AirportData> = rows(run(AirportTables.LATEST)).map { o ->
+        val icao = o.s("icao"); val p = mapOf("icao" to icao, "rev" to o.s("latest"))
+        AirportTables.read(icao) { table -> rows(run(AirportTables.select(table), params = p)) }
     }
 
     override fun write(sid: String, up: UploadDto, userId: Long) {
@@ -488,6 +494,6 @@ class ClickHouseHistory(private val url: String, private val user: String, priva
 
         /** Every query this class sends, for validation. */
         val QUERIES get() = listOf(INSERT_SESSION, INSERT_TRACK, INSERT_EVENTS, INSERT_LOG, SESSION_LOG, LIST_SESSIONS, SESSION_OWNER, SESSION_DETAIL, SESSION_TRACK, SESSION_EVENTS, TRACK_ROWS,
-            ATTACH_SID, LIST_USER_SESSIONS)
+            ATTACH_SID, LIST_USER_SESSIONS) + AirportTables.QUERIES
     }
 }
