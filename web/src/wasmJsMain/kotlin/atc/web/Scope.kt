@@ -59,6 +59,9 @@ private val MAP_LINE = Color(0xFF3B4B5D)
 private val COAST = Color(0xFF55687C)
 private val RWY = Color(0xFFB8C4D0)
 private val FIX = Color(0xFF6F8296)
+/** Fix and procedure names: brighter and larger than the symbols, to read against the map. */
+private val FIX_TEXT = Color(0xFFA9B9CA)
+private val APPROACH_TEXT = Color(0xFF7FA898)
 private val STAR = Color(0xFF34465A)
 private val ASSUMED = Color(0xFFE8F4EC)
 private val UNCONCERNED = Color(0xFF8A9AAB)
@@ -155,7 +158,7 @@ fun Scope(store: Store, mono: FontFamily, modifier: Modifier) {
                     pathEffect = if (r == sector) PathEffect.dashPathEffect(floatArrayOf(12f, 6f)) else null))
                 drawPath(stars, STAR, style = Stroke(1f, pathEffect = PathEffect.dashPathEffect(floatArrayOf(3f, 5f))))
                 drawPath(app, APPROACH, style = Stroke(1f))
-                for ((o, t) in appLabels) drawText(measurer, t, o, label.copy(color = APPROACH, fontSize = 9.sp))
+                for ((o, t) in appLabels) drawText(measurer, t, o, label.copy(color = APPROACH_TEXT, fontSize = 10.sp))
                 // closed runways: dim, a cross at each end, no centreline
                 static?.closedRunways?.forEach { r ->
                     val a = toScreen(r.x, r.y); val b = toScreen(r.endX, r.endY)
@@ -178,16 +181,20 @@ fun Scope(store: Store, mono: FontFamily, modifier: Modifier) {
                             val px = (uy * len).toFloat(); val py = (ux * len).toFloat()
                             drawLine(MAP_LINE, Offset(t.x - px, t.y - py), Offset(t.x + px, t.y + py), 1f)
                         }
-                        drawText(measurer, r.id, toScreen(r.x - ux * 0.8, r.y - uy * 0.8) + Offset(5f, 2f), label.copy(color = RWY))
-                    } else if (r.departures) {
-                        // departures only: no approach centreline, the label marks it in use
-                        drawText(measurer, "${r.id} DEP", toScreen(r.x - ux * 0.8, r.y - uy * 0.8) + Offset(5f, 2f), label.copy(color = RWY))
+                    }
+                    if (r.active || r.departures) {
+                        // beside the threshold, on the runway's own side: a left runway's label to its left, so close parallels don't overlap
+                        val side = if (r.id.endsWith("L")) -1.0 else 1.0
+                        val px = uy * side; val py = -ux * side
+                        val t = measurer.measure(if (r.active) r.id else "${r.id} DEP", label.copy(color = RWY)) // departures only: no centreline, the label marks it in use
+                        val at = toScreen(r.x - ux * 0.3, r.y - uy * 0.3) + Offset((px * 7).toFloat(), (-py * 7).toFloat())
+                        drawText(t, topLeft = Offset(if (px < 0) at.x - t.size.width else at.x, at.y - t.size.height / 2f))
                     }
                 }
                 static?.fixes?.forEach { f ->
                     val o = toScreen(f.x, f.y)
                     triangle(o, FIX)
-                    drawText(measurer, f.name, o + Offset(5f, -13f), label)
+                    drawText(measurer, f.name, o + Offset(6f, -15f), label.copy(color = FIX_TEXT, fontSize = 11.sp))
                 }
             }
         })
