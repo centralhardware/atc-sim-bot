@@ -26,15 +26,6 @@ private val CALLSIGN = Regex("[A-Z0-9]{2,8}")
 val DATA_FILES = setOf(
     "nlu/vocab.json",
     "nlu/weights.json",
-    "scenarios/index.json",
-    "scenarios/emergency.json",
-    "scenarios/endless.json",
-    "scenarios/live.json",
-    "scenarios/peak.json",
-    "scenarios/quiet.json",
-    "scenarios/real_kul_peak.json",
-    "scenarios/storm.json",
-    "scenarios/training.json",
 )
 
 private val apiJson = kotlinx.serialization.json.Json { ignoreUnknownKeys = true; encodeDefaults = false }
@@ -55,9 +46,9 @@ fun Application.module(live: (String) -> LiveSource = { LiveFeed.shared(it) }, s
         // ---- the browser's sim: its data, and what only the server has (voices, the live feeds) ----
         get("/data/{path...}") {
             val path = call.parameters.getAll("path").orEmpty().joinToString("/")
-            // an airport from the database, else one of the build's files (NLU, scenarios)
+            // an airport or scenario from the database, else one of the build's files (the NLU model)
             val stored = Airports.files[path]
-            if (stored == null && path.startsWith("airports/")) return@get call.respond(if (Airports.files.isEmpty()) HttpStatusCode.ServiceUnavailable else HttpStatusCode.NotFound)
+            if (stored == null && (path.startsWith("airports/") || path.startsWith("scenarios/"))) return@get call.respond(if (Airports.files.isEmpty()) HttpStatusCode.ServiceUnavailable else HttpStatusCode.NotFound)
             if (stored == null && path !in DATA_FILES) return@get call.respond(HttpStatusCode.NotFound)
             // the files change only with the build, an airport from the database with its content: a reload revalidates and gets 304 (the NLU weights are 1.4 MB)
             val tag = "\"${atc.protocol.BUILD_ID}${stored?.let { "-" + it.hashCode().toUInt().toString(16) }.orEmpty()}\""
@@ -115,22 +106,22 @@ fun main() {
     }.start(wait = true)
 }
 
-/** The airports: from the database once it is migrated; without a database configured (tests, a local run), from the airport data migrations. */
+/** The airports and scenarios: from the database once it is migrated; without a database configured (tests, a local run), from the airport data migrations. */
 object Airports {
     /** Data file path → text; empty = nothing loaded. */
     @Volatile var files: Map<String, String> = emptyMap()
         private set
 
     fun loadFrom(db: ClickHouseHistory) {
-        runCatching { db.airports().also { check(it.any { a -> a.icao == DEFAULT_AIRPORT }) { "no $DEFAULT_AIRPORT" } } }
-            .onSuccess { use(it) }
-            .onFailure { System.err.println("airports not read from the database: ${it.message}") }
+        runCatching { db.airports().also { check(it.any { a -> a.icao == DEFAULT_AIRPORT }) { "no $DEFAULT_AIRPORT" } } to db.scenarios().also { check(it.isNotEmpty()) { "no scenarios" } } }
+            .onSuccess { (a, s) -> use(a, s) }
+            .onFailure { System.err.println("airports and scenarios not read from the database: ${it.message}") }
     }
 
-    fun use(airports: List<AirportData>) {
-        files = AirportData.files(airports)
+    fun use(airports: List<AirportData>, scenarios: List<Pair<String, String>>) {
+        files = AirportData.files(airports) + ScenarioRows.files(scenarios)
         AirportSource.text = { files[it] ?: resourceText(it) }
-        println("airports from the database: ${airports.joinToString { it.icao }}")
+        println("airports: ${airports.joinToString { it.icao }}; scenarios: ${scenarios.joinToString { it.first }}")
     }
 }
 
@@ -140,7 +131,7 @@ object DefaultHistory {
         private set
 
     fun start() {
-        val s = HistoryStore.fromEnv() ?: return Airports.use(AirportData.fromMigrations())
+        val s = HistoryStore.fromEnv() ?: return Airports.use(AirportData.fromMigrations(), ScenarioRows.fromMigrations())
         Thread {
             runCatching { s.migrate() }
                 .onSuccess { store = s; Airports.loadFrom(s) }

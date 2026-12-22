@@ -38,8 +38,8 @@ class ApiTest {
             "/data/airspace.json%00", "/data/AIRSPACE.JSON",
         )
         // every scenario the client can pick is listed
-        val ids = json.decodeFromString<List<String>>(resourceText("scenarios/index.json")!!)
-        for (id in ids) assertTrue("scenarios/$id.json" in DATA_FILES, id)
+        val ids = json.decodeFromString<List<String>>(Airports.files.getValue("scenarios/index.json"))
+        for (id in ids) assertEquals(HttpStatusCode.OK, client.get("/data/scenarios/$id.json").status, id)
         for (b in bad) assertEquals(HttpStatusCode.NotFound, client.get(b).status, b)
     }
 

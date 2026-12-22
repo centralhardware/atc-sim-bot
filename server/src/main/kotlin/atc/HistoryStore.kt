@@ -100,7 +100,7 @@ class ClickHouseHistory(private val url: String, private val user: String, priva
     fun migrate(target: String? = null) {
         Flyway.configure()
             .apply { if (target != null) target(target) }
-            .javaMigrations(*AIRPORT_MIGRATIONS.onEach { m -> m.insert = { q, body -> run(q, body) } }.toTypedArray())
+            .javaMigrations(*DATA_MIGRATIONS.onEach { m -> m.insert = { q, body -> run(q, body) } }.toTypedArray())
             // builds before V9 loaded the airports with a repeatable migration from files
             .ignoreMigrationPatterns("*:future", "repeatable:missing")
             .baselineOnMigrate(true)
@@ -114,6 +114,9 @@ class ClickHouseHistory(private val url: String, private val user: String, priva
             .load()
             .migrate()
     }
+
+    /** The scenarios in the database, at the newest revision: id → JSON. */
+    fun scenarios(): List<Pair<String, String>> = rows(run(ScenarioRows.LATEST)).map { it.s("id") to it.s("body") }
 
     /** Every airport in the database, at its newest revision. */
     fun airports(): List<AirportData> = rows(run(AirportTables.LATEST)).map { o ->

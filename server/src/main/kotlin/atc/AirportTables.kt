@@ -16,7 +16,7 @@ data class AirportData(val airspace: AirspaceDef, val ground: GroundDef, val coa
 
         /** Every airport at its newest revision in the airport data migrations, without a database: what a migrated database holds. */
         fun fromMigrations(): List<AirportData> {
-            val rows = AIRPORT_MIGRATIONS.map { airportRows(it.file) }
+            val rows = DATA_MIGRATIONS.map { migrationRows(it.file) }
                 .fold(mutableMapOf<String, MutableList<JsonObject>>()) { acc, m -> m.forEach { (t, r) -> acc.getOrPut(t) { mutableListOf() } += r }; acc }
             val latest = rows.getValue(AirportTables.AIRPORTS).groupBy { it.getValue("icao").jsonPrimitive.content }
                 .mapValues { (_, r) -> r.maxOf { it.getValue("revision").jsonPrimitive.content.toLong() } }
@@ -187,14 +187,14 @@ object AirportTables {
 }
 
 /**
- * The airport data migrations, oldest first: each loads airports as one new revision from its rows file in
+ * The data migrations (airports, scenarios), oldest first: each loads one new revision from its rows file in
  * db/clickhouse/data/ (a "# table" line, then that table's rows as JSONEachRow; the airports table last, so a
- * revision counts once everything else is in). To add or change an airport: a new file and a class here.
+ * revision counts once everything else is in). To add or change an airport or a scenario: a new file and a class here.
  */
-val AIRPORT_MIGRATIONS: List<AirportRows> get() = listOf(V9__Airport_data())
+val DATA_MIGRATIONS: List<RowsMigration> get() = listOf(V9__Airport_data(), V11__Scenario_data())
 
 /** A rows file by table, in file order. */
-fun airportRows(file: String): Map<String, List<JsonObject>> {
+fun migrationRows(file: String): Map<String, List<JsonObject>> {
     val text = resourceText("db/clickhouse/data/$file") ?: error("$file missing")
     val out = linkedMapOf<String, MutableList<JsonObject>>(); var table: MutableList<JsonObject>? = null
     for (line in text.lineSequence()) when {
@@ -204,7 +204,7 @@ fun airportRows(file: String): Map<String, List<JsonObject>> {
     return out
 }
 
-abstract class AirportRows(val file: String) : BaseJavaMigration() {
+abstract class RowsMigration(val file: String) : BaseJavaMigration() {
     /** Where the rows go: (query, body) → ClickHouse; set before migrating. */
     var insert: (query: String, body: String) -> Unit = { _, _ -> error("no database") }
     private val text by lazy { resourceText("db/clickhouse/data/$file") ?: error("$file missing") }
@@ -212,10 +212,38 @@ abstract class AirportRows(val file: String) : BaseJavaMigration() {
     override fun getChecksum(): Int = CRC32().also { it.update(text.toByteArray()) }.value.toInt()
     override fun canExecuteInTransaction() = false
     override fun migrate(context: Context) {
-        for ((table, rows) in airportRows(file)) if (rows.isNotEmpty()) insert(AirportTables.insert(table), rows.joinToString("\n"))
+        for ((table, rows) in migrationRows(file)) if (rows.isNotEmpty()) insert(AirportTables.insert(table), rows.joinToString("\n"))
     }
 }
 
 /** Kuala Lumpur, Singapore, Bangkok and Hong Kong, as the files of earlier builds had them. */
 @Suppress("ClassName") // Flyway takes the version and description from the name
-class V9__Airport_data : AirportRows("V9__airports.rows")
+class V9__Airport_data : RowsMigration("V9__airports.rows")
+
+/** The scenarios of earlier builds' files. */
+@Suppress("ClassName")
+class V11__Scenario_data : RowsMigration("V11__scenarios.rows")
+
+/** The scenarios: id → JSON, in the order the client lists them. */
+object ScenarioRows {
+    const val LATEST = """SELECT
+    id,
+    body
+FROM atc_sim.scenarios
+WHERE revision = (SELECT max(revision) FROM atc_sim.scenarios)
+ORDER BY seq
+FORMAT JSONEachRow"""
+
+    /** The newest revision in the data migrations, without a database. */
+    fun fromMigrations(): List<Pair<String, String>> {
+        val rows = DATA_MIGRATIONS.flatMap { migrationRows(it.file)["scenarios"].orEmpty() }
+        val rev = rows.maxOf { it.getValue("revision").jsonPrimitive.content.toLong() }
+        return rows.filter { it.getValue("revision").jsonPrimitive.content.toLong() == rev }.sortedBy { it.getValue("seq").jsonPrimitive.int }
+            .map { it.getValue("id").jsonPrimitive.content to it.getValue("body").jsonPrimitive.content }
+    }
+
+    /** As data files: scenarios/index.json and scenarios/<id>.json. */
+    fun files(scenarios: List<Pair<String, String>>): Map<String, String> =
+        mapOf("scenarios/index.json" to Json.encodeToString(ListSerializer(kotlinx.serialization.serializer<String>()), scenarios.map { it.first })) +
+            scenarios.associate { (id, body) -> "scenarios/$id.json" to body }
+}

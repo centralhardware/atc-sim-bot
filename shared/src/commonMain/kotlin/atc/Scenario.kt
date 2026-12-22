@@ -5,7 +5,7 @@ import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 
 /**
- * A scenario is pure data (resources/scenarios/<id>.json): the sim reads these numbers and has no
+ * A scenario is pure data (the atc_sim.scenarios table, served as scenarios/<id>.json): the sim reads these numbers and has no
  * per-scenario code paths.
  */
 /** A real arrival to replay: spawned at [atS] seconds into the session at its STAR entry [entryFix]. */
@@ -125,9 +125,9 @@ data class Scenario(
 
         /** All scenarios, in the order of scenarios/index.json. */
         val all: List<Scenario> by lazy {
-            val index = (resourceText("scenarios/index.json") ?: error("scenarios/index.json not loaded"))
+            val index = (AirportSource.text("scenarios/index.json") ?: error("scenarios/index.json not loaded"))
             json.decodeFromString<List<String>>(index).map { id ->
-                parse(resourceText("scenarios/$id.json") ?: error("scenarios/$id.json not loaded")).also { check(it.id == id) { "id mismatch $id" } }
+                parse(AirportSource.text("scenarios/$id.json") ?: error("scenarios/$id.json not loaded")).also { check(it.id == id) { "id mismatch $id" } }
             }
         }
         /** The scenarios playable at [icao]. */

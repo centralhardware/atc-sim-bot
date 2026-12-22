@@ -106,7 +106,7 @@ class Approach(
 /** Sessions recorded before there was a choice were all here. */
 const val DEFAULT_AIRPORT = "WMKK"
 
-/** Where the airports' data (airports/…) is read from: on the server what it loaded from its database (or the airport data migrations), in the browser what it fetched from the server. */
+/** Where the airports' and scenarios' data (airports/…, scenarios/…) is read from: on the server what it loaded from its database (or the airport data migrations), in the browser what it fetched from the server. */
 object AirportSource {
     var text: (String) -> String? = ::resourceText
 }
