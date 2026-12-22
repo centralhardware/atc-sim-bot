@@ -191,10 +191,18 @@ fun Scope(store: Store, mono: FontFamily, modifier: Modifier) {
                         drawText(t, topLeft = Offset(if (px < 0) at.x - t.size.width else at.x, at.y - t.size.height / 2f))
                     }
                 }
+                // fix names take the first free corner around their symbol, so fixes that nearly coincide (Bangkok OBDIP and BS507)
+                // or sit by an approach label don't print over each other
+                val taken = appLabels.map { (o, t) -> Rect(o, measurer.measure(t, label.copy(fontSize = 10.sp)).size.let { Size(it.width.toFloat(), it.height.toFloat()) }) }.toMutableList()
+                val fixStyle = label.copy(color = FIX_TEXT, fontSize = 11.sp)
                 static?.fixes?.forEach { f ->
                     val o = toScreen(f.x, f.y)
                     triangle(o, FIX)
-                    drawText(measurer, f.name, o + Offset(6f, -15f), label.copy(color = FIX_TEXT, fontSize = 11.sp))
+                    val t = measurer.measure(f.name, fixStyle); val w = t.size.width.toFloat(); val h = t.size.height.toFloat()
+                    val corners = listOf(Offset(6f, -h - 2f), Offset(6f, 3f), Offset(-w - 6f, -h - 2f), Offset(-w - 6f, 3f))
+                    val box = corners.map { Rect(o + it, Size(w, h)) }.firstOrNull { r -> taken.none { it.overlaps(r) } } ?: Rect(o + corners[0], Size(w, h))
+                    taken += box
+                    drawText(t, topLeft = box.topLeft)
                 }
             }
         })
