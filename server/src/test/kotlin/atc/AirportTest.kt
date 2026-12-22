@@ -9,6 +9,7 @@ import kotlin.test.*
 class AirportTest {
     private val sin = Airspace.load("WSSS")
     private val bkk = Airspace.load("VTBS")
+    private val hkg = Airspace.load("VHHH")
 
     private fun flows(icao: String) = Airspace.load(icao).let { listOf(it.withFlow(false), it.withFlow(true)) }
 
@@ -80,6 +81,8 @@ class AirportTest {
 
     @Test fun bangkokArrivalsLandOffEveryStar() = landOffEveryStar(bkk)
 
+    @Test fun hongKongArrivalsLandOffEveryStar() = landOffEveryStar(hkg)
+
     private fun landOffEveryStar(ap: Airspace) {
         val failed = mutableListOf<String>()
         for (other in listOf(false, true)) {
@@ -114,6 +117,18 @@ class AirportTest {
         assertEquals(setOf("19", "20R"), south.runways.filter { it.departures }.map { it.id }.toSet())
         for (r in bkk.runways) assertTrue(abs(angleDiff(r.course, if (r.id.startsWith("0")) 14.4 else 194.4)) < 0.5, "${r.id} ${r.course}")
         for (air in listOf(bkk, south)) for (r in air.runways.filter { it.departures }) assertEquals(20, air.sids.count { it.runway == r.id }, r.id)
+    }
+
+    @Test fun hongKongRunwaysAndDirections() {
+        val west = hkg.withFlow(true)
+        assertEquals("07C/07L/07R", hkg.flowName(false))
+        assertEquals(setOf("07L", "07R"), hkg.runways.filter { it.active }.map { it.id }.toSet())
+        assertEquals(setOf("25L", "25R"), west.runways.filter { it.active }.map { it.id }.toSet())
+        assertEquals(setOf("07C", "07R"), hkg.runways.filter { it.departures }.map { it.id }.toSet())
+        assertEquals(setOf("25C", "25L"), west.runways.filter { it.departures }.map { it.id }.toSet())
+        for (r in hkg.runways) assertTrue(abs(angleDiff(r.course, if (r.id.startsWith("07")) 70.9 else 250.9)) < 0.5, "${r.id} ${r.course}")
+        assertEquals("one one eight decimal two", hkg.towerFreqSpoken("07L"))
+        assertEquals(listOf(Cmd.Ils("25R"), Cmd.Handoff), parsePhrase("cleared ILS runway two five right contact Hong Kong tower"))
     }
 
     @Test fun bangkokOnTheRadio() {

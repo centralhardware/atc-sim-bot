@@ -25,6 +25,9 @@ private val CALLSIGN = Regex("[A-Z0-9]{2,8}")
 /** The data files the browser's sim loads (everything else on the classpath stays private). */
 val DATA_FILES = setOf(
     "airports/index.json",
+    "airports/VHHH/airspace.json",
+    "airports/VHHH/coastline.json",
+    "airports/VHHH/ground.json",
     "airports/VTBS/airspace.json",
     "airports/VTBS/coastline.json",
     "airports/VTBS/ground.json",
