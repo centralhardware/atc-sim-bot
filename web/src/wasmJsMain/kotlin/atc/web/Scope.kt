@@ -114,7 +114,7 @@ fun Scope(store: Store, mono: FontFamily, modifier: Modifier) {
         Box(Modifier.fillMaxSize().drawWithCache {
             // approach procedures: IAF → IF → FAF → threshold, the missed approach to its hold
             val app = Path()
-            val appLabels = mutableListOf<Pair<Offset, String>>()
+            val appLabelList = mutableListOf<Pair<Offset, String>>()
             if (static != null && approachesOn) {
                 val fixes = static.fixes.associateBy { it.name }
                 for (a in static.approaches) {
@@ -132,11 +132,13 @@ fun Scope(store: Store, mono: FontFamily, modifier: Modifier) {
                         val p1 = toScreen(m.x - ux * 4, m.y - uy * 4); val p2 = toScreen(m.x + px, m.y + py); val p3 = toScreen(m.x + px - ux * 4, m.y + py - uy * 4)
                         val o = toScreen(m.x, m.y)
                         app.moveTo(p1.x, p1.y); app.lineTo(o.x, o.y); app.lineTo(p2.x, p2.y); app.lineTo(p3.x, p3.y); app.lineTo(p1.x, p1.y)
-                        appLabels += toScreen(m.x, m.y) + Offset(5f, 2f) to "MA ${a.missedAlt / 100}"
+                        appLabelList += toScreen(m.x, m.y) + Offset(5f, 2f) to "MA ${a.missedAlt / 100}"
                     }
-                    for ((fx, alt) in a.alts) fixes[fx]?.let { appLabels += toScreen(it.x, it.y) + Offset(5f, 2f) to "A${alt / 100}" }
+                    for ((fx, alt) in a.alts) fixes[fx]?.let { appLabelList += toScreen(it.x, it.y) + Offset(5f, 2f) to "A${alt / 100}" }
                 }
             }
+            // one label per point: approaches sharing a fix (Hong Kong 07L and 07R at LIMES) would print "MA 45" and "A30" over each other
+            val appLabels = appLabelList.groupBy({ it.first }, { it.second }).map { (o, t) -> o to t.distinct().sortedBy { it.startsWith("MA") }.joinToString("  ") }
             val coast = Path()
             static?.coastline?.forEach { line ->
                 line.forEachIndexed { i, p -> val o = toScreen(p[0], p[1]); if (i == 0) coast.moveTo(o.x, o.y) else coast.lineTo(o.x, o.y) }
