@@ -18,7 +18,6 @@ class AirportTest {
         for (a in Airspace.airports) {
             val def = Airspace.load(a.icao).def
             assertEquals(a, AirportInfo(def.icao, def.iata, def.city))
-            for (f in listOf("airspace", "coastline", "ground")) assertTrue("airports/${a.icao}/$f.json" in DATA_FILES, "${a.icao} $f")
             assertTrue(Airspace.coastline(a.icao).isNotEmpty(), a.icao)
             assertEquals(def.fixes.size, def.fixes.map { it.name }.toSet().size, "${a.icao}: a fix twice")
             for (al in def.airlines) {
@@ -48,7 +47,7 @@ class AirportTest {
     }
 
     @Test fun airportsSurviveTheTables() {
-        val all = AirportData.bundled()
+        val all = AirportData.fromMigrations()
         for (a in all) {
             val rows = AirportTables.rows(a, 1)
             assertEquals(AirportTables.AIRPORTS, rows.keys.last(), "the row that makes a revision count is written last")
@@ -56,7 +55,6 @@ class AirportTest {
             assertEquals(a, AirportTables.read(a.icao) { rows.getValue(it) })
         }
         val files = AirportData.files(all)
-        assertEquals(files.keys, DATA_FILES.filter { it.startsWith("airports/") }.toSet())
         // the picker shows the same order from the files and from the database
         assertEquals(all.map { it.icao }, HistoryJson.decodeFromString(kotlinx.serialization.builtins.ListSerializer(AirportInfo.serializer()), files.getValue("airports/index.json")).map { it.icao })
     }

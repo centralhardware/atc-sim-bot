@@ -26,7 +26,7 @@ class ApiTest {
         setup()
         val a = client.get("/data/airports/WMKK/airspace.json")
         assertEquals(HttpStatusCode.OK, a.status)
-        assertEquals(resourceText("airports/WMKK/airspace.json"), a.bodyAsText())
+        assertEquals(Airports.files["airports/WMKK/airspace.json"], a.bodyAsText())
         assertEquals(HttpStatusCode.OK, client.get("/data/scenarios/index.json").status)
         assertEquals(HttpStatusCode.OK, client.get("/data/airports/WSSS/ground.json").status)
         for (f in DATA_FILES) assertEquals(HttpStatusCode.OK, client.get("/data/$f").status, f)

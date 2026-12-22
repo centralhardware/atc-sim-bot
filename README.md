@@ -6,7 +6,7 @@ Modules:
 - `shared` (Kotlin Multiplatform, JVM + wasmJs): the sim core, a [KStateMachine](https://github.com/KStateMachine/kstatemachine) state machine per plane (`Fsm.kt`), ICAO phraseology and the phrase parser (`Phrase.kt`), weather, scenarios, and `GameCore` (one controller session: radio, state, scoring). Also the message DTOs between the session and the UI.
 - `web`: Compose Multiplatform for Web (Kotlin/Wasm). It runs the sim itself (`LocalSim`), and draws the radar scope, flight strips, radio log, command input and sim controls.
 - `server`: Ktor/Netty. It serves the web bundle and what only it has (HTTP):
-  - `GET /data/airports/index.json`, `/data/airports/<icao>/{airspace,coastline,ground}.json`, `/data/scenarios/*.json`, `/data/nlu/{vocab,weights}.json`: the sim's data files, including the NLU model, which runs in the browser (`NluModel.kt`, a plain-Kotlin forward pass; after retraining run `python3 tools/nlu_weights.py` to regenerate `weights.json` from `model.onnx`).
+  - `GET /data/airports/index.json`, `/data/airports/<icao>/{airspace,coastline,ground}.json` (from the database), `/data/scenarios/*.json`, `/data/nlu/{vocab,weights}.json`: the sim's data files, including the NLU model, which runs in the browser (`NluModel.kt`, a plain-Kotlin forward pass; after retraining run `python3 tools/nlu_weights.py` to regenerate `weights.json` from `model.onnx`).
   - `GET /live?ap=WSSS&cs=A,B`: the adsb.lol snapshot around the airport, its METAR and adsbdb route data for the given callsigns.
   - `GET /say?v=<voice>&t=<text>`: a pilot line as WAV (Piper voices, cached).
   - `GET /version`: the deployed build.
@@ -18,7 +18,7 @@ Commands use the short grammar `H270 L270 R270 A50 FL120 S210 DCT VKL ILS 32L GA
 ## Running
 Env: `PORT` (default 8080). The site is open. Each browser runs its own sim; the open session is saved in localStorage (its start values and a log of ticks and commands) and rebuilt on reload, on the same build. A new deploy reloads an open page only once no session is running.
 
-Each airport has its data in `server/src/main/resources/airports/<icao>/`: `airspace.json` (runways, fixes, procedures, airlines, radio names, runway direction; its `_…Note` fields give the sources and simplifications), `ground.json` (OpenStreetMap) and `coastline.json`. With ClickHouse configured, a repeatable Flyway migration (`R__Airport_data`) loads these files into the `atc_sim.airport*` tables whenever they change (each load is a new revision), and the server serves the airports from there; without it, or if it cannot be read, it serves the files. To add an airport: that folder, a line in `airports/index.json`, and its files in `DATA_FILES` (`Main.kt`). `AirportTest` checks the data of every airport. Not for real navigation.
+Airport data lives in the database only: the `atc_sim.airport*` tables (`V8__airports.sql`), one revision per load, the newest served. It gets there through versioned migrations: `V9__Airport_data` loads `db/clickhouse/data/V9__airports.rows` (per table, rows as JSONEachRow). To add or change an airport, add the next rows file and a one-line class in `AirportTables.kt` (`AIRPORT_MIGRATIONS`); applied migrations are never edited. The server reads the airports from ClickHouse at startup and serves them under `/data/airports/…`; without ClickHouse configured (tests, a local run) it reads the same migration data. The airport notes (`notes` column) give each airport's sources and simplifications. `AirportTest` checks the data of every airport. Not for real navigation.
 
 ## License
 

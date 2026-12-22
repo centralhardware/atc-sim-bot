@@ -14,14 +14,18 @@ data class AirportData(val airspace: AirspaceDef, val ground: GroundDef, val coa
         private val json = Json { ignoreUnknownKeys = true }
         private fun text(path: String) = resourceText(path) ?: error("$path missing")
 
-        /** The airports of this build's files (airports/), the default first. */
-        fun bundled(): List<AirportData> = json.decodeFromString(ListSerializer(AirportInfo.serializer()), text("airports/index.json")).map { a ->
-            val airspace = text("airports/${a.icao}/airspace.json"); val ground = text("airports/${a.icao}/ground.json"); val coast = text("airports/${a.icao}/coastline.json")
-            val notes = listOf("" to airspace, "ground" to ground, "coastline" to coast).flatMap { (file, t) ->
-                json.parseToJsonElement(t).jsonObject.filterKeys { it.startsWith("_") }.map { (k, v) -> file + k to v.jsonPrimitive.content }
-            }.toMap()
-            AirportData(json.decodeFromString(AirspaceDef.serializer(), airspace), json.decodeFromString(GroundDef.serializer(), ground),
-                json.decodeFromString(CoastlineDef.serializer(), coast), notes)
+        /** Every airport at its newest revision in the airport data migrations, without a database: what a migrated database holds. */
+        fun fromMigrations(): List<AirportData> {
+            val rows = AIRPORT_MIGRATIONS.map { airportRows(it.file) }
+                .fold(mutableMapOf<String, MutableList<JsonObject>>()) { acc, m -> m.forEach { (t, r) -> acc.getOrPut(t) { mutableListOf() } += r }; acc }
+            val latest = rows.getValue(AirportTables.AIRPORTS).groupBy { it.getValue("icao").jsonPrimitive.content }
+                .mapValues { (_, r) -> r.maxOf { it.getValue("revision").jsonPrimitive.content.toLong() } }
+            return latest.entries.sortedWith(compareBy({ it.key != DEFAULT_AIRPORT }, { it.key })).map { (icao, rev) ->
+                AirportTables.read(icao) { t ->
+                    rows[t].orEmpty().filter { it.getValue("icao").jsonPrimitive.content == icao && it.getValue("revision").jsonPrimitive.content.toLong() == rev }
+                        .sortedBy { it["seq"]?.jsonPrimitive?.content?.toInt() ?: 0 }
+                }
+            }
         }
 
         /** The data files (path → text) the browser and [Airspace.load] read, made from [airports]. */
@@ -182,20 +186,36 @@ object AirportTables {
     }
 }
 
-/** Repeatable migration: loads this build's airports as a new revision, again whenever their files change. */
-@Suppress("ClassName") // Flyway takes the kind and description from the name
-class R__Airport_data(private val insert: (query: String, body: String) -> Unit) : BaseJavaMigration() {
-    private val airports by lazy { AirportData.bundled() }
+/**
+ * The airport data migrations, oldest first: each loads airports as one new revision from its rows file in
+ * db/clickhouse/data/ (a "# table" line, then that table's rows as JSONEachRow; the airports table last, so a
+ * revision counts once everything else is in). To add or change an airport: a new file and a class here.
+ */
+val AIRPORT_MIGRATIONS: List<AirportRows> get() = listOf(V9__Airport_data())
 
-    override fun getChecksum(): Int = CRC32().also { c ->
-        for (a in airports) AirportTables.rows(a, 0).forEach { (t, rows) -> c.update(t.toByteArray()); rows.forEach { c.update(it.toString().toByteArray()) } }
-    }.value.toInt()
+/** A rows file by table, in file order. */
+fun airportRows(file: String): Map<String, List<JsonObject>> {
+    val text = resourceText("db/clickhouse/data/$file") ?: error("$file missing")
+    val out = linkedMapOf<String, MutableList<JsonObject>>(); var table: MutableList<JsonObject>? = null
+    for (line in text.lineSequence()) when {
+        line.startsWith("# ") -> table = out.getOrPut(line.removePrefix("# ").trim()) { mutableListOf() }
+        line.isNotBlank() -> (table ?: error("$file: a row before its table")) += Json.parseToJsonElement(line).jsonObject
+    }
+    return out
+}
 
+abstract class AirportRows(val file: String) : BaseJavaMigration() {
+    /** Where the rows go: (query, body) → ClickHouse; set before migrating. */
+    var insert: (query: String, body: String) -> Unit = { _, _ -> error("no database") }
+    private val text by lazy { resourceText("db/clickhouse/data/$file") ?: error("$file missing") }
+
+    override fun getChecksum(): Int = CRC32().also { it.update(text.toByteArray()) }.value.toInt()
     override fun canExecuteInTransaction() = false
-
     override fun migrate(context: Context) {
-        val revision = System.currentTimeMillis()
-        // the airports table is last in rows(): the revision counts once everything else is in
-        for (a in airports) for ((table, rows) in AirportTables.rows(a, revision)) if (rows.isNotEmpty()) insert(AirportTables.insert(table), rows.joinToString("\n"))
+        for ((table, rows) in airportRows(file)) if (rows.isNotEmpty()) insert(AirportTables.insert(table), rows.joinToString("\n"))
     }
 }
+
+/** Kuala Lumpur, Singapore, Bangkok and Hong Kong, as the files of earlier builds had them. */
+@Suppress("ClassName") // Flyway takes the version and description from the name
+class V9__Airport_data : AirportRows("V9__airports.rows")

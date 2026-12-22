@@ -99,7 +99,10 @@ class ClickHouseHistory(private val url: String, private val user: String, priva
      */
     fun migrate(target: String? = null) {
         Flyway.configure()
-            .apply { if (target != null) target(target) else javaMigrations(R__Airport_data { q, body -> run(q, body) }) }
+            .apply { if (target != null) target(target) }
+            .javaMigrations(*AIRPORT_MIGRATIONS.onEach { m -> m.insert = { q, body -> run(q, body) } }.toTypedArray())
+            // builds before V9 loaded the airports with a repeatable migration from files
+            .ignoreMigrationPatterns("*:future", "repeatable:missing")
             .baselineOnMigrate(true)
             .baselineVersion("1")
             .baselineDescription("tables created before Flyway")
