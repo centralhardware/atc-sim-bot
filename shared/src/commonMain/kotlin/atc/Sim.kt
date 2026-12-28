@@ -535,15 +535,15 @@ class Sim(baseAir: Airspace, val rnd: Random = Random.Default, val scenario: Sce
     }
 
     /**
-     * Something within ~150 m ahead to wait behind: a parked or taxiing arrival for an arrival, as before; for either,
-     * a departure taxiing or holding the same way (head-on traffic passes, so the two flows never lock each other).
+     * Something within ~150 m ahead to wait behind: a parked arrival for an arrival; for either, an arrival taxiing or
+     * a departure taxiing or holding the same way (head-on traffic passes, so no two aircraft ever wait for each other).
      */
     private fun taxiBlocked(p: Plane, brg: Double) = planes.any { o ->
         o !== p && (o.pos - p.pos).let { v -> v.len() < 0.081 && v.len() > 1e-6 && abs(((v.bearing() - brg + 540) % 360) - 180) < 45 } && run {
             val sameWay = abs(angleDiff(o.hdg, brg)) < 90
             val g = o.ground?.stage
-            (p.taxiOut == null && (g == GroundStage.TAXI_IN || g == GroundStage.PARKED)) ||
-                (p.taxiOut != null && g == GroundStage.TAXI_IN && sameWay) ||
+            (p.taxiOut == null && g == GroundStage.PARKED) ||
+                (g == GroundStage.TAXI_IN && sameWay) ||
                 (o.taxiOut?.stage.let { it == TaxiOutStage.TAXI_OUT || it == TaxiOutStage.HOLDING } && sameWay)
         }
     }
@@ -679,8 +679,8 @@ class Sim(baseAir: Airspace, val rnd: Random = Random.Default, val scenario: Sce
                 val next = m.path.getOrNull(1)
                 val turn = next?.let { abs(((it - target).bearing() - brg + 540) % 360 - 180) } ?: 0.0
                 var spd = if (turn > 40 && d.len() < 0.05) 8.0 else 18.0
-                // hold behind another taxiing aircraft within ~150 m ahead
-                if (taxiBlocked(p, brg)) spd = 0.0
+                // hold behind another taxiing aircraft within ~150 m ahead, but never while still on the runway
+                if (m.vacated && taxiBlocked(p, brg)) spd = 0.0
                 p.ias = spd; if (d.len() > 1e-4) p.hdg = brg
                 val step = spd / 3600 * dt
                 if (d.len() <= step) { p.pos = target; m.path.removeFirst() } else p.pos = p.pos + Vec(d.x / d.len() * step, d.y / d.len() * step)

@@ -26,7 +26,7 @@ class GroundTest {
     }
 
     @Test fun aLandedAircraftTaxisToItsStand() {
-        val sim = Sim(air, Random(2)).apply { nextSpawn = 1e9; windKt = 0.0; windDrifts = false; weatherEnabled = false; pilotCalls = false }
+        val sim = quietSim(air)
         val r = air.runways.first { it.id == "32R" }
         val p = Plane("AXM7", "Red Cap", air.types.getValue("A320"), r.thr, 0.0, r.course, 140.0, air.stars.first())
         sim.planes += p
@@ -43,5 +43,69 @@ class GroundTest {
         assertTrue(m.vacated)
         assertTrue(m.stage == GroundStage.PARKED || m.stage == GroundStage.GONE, "stage ${m.stage}")
         assertTrue(m.stage == GroundStage.GONE || (p.pos - m.stand.pos).len() < 0.01)
+    }
+
+    private fun quietSim(air: Airspace, seed: Int = 2) =
+        Sim(air, Random(seed)).apply { nextSpawn = 1e9; windKt = 0.0; windDrifts = false; weatherEnabled = false; pilotCalls = false }
+
+    /** An arrival landed on [r] that has just reached its exit at [path]'s first point and taxis along the rest. */
+    private fun taxiingIn(sim: Sim, cs: String, r: Runway, path: List<Vec>): Plane {
+        val p = Plane(cs, "x", sim.air.types.getValue("A320"), path.first(), r.elevationFt.toDouble(), r.course, 25.0, sim.air.stars.first())
+        listOf(HeadingEvent, IlsEvent(r), Sensed(Facts(locCapture = true, inInterceptZone = true)), Sensed(Facts(gsCapture = true)),
+            Sensed(Facts(atThreshold = true)), TouchdownEvent, ExitReachedEvent).forEach { p.fsm.process(it) }
+        p.ground = GroundMove(p.fsm, r, 0.0, ArrayDeque(path.drop(1)), g.stands.first())
+        assertEquals(GroundStage.TAXI_IN, p.ground!!.stage)
+        sim.planes += p
+        return p
+    }
+
+    @Test fun arrivalsTaxiingHeadOnPassEachOther() {
+        val sim = quietSim(air)
+        val r = air.runways.first { it.id == "32R" }
+        // the same taxiway, half a mile beside the runway, in opposite directions
+        val side = unit(r.course + 90).let { Vec(it.x * 0.5, it.y * 0.5) }; val u = unit(r.course)
+        val a = r.thr + side; val b = a + Vec(u.x * 0.5, u.y * 0.5)
+        val one = taxiingIn(sim, "AXM1", r, listOf(a, b)); val two = taxiingIn(sim, "AXM2", r, listOf(b, a))
+        repeat(200) { sim.tick(1.0) }
+        for (p in listOf(one, two)) assertTrue(p.ground!!.stage != GroundStage.TAXI_IN, "${p.callsign} still taxiing at ${p.pos}")
+    }
+
+    @Test fun anArrivalOnTheRunwayVacatesBehindStoppedTraffic() {
+        val sim = quietSim(air)
+        val r = air.runways.first { it.id == "32R" }
+        val out = unit(r.course + 90); val u = unit(r.course)
+        val exit = r.thr + Vec(u.x, u.y)
+        val beside = { nm: Double -> exit + Vec(out.x * nm, out.y * nm) }
+        // stopped 0.07 NM off the centreline, right ahead of the one turning off
+        val ahead = taxiingIn(sim, "AXM1", r, listOf(beside(0.07), beside(0.07)))
+        sim.tick(1.0); sim.tick(1.0)
+        assertEquals(GroundStage.PARKED, ahead.ground!!.stage)
+        val p = taxiingIn(sim, "AXM2", r, listOf(exit, beside(0.5)))
+        sim.runwayBusyUntil[r.id] = Double.MAX_VALUE
+        repeat(20) { sim.tick(1.0) }
+        assertEquals(GroundStage.PARKED, ahead.ground!!.stage)
+        assertTrue(p.ground!!.vacated)
+        assertTrue(!sim.runwayBusy(r), "the runway is free once the arrival is clear of it")
+    }
+
+    @Test fun everyArrivalInAStreamGetsOffTheRunwayAndToItsStand() {
+        // Changi 20C: the taxi routes from its exits meet head-on, which used to lock two arrivals and the runway for good
+        val sin = Airspace.load("WSSS")
+        val r = sin.runway("20C")!!
+        for (seed in 1..5) {
+            val sim = quietSim(sin, seed)
+            val landed = (1..8).map { i ->
+                val p = Plane("SIA$i", "Singapore", sin.types.getValue(if (i % 2 == 0) "A330" else "B738"), r.thr, 0.0, r.course, 140.0, sin.stars.first())
+                listOf(HeadingEvent, IlsEvent(r), Sensed(Facts(locCapture = true, inInterceptZone = true)), Sensed(Facts(gsCapture = true)), Sensed(Facts(atThreshold = true)))
+                    .forEach { p.fsm.process(it) }
+                sim.planes += p
+                assertTrue(sim.startGround(p, r))
+                repeat(125) { sim.tick(1.0) }
+                assertTrue(p.ground!!.vacated, "seed $seed: ${p.callsign} still on the runway at ${p.pos}")
+                p
+            }
+            repeat(3600) { sim.tick(1.0) }
+            for (p in landed) assertTrue(p.ground!!.stage == GroundStage.PARKED || p.ground!!.stage == GroundStage.GONE, "seed $seed: ${p.callsign} ${p.ground!!.stage} at ${p.pos}")
+        }
     }
 }
