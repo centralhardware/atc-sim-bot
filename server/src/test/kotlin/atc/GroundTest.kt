@@ -90,7 +90,7 @@ class GroundTest {
 
     @Test fun everyArrivalInAStreamGetsOffTheRunwayAndToItsStand() {
         // Changi 20C: the taxi routes from its exits meet head-on, which used to lock two arrivals and the runway for good
-        val sin = Airspace.load("WSSS")
+        val sin = Airspace.load("WSSS").withFlow(true)
         val r = sin.runway("20C")!!
         for (seed in 1..5) {
             val sim = quietSim(sin, seed)
