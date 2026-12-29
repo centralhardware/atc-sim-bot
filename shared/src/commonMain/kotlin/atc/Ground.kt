@@ -45,6 +45,24 @@ class Ground(val def: GroundDef, val air: Airspace) {
         }.sortedBy { it.second }
     }
 
+    /**
+     * The exit a landing aircraft bound for [to] takes, as its distance along [r] and the taxi route from it: the first one
+     * at least [minRollNm] down the runway whose route leads forward off it, not back along a rapid exit built for the
+     * opposite direction; else [exitFor].
+     */
+    fun arrivalRoute(r: Runway, minRollNm: Double, to: String): Pair<Double, List<String>>? {
+        for ((exit, along) in exits(r)) {
+            if (along < minRollNm) continue
+            val nodes = path(exit, to) ?: continue
+            if (exitAngle(r, nodes) <= 100) return along to nodes
+        }
+        return exitFor(r, minRollNm)?.let { (exit, along) -> path(exit, to)?.let { along to it } }
+    }
+
+    /** The turn off [r] onto the first leg of the taxi route [nodes], degrees. */
+    fun exitAngle(r: Runway, nodes: List<String>): Double =
+        if (nodes.size < 2) 90.0 else abs(angleDiff((pos.getValue(nodes[1]) - pos.getValue(nodes[0])).bearing(), r.course))
+
     /** The first exit at least [minRollNm] down the runway (else the last one). */
     fun exitFor(r: Runway, minRollNm: Double): Pair<String, Double>? = exits(r).let { l -> l.firstOrNull { it.second >= minRollNm } ?: l.lastOrNull() }
 
@@ -77,7 +95,7 @@ class Ground(val def: GroundDef, val air: Airspace) {
 
 /** A landed aircraft rolling out, taxiing to its stand and parked. */
 /** The taxi-in route and timing; the stage itself is the plane machine's ground region. */
-class GroundMove(val fsm: PlaneFsm, val rwy: Runway, val exitAlong: Double, val path: ArrayDeque<Vec>, val stand: Stand) {
+class GroundMove(val fsm: PlaneFsm, val rwy: Runway, val exitAlong: Double, val path: ArrayDeque<Vec>, val stand: Stand, val rapidExit: Boolean = false) {
     val stage get() = fsm.ground
     var parkedAt = 0.0
     var vacated = false

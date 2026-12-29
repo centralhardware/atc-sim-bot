@@ -26,6 +26,16 @@ const val TCAS_NM = 0.5
 const val TCAS_FT = 600.0
 const val WAKE_GA_MARGIN_NM = 1.5
 const val RUNWAY_OCCUPANCY_S = 55.0
+const val TAXI_KT = 18.0
+/** Speed turning off the runway: on an exit at an ordinary angle, and on a rapid exit (kept until clear of the runway). */
+const val EXIT_KT = 25.0
+const val RAPID_EXIT_KT = 45.0
+/** An exit leaving the runway at up to this angle is a rapid one. */
+const val RAPID_EXIT_DEG = 45.0
+/** With the exit still far down the runway the rollout holds this speed until it has to brake for the exit. */
+const val ROLLOUT_COAST_KT = 60.0
+/** Braking on the rollout and after a rapid exit. */
+const val BRAKE_KT_S = 2.2
 /** Tower sends a handed-off follower around this far outside the in-trail minimum, before it is lost. */
 const val TOWER_GA_MARGIN_NM = 0.3
 /** Instructions per arrival before each further one costs a point (back-and-forth headings add up). */
@@ -645,28 +655,27 @@ class Sim(baseAir: Airspace, val rnd: Random = Random.Default, val scenario: Sce
     /** Plans the rollout, exit, taxi route and stand; false if there is no ground data (fixed occupancy then). */
     fun startGround(p: Plane, r: Runway): Boolean {
         val g = groundMap ?: return false
-        val (exit, along) = g.exitFor(r, if (p.type.heavy) 1.25 else 0.9) ?: return false
         val term = g.terminalFor(p.callsign)
         val free = g.stands.filter { it.ref !in standsInUse }
         val stand = (free.filter { it.terminal == term }.ifEmpty { free }).randomOrNull(rnd) ?: return false
-        val nodes = g.path(exit, stand.node) ?: return false
+        val (along, nodes) = g.arrivalRoute(r, if (p.type.heavy) 1.25 else 0.9, stand.node) ?: return false
         standsInUse += stand.ref
-        p.ground = GroundMove(p.fsm, r, along, ArrayDeque(nodes.map { g.pos.getValue(it) } + stand.pos), stand)
+        p.ground = GroundMove(p.fsm, r, along, ArrayDeque(nodes.map { g.pos.getValue(it) } + stand.pos), stand, g.exitAngle(r, nodes) <= RAPID_EXIT_DEG)
         p.fsm.process(TouchdownEvent)
         p.pos = r.thr + unit(r.course).let { Vec(it.x * 0.2, it.y * 0.2) }; p.hdg = r.course; p.alt = r.elevationFt.toDouble()
         return true
     }
 
-    /** Rollout at ~2 kt/s down to taxi speed, then the taxi route at 18 kt (8 in turns), holding behind traffic. */
+    /** Rollout at ~2 kt/s down to the exit's speed, then the taxi route at 18 kt (8 in turns), holding behind traffic. */
     private fun groundTick(p: Plane, m: GroundMove, dt: Double) {
         when (m.stage) {
             GroundStage.ROLLOUT -> {
                 val u = unit(m.rwy.course)
                 val along = (p.pos - m.rwy.thr).let { it.x * u.x + it.y * u.y }
                 val toGo = m.exitAlong - along
-                // brake to arrive at the exit at about 25 kt
-                // v² = 25² + 2·a·s with a = 2.2 kt/s = 7920 kt/h
-                p.ias = maxOf(25.0, minOf(p.ias - 2.2 * dt, sqrt(625 + 15840 * maxOf(0.0, toGo))))
+                // brake to arrive at the exit at its speed: v² = exit² + 2·a·s, a in kt/h
+                val exitKt = if (m.rapidExit) RAPID_EXIT_KT else EXIT_KT
+                p.ias = maxOf(exitKt, minOf(maxOf(p.ias - BRAKE_KT_S * dt, minOf(p.ias, ROLLOUT_COAST_KT)), sqrt(exitKt * exitKt + 2 * BRAKE_KT_S * 3600 * maxOf(0.0, toGo))))
                 val step = p.ias / 3600 * dt
                 if (toGo <= step) { p.pos = m.rwy.thr + Vec(u.x * m.exitAlong, u.y * m.exitAlong); p.fsm.process(ExitReachedEvent); m.path.removeFirstOrNull() }
                 else p.pos = p.pos + Vec(u.x * step, u.y * step)
@@ -678,12 +687,23 @@ class Sim(baseAir: Airspace, val rnd: Random = Random.Default, val scenario: Sce
                 val brg = d.bearing()
                 val next = m.path.getOrNull(1)
                 val turn = next?.let { abs(((it - target).bearing() - brg + 540) % 360 - 180) } ?: 0.0
-                var spd = if (turn > 40 && d.len() < 0.05) 8.0 else 18.0
+                var spd = when {
+                    turn > 40 && d.len() < 0.05 -> 8.0
+                    m.vacated -> maxOf(TAXI_KT, p.ias - BRAKE_KT_S * dt)
+                    m.rapidExit -> RAPID_EXIT_KT
+                    else -> TAXI_KT
+                }
                 // hold behind another taxiing aircraft within ~150 m ahead, but never while still on the runway
                 if (m.vacated && taxiBlocked(p, brg)) spd = 0.0
                 p.ias = spd; if (d.len() > 1e-4) p.hdg = brg
-                val step = spd / 3600 * dt
-                if (d.len() <= step) { p.pos = target; m.path.removeFirst() } else p.pos = p.pos + Vec(d.x / d.len() * step, d.y / d.len() * step)
+                // along the route, past as many of its closely spaced points as the step covers
+                var step = spd / 3600 * dt
+                while (step > 0) {
+                    val to = m.path.firstOrNull() ?: break
+                    val v = to - p.pos; val len = v.len()
+                    if (len <= step) { p.pos = to; m.path.removeFirst(); step -= len }
+                    else { p.pos = p.pos + Vec(v.x / len * step, v.y / len * step); step = 0.0 }
+                }
                 // clear of the runway: the occupancy ends
                 if (!m.vacated) {
                     val u = unit(m.rwy.course); val v = p.pos - m.rwy.thr

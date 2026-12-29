@@ -108,4 +108,46 @@ class GroundTest {
             for (p in landed) assertTrue(p.ground!!.stage == GroundStage.PARKED || p.ground!!.stage == GroundStage.GONE, "seed $seed: ${p.callsign} ${p.ground!!.stage} at ${p.pos}")
         }
     }
+
+    /** Seconds from touchdown until [r] is free again. */
+    private fun occupancy(air: Airspace, r: Runway, type: TypeDef, seed: Int): Int {
+        val sim = quietSim(air, seed)
+        val p = Plane("SIA1", "Singapore", type, r.thr, 0.0, r.course, 140.0, air.stars.first())
+        listOf(HeadingEvent, IlsEvent(r), Sensed(Facts(locCapture = true, inInterceptZone = true)), Sensed(Facts(gsCapture = true)), Sensed(Facts(atThreshold = true)))
+            .forEach { p.fsm.process(it) }
+        sim.planes += p
+        assertTrue(sim.startGround(p, r))
+        sim.runwayBusyUntil[r.id] = Double.MAX_VALUE
+        var t = 0
+        while (sim.runwayBusy(r) && t < 600) { sim.tick(1.0); t++ }
+        return t
+    }
+
+    @Test fun aLandingFreesTheRunwayInAboutAMinute() {
+        // Changi 02C: the rapid exits were taken at 18 kt, 85 s on the runway, and arrivals 4 NM behind went around
+        val sin = Airspace.load("WSSS")
+        for (seed in 1..5) {
+            val t = occupancy(sin, sin.runway("02C")!!, sin.types.getValue("B738"), seed)
+            assertTrue(t in 35..60, "02C: $t s")
+        }
+        for (a in Airspace.airports) for (other in listOf(false, true)) {
+            val air = Airspace.load(a.icao).withFlow(other)
+            for (r in air.runways.filter { it.active }) for (heavy in listOf(false, true)) {
+                val type = air.types.values.first { it.heavy == heavy }
+                for (seed in 1..3) {
+                    val t = occupancy(air, r, type, seed)
+                    // Suvarnabhumi 19 has no forward exit for a heavy before the far end
+                    assertTrue(t <= if (heavy) 105 else 80, "${a.icao} ${r.id} ${type.code}: $t s")
+                }
+            }
+        }
+    }
+
+    @Test fun anArrivalLeavesForwardNotBackAlongAnOppositeRapidExit() {
+        val r = air.runways.first { it.id == "32R" }
+        for (st in g.stands) for (roll in listOf(0.9, 1.25)) {
+            val (along, nodes) = g.arrivalRoute(r, roll, st.node)!!
+            assertTrue(along >= roll && g.exitAngle(r, nodes) <= 100, "${st.ref}: exit at $along NM, ${g.exitAngle(r, nodes)} degrees")
+        }
+    }
 }
