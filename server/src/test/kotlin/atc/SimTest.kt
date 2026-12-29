@@ -299,6 +299,7 @@ class SimTest {
         assertNotEquals(Phase.GO_AROUND, second.phase)
         assertTrue(sim.runwayBusy(r32r))
         // but not down to the threshold with the runway still occupied
+        sim.planes -= second
         val third = onFinal(sim, "AXM3", 0.4, "A320")
         sim.tick(1.0)
         assertEquals(Phase.GO_AROUND, third.phase)
