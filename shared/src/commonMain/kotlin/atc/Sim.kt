@@ -43,6 +43,8 @@ const val INSTRUCTION_BUDGET = 6
 /** Tower holds a departure while an arrival is this close to the threshold on final. */
 /** An arrival this close to the threshold with the runway occupied goes around. */
 const val RUNWAY_CHECK_NM = 1.0
+/** The same with the aircraft ahead already turning off the runway: tower lets the arrival continue this close in. */
+const val RUNWAY_LATE_CHECK_NM = 0.5
 /** Tower's margin on its own release prediction: the runway must be free this long before the arrival is at [RUNWAY_CHECK_NM]. */
 const val RELEASE_MARGIN_S = 10.0
 const val LINEUP_KT = 10.0
@@ -1413,7 +1415,7 @@ class Sim(baseAir: Airspace, val rnd: Random = Random.Default, val scenario: Sce
         val goAround = if (!ph.onLocaliser) null else when {
             wakeGa -> "wake turbulence"
             along < 3 && windshear(p) -> "windshear"
-            along < RUNWAY_CHECK_NM && runwayBusy(rwy) -> "runway occupied"
+            along < RUNWAY_CHECK_NM && runwayBusy(rwy) && (along < RUNWAY_LATE_CHECK_NM || !vacating(rwy)) -> "runway occupied"
             ph == Phase.HANDED_OFF && tooCloseBehind(p, rwy, along) -> "too close behind traffic, tower's instruction"
             along < 3 && p.alt > gsAlt + 500 -> "unstable, too high"
             atThreshold && !(p.fsm.onGs && p.alt - rwy.elevationFt < 300) -> "not stabilised"
@@ -1445,6 +1447,9 @@ class Sim(baseAir: Airspace, val rnd: Random = Random.Default, val scenario: Sce
     }
 
     fun runwayBusy(r: Runway) = (runwayBusyUntil[r.id] ?: -1.0) > simTime
+
+    /** The landed aircraft on [r] has reached its exit and is turning off. */
+    private fun vacating(r: Runway) = planes.any { o -> o.ground?.let { it.rwy.id == r.id && it.stage == GroundStage.TAXI_IN && !it.vacated } == true }
 
     /** Physics: derive targets from the state, then move. */
     fun fly(p: Plane, dt: Double) {

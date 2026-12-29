@@ -288,6 +288,23 @@ class SimTest {
         assertTrue(t in 25..150, "vacated after $t s")
     }
 
+    @Test fun anArrivalContinuesBehindOneTurningOffTheRunway() {
+        val sim = sim()
+        val first = onFinal(sim, "AXM1", 0.2, "A320")
+        var t = 0
+        while (first.ground?.stage != GroundStage.TAXI_IN && t < 120) { sim.tick(1.0); t++ }
+        assertTrue(sim.runwayBusy(r32r), "still on the exit")
+        val second = onFinal(sim, "AXM2", 0.9, "A320")
+        sim.tick(1.0)
+        assertNotEquals(Phase.GO_AROUND, second.phase)
+        assertTrue(sim.runwayBusy(r32r))
+        // but not down to the threshold with the runway still occupied
+        val third = onFinal(sim, "AXM3", 0.4, "A320")
+        sim.tick(1.0)
+        assertEquals(Phase.GO_AROUND, third.phase)
+        assertEquals("runway occupied", third.fsm.goAroundReason)
+    }
+
     @Test fun windDriftsTheTrack() {
         val sim = sim().apply { windFrom = 270.0; windKt = 20.0 } // wind from the west pushes east
         val p = plane(sim, "AXM1", Vec(0.0, -20.0), 8000.0, 360.0)

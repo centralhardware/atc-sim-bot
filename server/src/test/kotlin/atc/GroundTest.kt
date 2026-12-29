@@ -143,6 +143,28 @@ class GroundTest {
         }
     }
 
+    @Test fun aLandingStreamNeverBlocksTheRunwayAtAnyAirport() {
+        for (a in Airspace.airports) for (other in listOf(false, true)) {
+            val air = Airspace.load(a.icao).withFlow(other)
+            val types = air.types.values.toList()
+            for (r in air.runways.filter { it.active }) {
+                val sim = quietSim(air)
+                val landed = (1..8).map { i ->
+                    val p = Plane("SIA$i", "Singapore", types[i % types.size], r.thr, 0.0, r.course, 140.0, air.stars.first())
+                    listOf(HeadingEvent, IlsEvent(r), Sensed(Facts(locCapture = true, inInterceptZone = true)), Sensed(Facts(gsCapture = true)), Sensed(Facts(atThreshold = true)))
+                        .forEach { p.fsm.process(it) }
+                    sim.planes += p
+                    assertTrue(sim.startGround(p, r))
+                    repeat(110) { sim.tick(1.0) }
+                    assertTrue(p.ground!!.vacated, "${a.icao} ${r.id}: ${p.callsign} still on the runway at ${p.pos}")
+                    p
+                }
+                repeat(3600) { sim.tick(1.0) }
+                for (p in landed) assertTrue(p.ground!!.stage == GroundStage.PARKED || p.ground!!.stage == GroundStage.GONE, "${a.icao} ${r.id}: ${p.callsign} ${p.ground!!.stage} at ${p.pos}")
+            }
+        }
+    }
+
     @Test fun anArrivalLeavesForwardNotBackAlongAnOppositeRapidExit() {
         val r = air.runways.first { it.id == "32R" }
         for (st in g.stands) for (roll in listOf(0.9, 1.25)) {
