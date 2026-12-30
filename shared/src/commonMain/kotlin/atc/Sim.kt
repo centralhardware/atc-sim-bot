@@ -38,6 +38,8 @@ const val ROLLOUT_COAST_KT = 60.0
 const val BRAKE_KT_S = 2.2
 /** Tower sends a handed-off follower around this far outside the in-trail minimum, before it is lost. */
 const val TOWER_GA_MARGIN_NM = 0.3
+/** At least this long between two windshear go-arounds. */
+const val WINDSHEAR_GAP_S = 900.0
 /** Instructions per arrival before each further one costs a point (back-and-forth headings add up). */
 const val INSTRUCTION_BUDGET = 6
 /** Tower holds a departure while an arrival is this close to the threshold on final. */
@@ -130,6 +132,8 @@ class Plane(
     var devRequest: Pair<Int, Char>?
         get() = fsm.devRequest
         set(v) { fsm.process(v?.let { DevRequestEvent(it.first, it.second) } ?: DevAnsweredEvent) }
+    /** The strongest weather on this short final the windshear chance was already drawn for. */
+    var windshearDrawn: WxLevel? = null
     var devHdg = 0.0
     var devDeg = 0
     var devDir = 'L'
@@ -282,6 +286,7 @@ class Sim(baseAir: Airspace, val rnd: Random = Random.Default, val scenario: Sce
     val wakeConflicts = mutableSetOf<Pair<String, String>>()
     val runwayBusyUntil = mutableMapOf<String, Double>()
     var gameOver: String? = null
+    private var lastWindshearAt = Double.NEGATIVE_INFINITY
     private val randomQnh = 1007 + rnd.nextInt(0, 8)
     val qnh get() = qnhOverride ?: randomQnh
     val log = ArrayDeque<String>()
@@ -1414,7 +1419,7 @@ class Sim(baseAir: Airspace, val rnd: Random = Random.Default, val scenario: Sce
         )
         val goAround = if (!ph.onLocaliser) null else when {
             wakeGa -> "wake turbulence"
-            along < 3 && windshear(p) -> "windshear"
+            windshear(p, along) -> "windshear"
             along < RUNWAY_CHECK_NM && runwayBusy(rwy) && (along < RUNWAY_LATE_CHECK_NM || !vacating(rwy)) -> "runway occupied"
             ph == Phase.HANDED_OFF && tooCloseBehind(p, rwy, along) -> "too close behind traffic, tower's instruction"
             along < 3 && p.alt > gsAlt + 500 -> "unstable, too high"
@@ -1430,11 +1435,20 @@ class Sim(baseAir: Airspace, val rnd: Random = Random.Default, val scenario: Sce
         )
     }
 
-    /** Heavy rain / a downburst on short final: now and then the crew gets a windshear warning and goes around. */
-    private fun windshear(p: Plane): Boolean = when (WeatherSystem.levelAt(weather, p.pos)) {
-        WxLevel.EXTREME -> rnd.nextDouble() < 0.05
-        WxLevel.HEAVY -> rnd.nextDouble() < 0.015
-        else -> false
+    /**
+     * Heavy rain / a downburst on short final: now and then the crew gets a windshear warning and goes around. The chance is
+     * per approach (drawn once for each level the aircraft meets, not every tick), and after one such go-around there is no
+     * other for [WINDSHEAR_GAP_S], so a cell parked on the final doesn't send everyone around.
+     */
+    private fun windshear(p: Plane, along: Double): Boolean {
+        if (along >= 3) { p.windshearDrawn = null; return false }
+        val level = WeatherSystem.levelAt(weather, p.pos)?.takeIf { it >= WxLevel.HEAVY } ?: return false
+        if (p.windshearDrawn?.let { it >= level } == true) return false
+        p.windshearDrawn = level
+        if (simTime - lastWindshearAt < WINDSHEAR_GAP_S) return false
+        val hit = rnd.nextDouble() < if (level == WxLevel.EXTREME) 0.2 else 0.07
+        if (hit) lastWindshearAt = simTime
+        return hit
     }
 
     /**

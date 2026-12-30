@@ -129,18 +129,28 @@ class WeatherTest {
         assertTrue(s.apply(p, parseCommands("VIS 32L")!!).first.startsWith("Negative, field not in sight"))
     }
 
-    @Test fun windshearGoAroundOnShortFinal() {
-        var windshear = 0
-        for (seed in 1L..4L) {
+    /** Flies one arrival down the 32L final; true if it went around for windshear. */
+    private fun windshearOnFinal(s: Sim, cs: String): Boolean {
+        val start = r32l.thr + unit(r32l.course + 180).let { Vec(it.x * 6, it.y * 6) }
+        val p = plane(s, cs, start, 70 + 6 * GS_FT_PER_NM, r32l.course, ias = 160.0)
+        s.apply(p, parseCommands("ILS 32L")!!)
+        repeat(300) { if (!p.phase.terminal && p.phase != Phase.GO_AROUND) s.tick(1.0) }
+        val hit = p.phase == Phase.GO_AROUND && p.fsm.goAroundReason == "windshear"
+        s.planes.remove(p)
+        return hit
+    }
+
+    @Test fun windshearGoAroundIsOccasionalAndNeverTwiceInARow() {
+        var first = 0
+        for (seed in 1L..40L) {
             val s = sim(seed)
-            val start = r32l.thr + unit(r32l.course + 180).let { Vec(it.x * 6, it.y * 6) }
-            val p = plane(s, "WS$seed", start, 70 + 6 * GS_FT_PER_NM, r32l.course, ias = 160.0)
-            s.apply(p, parseCommands("ILS 32L")!!)
+            // an extreme cell parked on the short final
             s.weather += staticCell(r32l.thr + unit(r32l.course + 180).let { Vec(it.x * 1.5, it.y * 1.5) }, 1.0)
-            repeat(300) { if (!p.phase.terminal && p.phase != Phase.GO_AROUND) s.tick(1.0) }
-            if (p.phase == Phase.GO_AROUND && p.fsm.goAroundReason == "windshear") windshear++
+            if (!windshearOnFinal(s, "WS$seed")) continue
+            first++
+            assertFalse(windshearOnFinal(s, "WT$seed"), "seed $seed: two windshear go-arounds in a row")
         }
-        assertTrue(windshear >= 3, "windshear go-arounds: $windshear of 4")
+        assertTrue(first in 1..18, "windshear go-arounds: $first of 40")
     }
 
     // ---- wind and ATIS ----
