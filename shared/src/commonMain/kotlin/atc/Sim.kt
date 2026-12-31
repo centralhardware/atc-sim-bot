@@ -19,6 +19,8 @@ const val LATERAL_SEP_NM = 3.0
 const val VERTICAL_SEP_FT = 1000.0
 const val TRANSITION_ALT = 11000
 const val MISSED_APPROACH_ALT = 3000.0
+/** At or below this no crew deviates for weather: it is on the approach, or just off the runway. */
+const val MIN_DEVIATION_ALT = 4000.0
 const val COLLISION_NM = 0.1
 const val COLLISION_FT = 100.0
 const val TCAS_LOOKAHEAD_S = 35.0
@@ -889,10 +891,7 @@ class Sim(baseAir: Airspace, val rnd: Random = Random.Default, val scenario: Sce
             p.clearOfWeather = false; p.lastRequestAt = simTime
             return "$cs, clear of weather" + (p.devResumeFix?.let { ", request direct ${spokenFix(it.name)}" } ?: ", request vectors")
         }
-        if (ph in setOf(Phase.ON_STAR, Phase.VECTORED, Phase.DIRECT) && !p.askedDeviation && p.alt > 4000 &&
-            // cleared for an approach (vectored or still on the STAR): the turn onto the localizer is coming, the current
-            // heading is not the track to check
-            p.fsm.rwy == null) {
+        if (!p.askedDeviation && mayDeviate(p)) {
             weatherAhead(p)?.let { (deg, dir) ->
                 p.askedDeviation = true; p.lastRequestAt = simTime; p.devRequest = deg to dir
                 return "$cs, request deviation ${Phrase.digits(deg.toString())} degrees ${if (dir == 'L') "left" else "right"} of track due weather"
@@ -1052,11 +1051,19 @@ class Sim(baseAir: Airspace, val rnd: Random = Random.Default, val scenario: Sce
         .also { it.cells += fixedCells; wxSystem = it }
 
     /**
+     * Whether the crew may ask for, or start, a weather deviation. Never on an approach: cleared for one (vectored or
+     * still on the STAR) the turn onto the localiser is coming, so the current heading is not the track to check; and
+     * never low, on final or climbing away from a go-around, whatever lateral clearance it has by then.
+     */
+    private fun mayDeviate(p: Plane) = p.phase in setOf(Phase.ON_STAR, Phase.VECTORED, Phase.DIRECT) &&
+        p.fsm.rwy == null && p.alt > MIN_DEVIATION_ALT
+
+    /**
      * A heavy or extreme core about a minute and a half ahead with no deviation approved: the crew won't fly into it,
      * turns away on its own and says so (the controller's "unable" or silence doesn't change that).
      */
     private fun selfDeviate(p: Plane): Event? {
-        if (p.phase !in setOf(Phase.VECTORED, Phase.DIRECT, Phase.ON_STAR)) return null
+        if (!mayDeviate(p)) return null
         val (deg, dir) = weatherAhead(p, 1.5) ?: return null
         p.devResumeFix = if (p.phase == Phase.ON_STAR) p.fsm.star.legs[p.fsm.leg].fix else p.fsm.fix ?: p.devResumeFix
         p.devHdg = norm360(p.hdg + if (dir == 'L') -deg.toDouble() else deg.toDouble()); p.devDeg = deg; p.devDir = dir

@@ -153,6 +153,65 @@ class WeatherTest {
         assertTrue(first in 1..18, "windshear go-arounds: $first of 40")
     }
 
+    /** Ticks [s] for [n] seconds; fails if [p] asks for, or starts, a weather deviation. */
+    private fun assertNeverDeviates(s: Sim, p: Plane, n: Int, what: String) = repeat(n) {
+        if (p.phase.terminal) return@repeat
+        val calls = s.tick(1.0).filterIsInstance<Event.PilotCall>().map { it.text }
+        assertNotEquals(Phase.DEVIATING, p.phase, "$what: deviated at ${p.alt} ft, ${p.pos}")
+        assertTrue(calls.none { "deviating" in it || "request deviation" in it }, "$what: $calls")
+    }
+
+    /** On the 32L glide path [nm] from the threshold, an extreme cell [ahead] NM in front of it. */
+    private fun onGlidePathWithCellAhead(s: Sim, nm: Double, ahead: Double): Plane {
+        val u = unit(r32l.course)
+        val p = plane(s, "GP1", r32l.thr + Vec(-u.x * nm, -u.y * nm), r32l.elevationFt + nm * GS_FT_PER_NM, r32l.course, ias = 150.0)
+        s.apply(p, parseCommands("ILS 32L")!!)
+        repeat(5) { s.tick(1.0) }
+        assertEquals(Phase.ON_GLIDESLOPE, p.phase)
+        s.weather += staticCell(p.pos + Vec(u.x * ahead, u.y * ahead), 1.0)
+        assertNotNull(s.weatherAhead(p, 1.5))
+        return p
+    }
+
+    @Test fun noWeatherDeviationOnTheGlideslope() {
+        val s = sim()
+        assertNeverDeviates(s, onGlidePathWithCellAhead(s, 8.0, 5.0), 300, "on the glideslope")
+    }
+
+    @Test fun noWeatherDeviationJustAfterAGoAround() {
+        // GIA877, 2026-12-31: windshear go-around at 2.9 NM, "direct SALRU" 14 s later, and it turned 40 degrees off the
+        // final at 1500 ft the next second
+        for (next in listOf("direct", "vector")) {
+            val s = sim()
+            val p = onGlidePathWithCellAhead(s, 4.0, 5.0)
+            s.apply(p, listOf(Cmd.GoAround))
+            assertEquals(Phase.GO_AROUND, p.phase)
+            assertNeverDeviates(s, p, 14, "going around")
+            if (next == "direct") p.fsm.process(DirectEvent(air.stars.first().legs.first().fix))
+            else s.apply(p, listOf(Cmd.Heading(r32l.course.toInt(), null)))
+            assertEquals(if (next == "direct") Phase.DIRECT else Phase.VECTORED, p.phase)
+            assertNotNull(s.weatherAhead(p, 1.5))
+            assertNeverDeviates(s, p, 120, "$next after a go-around")
+        }
+    }
+
+    @Test fun noWeatherDeviationOnTheStarOnceClearedForTheApproach() {
+        for (cleared in listOf(false, true)) {
+            val s = sim()
+            val star = air.stars.first()
+            val fix = star.legs.first().fix.pos
+            val out = unit(fix.bearing())
+            val p = Plane("ST1", "x", air.types.getValue("A320"), fix + Vec(-out.x * 20, -out.y * 20), 9000.0, fix.bearing(), 250.0, star)
+            s.planes += p
+            s.weather += staticCell(p.pos + Vec(out.x * 8, out.y * 8), 1.0)
+            if (cleared) p.fsm.process(IlsEvent(r32l))
+            assertEquals(Phase.ON_STAR, p.phase)
+            assertNotNull(s.weatherAhead(p, 1.5))
+            if (cleared) assertNeverDeviates(s, p, 60, "cleared via the STAR")
+            else { s.tick(1.0); assertEquals(Phase.DEVIATING, p.phase) } // not cleared, 9000 ft: it does turn away
+        }
+    }
+
     // ---- wind and ATIS ----
 
     @Test fun atisChangesOnSignificantWindAndCrewsReportIt() {
