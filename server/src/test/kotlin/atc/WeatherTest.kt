@@ -200,11 +200,12 @@ class WeatherTest {
         for ((cleared, nm, deviates) in listOf(Triple(false, 12.0, true), Triple(true, 40.0, true), Triple(true, 12.0, false))) {
             val s = sim()
             val hdg = r32l.course
-            val u = unit(hdg)
             // abeam the threshold, flying parallel to the runway
             val side = unit(hdg + 90)
             val p = Plane("ST1", "x", air.types.getValue("A320"), r32l.thr + Vec(side.x * nm, side.y * nm), 9000.0, hdg, 250.0, air.stars.first())
             s.planes += p
+            s.tick(1.0) // a new plane has no ground speed before its first tick
+            val u = unit(p.hdg)
             s.weather += staticCell(p.pos + Vec(u.x * 7, u.y * 7), 1.0)
             if (cleared) p.fsm.process(IlsEvent(r32l))
             assertEquals(Phase.ON_STAR, p.phase)
