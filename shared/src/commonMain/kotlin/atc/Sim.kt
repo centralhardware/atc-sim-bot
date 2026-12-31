@@ -21,6 +21,8 @@ const val TRANSITION_ALT = 11000
 const val MISSED_APPROACH_ALT = 3000.0
 /** At or below this no crew deviates for weather: it is on the approach, or just off the runway. */
 const val MIN_DEVIATION_ALT = 4000.0
+/** Cleared for an approach, a crew still avoids weather on the STAR farther than this from the threshold, not closer. */
+const val APPROACH_NO_DEVIATION_NM = 20.0
 const val COLLISION_NM = 0.1
 const val COLLISION_FT = 100.0
 const val TCAS_LOOKAHEAD_S = 35.0
@@ -1051,12 +1053,13 @@ class Sim(baseAir: Airspace, val rnd: Random = Random.Default, val scenario: Sce
         .also { it.cells += fixedCells; wxSystem = it }
 
     /**
-     * Whether the crew may ask for, or start, a weather deviation. Never on an approach: cleared for one (vectored or
-     * still on the STAR) the turn onto the localiser is coming, so the current heading is not the track to check; and
-     * never low, on final or climbing away from a go-around, whatever lateral clearance it has by then.
+     * Whether the crew may ask for, or start, a weather deviation. Not in the final stages of an approach: cleared for
+     * one and near the runway, the turn onto the localiser is coming, so the current heading is not the track to check;
+     * and never low, on final or climbing away from a go-around, whatever lateral clearance it has by then. Dangerous
+     * weather on short final means a go-around ([windshear]), not a way round the cell.
      */
     private fun mayDeviate(p: Plane) = p.phase in setOf(Phase.ON_STAR, Phase.VECTORED, Phase.DIRECT) &&
-        p.fsm.rwy == null && p.alt > MIN_DEVIATION_ALT
+        p.alt > MIN_DEVIATION_ALT && p.fsm.rwy.let { it == null || (it.thr - p.pos).len() > APPROACH_NO_DEVIATION_NM }
 
     /**
      * A heavy or extreme core about a minute and a half ahead with no deviation approved: the crew won't fly into it,

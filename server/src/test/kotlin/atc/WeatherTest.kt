@@ -195,20 +195,22 @@ class WeatherTest {
         }
     }
 
-    @Test fun noWeatherDeviationOnTheStarOnceClearedForTheApproach() {
-        for (cleared in listOf(false, true)) {
+    @Test fun clearedOnTheStarWeatherIsAvoidedFarOutButNotNearTheRunway() {
+        // (cleared for the approach, NM from the threshold) -> turns away
+        for ((cleared, nm, deviates) in listOf(Triple(false, 12.0, true), Triple(true, 40.0, true), Triple(true, 12.0, false))) {
             val s = sim()
-            val star = air.stars.first()
-            val fix = star.legs.first().fix.pos
-            val out = unit(fix.bearing())
-            val p = Plane("ST1", "x", air.types.getValue("A320"), fix + Vec(-out.x * 20, -out.y * 20), 9000.0, fix.bearing(), 250.0, star)
+            val hdg = r32l.course
+            val u = unit(hdg)
+            // abeam the threshold, flying parallel to the runway
+            val side = unit(hdg + 90)
+            val p = Plane("ST1", "x", air.types.getValue("A320"), r32l.thr + Vec(side.x * nm, side.y * nm), 9000.0, hdg, 250.0, air.stars.first())
             s.planes += p
-            s.weather += staticCell(p.pos + Vec(out.x * 8, out.y * 8), 1.0)
+            s.weather += staticCell(p.pos + Vec(u.x * 7, u.y * 7), 1.0)
             if (cleared) p.fsm.process(IlsEvent(r32l))
             assertEquals(Phase.ON_STAR, p.phase)
             assertNotNull(s.weatherAhead(p, 1.5))
-            if (cleared) assertNeverDeviates(s, p, 60, "cleared via the STAR")
-            else { s.tick(1.0); assertEquals(Phase.DEVIATING, p.phase) } // not cleared, 9000 ft: it does turn away
+            if (deviates) { s.tick(1.0); assertEquals(Phase.DEVIATING, p.phase, "cleared $cleared, $nm NM") }
+            else assertNeverDeviates(s, p, 30, "cleared, $nm NM from the runway")
         }
     }
 
