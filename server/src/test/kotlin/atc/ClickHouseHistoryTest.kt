@@ -88,7 +88,9 @@ class ClickHouseHistoryTest {
             // V7: everything recorded before there was a choice of airport was at WMKK
             assertEquals("WMKK", old.meta.airport)
             assertEquals("0\n", admin("SELECT count() FROM system.columns WHERE database = 'atc_sim' AND table = 'sessions' AND name = 'cmd_log'"))
-            assertEquals(if (preFlyway) "1\tBASELINE\t1\n2\tSQL\t1\n3\tSQL\t1\n4\tSQL\t1\n5\tSQL\t1\n6\tSQL\t1\n7\tSQL\t1\n8\tSQL\t1\n9\tJDBC\t1\n10\tSQL\t1\n11\tJDBC\t1\n" else "1\tSQL\t1\n2\tSQL\t1\n3\tSQL\t1\n4\tSQL\t1\n5\tSQL\t1\n6\tSQL\t1\n7\tSQL\t1\n8\tSQL\t1\n9\tJDBC\t1\n10\tSQL\t1\n11\tJDBC\t1\n",
+            // V1-V8 and V10 are SQL files; the data migrations are classes
+            val data = DATA_MIGRATIONS.map { it.version.toString().toInt() }
+            assertEquals((1..data.max()).joinToString("") { "$it\t${if (it in data) "JDBC" else if (it == 1 && preFlyway) "BASELINE" else "SQL"}\t1\n" },
                 admin("SELECT version, type, toUInt8(success) FROM atc_sim.flyway_schema_history WHERE version IS NOT NULL ORDER BY installed_rank"))
             if (!preFlyway) assertEquals("", admin("SELECT name FROM system.columns WHERE database = 'atc_sim' AND table != 'flyway_schema_history' AND type LIKE 'Nullable%'"))
 
