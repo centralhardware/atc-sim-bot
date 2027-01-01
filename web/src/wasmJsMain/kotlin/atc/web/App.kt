@@ -30,6 +30,7 @@ import androidx.compose.ui.text.*
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.ComposeViewport
@@ -321,10 +322,10 @@ private fun Picker(store: Store, modifier: Modifier) {
                     Column(Modifier.fillMaxWidth().border(1.dp, SEL, MaterialTheme.shapes.small)) {
                         for (row in airports.chunked(AIRPORTS_PER_ROW)) Row(Modifier.fillMaxWidth()) {
                             for (a in row) {
-                                val on = store.airport == a.icao
+                                val on = (store.pendingAirport ?: store.airport) == a.icao
                                 Box(Modifier.weight(1f).background(if (on) SEL else Color.Transparent).clickable { store.chooseAirport(a.icao) }.padding(vertical = 7.dp),
                                     contentAlignment = Alignment.Center) {
-                                    Text("${a.iata} · ${a.city}", color = if (on) Color.Black else SEL, fontWeight = FontWeight.Medium, fontSize = 11.sp, maxLines = 1)
+                                    Text("${a.iata} · ${a.city}", color = if (on) Color.Black else SEL, fontWeight = FontWeight.Medium, fontSize = 11.sp, maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis)
                                 }
                             }
                             repeat(AIRPORTS_PER_ROW - row.size) { Spacer(Modifier.weight(1f)) }
