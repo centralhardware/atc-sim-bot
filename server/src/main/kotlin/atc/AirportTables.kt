@@ -5,6 +5,7 @@ import kotlinx.serialization.json.*
 import org.flywaydb.core.api.migration.BaseJavaMigration
 import org.flywaydb.core.api.migration.Context
 import java.util.zip.CRC32
+import kotlin.math.abs
 
 /** One airport's data, as the sim uses it. */
 data class AirportData(val airspace: AirspaceDef, val ground: GroundDef, val coastline: CoastlineDef, val notes: Map<String, String> = emptyMap()) {
@@ -102,7 +103,8 @@ object AirportTables {
         val exitOrder = g.exits.withIndex().associate { (i, n) -> n to i + 1 }
         val none = listOf(0, "", 0.0, "")
         val lists: Map<String, List<List<Any?>>> = mapOf(
-            "airport_runways" to s.runways.map { listOf(it.id, it.lat, it.lon, it.elevationFt, it.endLat, it.endLon, it.active, it.locLat ?: 0.0, it.locLon ?: 0.0, it.departureShare) },
+            "airport_runways" to s.runways.map { val o = s.otherUse[it.id]
+                listOf(it.id, it.lat, it.lon, it.elevationFt, it.endLat, it.endLon, o?.active ?: it.active, it.locLat ?: 0.0, it.locLon ?: 0.0, o?.departureShare ?: it.departureShare) },
             "airport_fixes" to s.fixes.map { listOf(it.name, it.lat, it.lon, it.entry, it.approximate) },
             "airport_aircraft_types" to s.types.map { listOf(it.code, it.vmin, it.vmax, it.vapp, it.climbFpm, it.descentFpm, it.heavy) },
             "airport_airlines" to s.airlines.map { listOf(it.icao, it.telephony, it.types, it.weight, it.routes, it.flightNumbers?.ranges.orEmpty(), it.flightNumbers?.suffixShare ?: 0.0) },
@@ -144,14 +146,18 @@ object AirportTables {
         val procedures = rows("airport_procedures").groupBy { it.s("kind") }
         val shapes = rows("airport_shapes").groupBy { it.s("kind") }
         val nodes = rows("airport_ground_nodes")
+        val allRunways = rows("airport_runways").map { RunwayDef(it.s("id"), it.d("lat"), it.d("lon"), it.i("elevation_ft"), it.d("end_lat"), it.d("end_lon"), it.b("active"),
+            it.d("loc_lat").given(), it.d("loc_lon").given(), it.d("departure_share")) }
+        // in-use flags on runways against the primary track: the published use of that direction (without any, it is the mirror image)
+        val otherUse = allRunways.filter { (it.active || it.departureShare > 0) &&
+            abs(angleDiff(Airspace.greatCircleBearing(it.lat, it.lon, it.endLat, it.endLon), a.d("primary_track"))) > 90 }.associate { it.id to RunwayUseDef(it.active, it.departureShare) }
         fun shape(kind: String) = shapes[kind].orEmpty()
         fun runwayLine(o: JsonObject) = GroundRunwayDef(o.s("name").ifEmpty { null }, points(o.getValue("points")))
         return AirportData(
             AirspaceDef(
                 icao = icao, iata = a.s("iata"), city = a.s("city"), approachCall = a.s("approach_call"), departureCall = a.s("departure_call"), towerCall = a.s("tower_call"),
                 towerFreqs = a.map("tower_freqs"), primaryTrack = a.d("primary_track"), credit = a.s("credit"), arp = LatLon(a.d("lat"), a.d("lon")),
-                runways = rows("airport_runways").map { RunwayDef(it.s("id"), it.d("lat"), it.d("lon"), it.i("elevation_ft"), it.d("end_lat"), it.d("end_lon"), it.b("active"),
-                    it.d("loc_lat").given(), it.d("loc_lon").given(), it.d("departure_share")) },
+                runways = allRunways.map { if (it.id in otherUse) it.copy(active = false, departureShare = 0.0) else it },
                 fixes = rows("airport_fixes").map { FixDef(it.s("name"), it.d("lat"), it.d("lon"), it.b("entry"), it.b("approximate")) },
                 types = rows("airport_aircraft_types").map { TypeDef(it.s("code"), it.i("vmin"), it.i("vmax"), it.i("vapp"), it.i("climb_fpm"), it.i("descent_fpm"), it.b("heavy")) },
                 airlines = rows("airport_airlines").map { r ->
@@ -168,6 +174,7 @@ object AirportTables {
                 airports = rows("airport_destinations").map { AirportDef(it.s("destination"), it.s("iata"), it.s("city"), it.d("lat"), it.d("lon")) },
                 holds = rows("airport_holds").map { HoldDef(it.s("fix"), it.d("inbound"), it.s("turn"), it.d("minutes"), it.i("min_alt_ft").given(), it.i("max_alt_ft").given(), it.i("max_kt").given()) },
                 closedRunways = shape("closed_runway").map(::runwayLine),
+                otherUse = otherUse,
             ),
             GroundDef(
                 attribution = a.s("ground_attribution"),

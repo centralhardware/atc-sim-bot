@@ -13,6 +13,8 @@ import kotlin.math.*
     /** Share of the generated departures off this runway; one may take departures without being in use for arrivals. */
     val departureShare: Double = 0.0,
 )
+/** What a runway is used for in the direction it is not flagged for in its [RunwayDef]. */
+@Serializable data class RunwayUseDef(val active: Boolean, val departureShare: Double = 0.0)
 @Serializable data class FixDef(val name: String, val lat: Double, val lon: Double, val entry: Boolean, val approximate: Boolean)
 @Serializable data class TypeDef(
     val code: String, val vmin: Int, val vmax: Int, val vapp: Int,
@@ -54,6 +56,8 @@ import kotlin.math.*
     val airports: List<AirportDef> = emptyList(), val holds: List<HoldDef> = emptyList(),
     /** Runways that exist but take no traffic: drawn on the scope as closed, unknown to the sim. Ends as [lat, lon]. */
     val closedRunways: List<GroundRunwayDef> = emptyList(),
+    /** Runway use in the other direction, by runway id, where it isn't the mirror image (Dubai: arrivals on 30L, but 12L); empty: the mirror image. */
+    val otherUse: Map<String, RunwayUseDef> = emptyMap(),
 )
 /** A published hold (ENR 3.6): inbound track, turn side, outbound leg time, level band and speed limit. */
 @Serializable data class HoldDef(
@@ -160,9 +164,13 @@ class Airspace(val def: AirspaceDef) {
         return f.split('.').joinToString(" decimal ") { Phrase.digits(it) }
     }
 
-    /** This airspace with the runway direction for [other]: each runway takes the in-use flags (arrivals, departure share) of its reciprocal. */
+    /** This airspace with the runway direction for [other]: the published use of that direction, else each runway takes the in-use flags (arrivals, departure share) of its reciprocal. */
     fun withFlow(other: Boolean): Airspace {
         if (other == otherFlow) return this
+        if (def.otherUse.isNotEmpty()) {
+            val now = def.runways.filter { it.active || it.departureShare > 0 }.associate { it.id to RunwayUseDef(it.active, it.departureShare) }
+            return Airspace(def.copy(otherUse = now, runways = def.runways.map { r -> def.otherUse[r.id].let { r.copy(active = it?.active ?: false, departureShare = it?.departureShare ?: 0.0) } }))
+        }
         val byId = def.runways.associateBy { it.id }
         return Airspace(def.copy(runways = def.runways.map { r -> byId[reciprocal(r.id)]?.let { o -> r.copy(active = o.active, departureShare = o.departureShare) } ?: r }))
     }

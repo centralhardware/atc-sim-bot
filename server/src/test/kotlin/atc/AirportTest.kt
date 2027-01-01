@@ -35,7 +35,7 @@ class AirportTest {
                 for (r in air.runways.filter { it.departures }) assertTrue(air.sids.any { it.runway == r.id }, "${a.icao} no SID off ${r.id}")
                 val g = assertNotNull(air.ground, a.icao)
                 for (r in air.runways.filter { it.active || it.departures }) {
-                    assertTrue(g.exits(r).size > 2, "${a.icao} ${r.id} exits")
+                    assertTrue(g.exits(r).isNotEmpty(), "${a.icao} ${r.id} exits") // Domodedovo 13L/31R has them at its ends only
                     val exit = g.exitFor(r, 1.25)!!.first; val hold = g.exits(r).first().first
                     for (st in g.stands) {
                         assertNotNull(g.path(exit, st.node), "${a.icao} ${r.id} to ${st.ref}")

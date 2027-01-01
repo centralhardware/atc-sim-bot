@@ -134,10 +134,12 @@ class GroundTest {
             val air = Airspace.load(a.icao).withFlow(other)
             for (r in air.runways.filter { it.active }) for (heavy in listOf(false, true)) {
                 val type = air.types.values.first { it.heavy == heavy }
+                // Domodedovo 13L/31R: every landing rolls to the far end
+                val endOnly = air.ground!!.let { g -> g.exits(r).none { it.second in 0.9..g.lengthNm(r) - 0.3 } }
                 for (seed in 1..3) {
                     val t = occupancy(air, r, type, seed)
                     // Suvarnabhumi 19 has no forward exit for a heavy before the far end
-                    assertTrue(t <= if (heavy) 105 else 80, "${a.icao} ${r.id} ${type.code}: $t s")
+                    assertTrue(t <= if (heavy || endOnly) 105 else 80, "${a.icao} ${r.id} ${type.code}: $t s")
                 }
             }
         }
