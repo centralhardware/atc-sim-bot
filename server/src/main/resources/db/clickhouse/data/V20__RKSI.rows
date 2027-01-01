@@ -161,7 +161,7 @@
 {"icao":"RKSI","revision":1798900000009,"seq":12,"airline":"CAL","telephony":"Dynasty","types":["A330","A359","B738"],"weight":2,"routes":{"RCTP":1},"number_ranges":[[1,999,1]],"suffix_share":0}
 {"icao":"RKSI","revision":1798900000009,"seq":13,"airline":"ANA","telephony":"All Nippon","types":["B789","A321"],"weight":1,"routes":{"RJTT":1},"number_ranges":[[1,999,1]],"suffix_share":0}
 {"icao":"RKSI","revision":1798900000009,"seq":14,"airline":"JAL","telephony":"Japanair","types":["B789","B738"],"weight":1,"routes":{"RJAA":1},"number_ranges":[[1,999,1]],"suffix_share":0}
-{"icao":"RKSI","revision":1798900000009,"seq":15,"airline":"VJC","telephony":"Vietjet","types":["A321","A330"],"weight":4,"routes":{"VVNB":2,"VVTS":2,"VVDN":2,"VVPQ":1},"number_ranges":[[1,999,1]],"suffix_share":0}
+{"icao":"RKSI","revision":1798900000009,"seq":15,"airline":"VJC","telephony":"Vietjetair","types":["A321","A330"],"weight":4,"routes":{"VVNB":2,"VVTS":2,"VVDN":2,"VVPQ":1},"number_ranges":[[1,999,1]],"suffix_share":0}
 {"icao":"RKSI","revision":1798900000009,"seq":16,"airline":"HVN","telephony":"Vietnam Airlines","types":["A321","A359","B789"],"weight":3,"routes":{"VVNB":1,"VVTS":1,"VVDN":1},"number_ranges":[[1,999,1]],"suffix_share":0}
 {"icao":"RKSI","revision":1798900000009,"seq":17,"airline":"THA","telephony":"Thai","types":["A330","A359","B789"],"weight":2,"routes":{"VTBS":1},"number_ranges":[[1,999,1]],"suffix_share":0}
 {"icao":"RKSI","revision":1798900000009,"seq":18,"airline":"SIA","telephony":"Singapore","types":["A359","B38M"],"weight":2,"routes":{"WSSS":1},"number_ranges":[[1,999,1]],"suffix_share":0}
