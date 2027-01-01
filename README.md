@@ -1,6 +1,6 @@
 # atc-sim-bot
 
-A web-based approach-control simulator for Kuala Lumpur (KUL / WMKK), Singapore Changi (SIN / WSSS), Bangkok Suvarnabhumi (BKK / VTBS), Hong Kong (HKG / VHHH), Dubai (DXB / OMDB), Belgrade (BEG / LYBE), Abu Dhabi (AUH / OMAA) and Doha (DOH / OTHH). It is deterministic: physics, pilot behaviour and phraseology are code and data. Command input can additionally go through a small local ONNX classifier (`Nlu.kt`); that is not an LLM.
+A web-based approach-control simulator for Kuala Lumpur (KUL / WMKK), Singapore Changi (SIN / WSSS), Bangkok Suvarnabhumi (BKK / VTBS), Hong Kong (HKG / VHHH), Dubai (DXB / OMDB), Belgrade (BEG / LYBE), Abu Dhabi (AUH / OMAA), Doha (DOH / OTHH) and Moscow Domodedovo (DME / UUDD). It is deterministic: physics, pilot behaviour and phraseology are code and data. Command input can additionally go through a small local ONNX classifier (`Nlu.kt`); that is not an LLM.
 
 Modules:
 - `shared` (Kotlin Multiplatform, JVM + wasmJs): the sim core, a [KStateMachine](https://github.com/KStateMachine/kstatemachine) state machine per plane (`Fsm.kt`), ICAO phraseology and the phrase parser (`Phrase.kt`), weather, scenarios, and `GameCore` (one controller session: radio, state, scoring). Also the message DTOs between the session and the UI.
