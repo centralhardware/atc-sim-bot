@@ -1,0 +1,3573 @@
+{
+ "icao": "OMDB",
+ "iata": "DXB",
+ "city": "Dubai",
+ "approachCall": "Dubai Arrivals",
+ "departureCall": "Dubai Departures",
+ "towerCall": "Dubai Tower",
+ "towerFreqs": {
+  "12L": "118.75",
+  "30R": "118.75",
+  "12R": "119.55",
+  "30L": "119.55",
+  "": "119.55"
+ },
+ "primaryTrack": 301.4,
+ "magVar": 2,
+ "credit": "Navdata: GCAA AIP United Arab Emirates",
+ "arp": {
+  "lat": 25.252778,
+  "lon": 55.364444
+ },
+ "runways": [
+  {
+   "id": "12R",
+   "lat": 25.252836,
+   "lon": 55.364375,
+   "elevationFt": 11,
+   "endLat": 25.235294,
+   "endLon": 55.396003,
+   "ldaM": 3732,
+   "active": false,
+   "locLat": 25.233583,
+   "locLon": 55.399083,
+   "departureShare": 1
+  },
+  {
+   "id": "30L",
+   "lat": 25.235919,
+   "lon": 55.394881,
+   "elevationFt": 60,
+   "endLat": 25.256194,
+   "endLon": 55.358311,
+   "ldaM": 4315,
+   "active": true,
+   "locLat": 25.25875,
+   "locLon": 55.353722,
+   "departureShare": 0
+  },
+  {
+   "id": "12L",
+   "lat": 25.264628,
+   "lon": 55.350422,
+   "elevationFt": 12,
+   "endLat": 25.246297,
+   "endLon": 55.383475,
+   "ldaM": 3901,
+   "active": true,
+   "locLat": 25.245556,
+   "locLon": 55.384833,
+   "departureShare": 0
+  },
+  {
+   "id": "30R",
+   "lat": 25.247708,
+   "lon": 55.380931,
+   "elevationFt": 33,
+   "endLat": 25.266744,
+   "endLon": 55.3466,
+   "ldaM": 4051,
+   "active": false,
+   "locLat": 25.268222,
+   "locLon": 55.343944,
+   "departureShare": 1
+  }
+ ],
+ "closedRunways": [],
+ "fixes": [
+  {
+   "name": "ALNET",
+   "lat": 25.421972,
+   "lon": 55.207556,
+   "entry": false
+  },
+  {
+   "name": "ANVIX",
+   "lat": 24.781944,
+   "lon": 55.937778,
+   "entry": false
+  },
+  {
+   "name": "ASTES",
+   "lat": 25.201278,
+   "lon": 55.457139,
+   "entry": false
+  },
+  {
+   "name": "DAVMO",
+   "lat": 25.8575,
+   "lon": 55.65,
+   "entry": false
+  },
+  {
+   "name": "DB400",
+   "lat": 25.347917,
+   "lon": 54.898944,
+   "entry": false
+  },
+  {
+   "name": "DB401",
+   "lat": 25.31275,
+   "lon": 54.961,
+   "entry": false
+  },
+  {
+   "name": "DB402",
+   "lat": 25.26775,
+   "lon": 55.040278,
+   "entry": false
+  },
+  {
+   "name": "DB403",
+   "lat": 25.331556,
+   "lon": 55.084111,
+   "entry": false
+  },
+  {
+   "name": "DB406",
+   "lat": 25.291139,
+   "lon": 55.442917,
+   "entry": false
+  },
+  {
+   "name": "DB407",
+   "lat": 25.236611,
+   "lon": 55.324972,
+   "entry": false
+  },
+  {
+   "name": "DB408",
+   "lat": 25.269444,
+   "lon": 55.193333,
+   "entry": false
+  },
+  {
+   "name": "DB410",
+   "lat": 25.211028,
+   "lon": 54.948444,
+   "entry": false
+  },
+  {
+   "name": "DB413",
+   "lat": 25.434444,
+   "lon": 55.043556,
+   "entry": false
+  },
+  {
+   "name": "DB414",
+   "lat": 25.469194,
+   "lon": 54.980667,
+   "entry": false
+  },
+  {
+   "name": "DB416",
+   "lat": 25.526306,
+   "lon": 55.019,
+   "entry": false
+  },
+  {
+   "name": "DB420",
+   "lat": 25.387083,
+   "lon": 55.270472,
+   "entry": false
+  },
+  {
+   "name": "DB421",
+   "lat": 25.35225,
+   "lon": 55.333278,
+   "entry": false
+  },
+  {
+   "name": "DB423",
+   "lat": 25.231111,
+   "lon": 55.551222,
+   "entry": false
+  },
+  {
+   "name": "DB425",
+   "lat": 25.416417,
+   "lon": 55.376472,
+   "entry": false
+  },
+  {
+   "name": "DB426",
+   "lat": 25.451306,
+   "lon": 55.313639,
+   "entry": false
+  },
+  {
+   "name": "DB427",
+   "lat": 25.486111,
+   "lon": 55.250778,
+   "entry": false
+  },
+  {
+   "name": "DB429",
+   "lat": 25.55575,
+   "lon": 55.125083,
+   "entry": false
+  },
+  {
+   "name": "DB451",
+   "lat": 25.139944,
+   "lon": 55.415944,
+   "entry": false
+  },
+  {
+   "name": "DB460",
+   "lat": 25.149778,
+   "lon": 55.302667,
+   "entry": false
+  },
+  {
+   "name": "DB461",
+   "lat": 25.222556,
+   "lon": 55.009222,
+   "entry": false
+  },
+  {
+   "name": "DB463",
+   "lat": 25.18075,
+   "lon": 54.975333,
+   "entry": false
+  },
+  {
+   "name": "DB464",
+   "lat": 25.355028,
+   "lon": 55.761861,
+   "entry": false
+  },
+  {
+   "name": "DB465",
+   "lat": 25.16725,
+   "lon": 55.231778,
+   "entry": false
+  },
+  {
+   "name": "DB466",
+   "lat": 25.236667,
+   "lon": 55.108111,
+   "entry": false
+  },
+  {
+   "name": "DB467",
+   "lat": 25.202222,
+   "lon": 55.091667,
+   "entry": false
+  },
+  {
+   "name": "DB468",
+   "lat": 25.29275,
+   "lon": 55.007917,
+   "entry": false
+  },
+  {
+   "name": "DB469",
+   "lat": 25.113333,
+   "lon": 55.613361,
+   "entry": false
+  },
+  {
+   "name": "DB504",
+   "lat": 25.067139,
+   "lon": 55.698194,
+   "entry": false
+  },
+  {
+   "name": "DB505",
+   "lat": 25.032167,
+   "lon": 55.760778,
+   "entry": false
+  },
+  {
+   "name": "DB506",
+   "lat": 24.997222,
+   "lon": 55.823333,
+   "entry": false
+  },
+  {
+   "name": "DB507",
+   "lat": 25.057083,
+   "lon": 55.86375,
+   "entry": false
+  },
+  {
+   "name": "DB508",
+   "lat": 25.092111,
+   "lon": 55.801194,
+   "entry": false
+  },
+  {
+   "name": "DB513",
+   "lat": 25.240611,
+   "lon": 55.534861,
+   "entry": false
+  },
+  {
+   "name": "DB514",
+   "lat": 25.304806,
+   "lon": 55.578028,
+   "entry": false
+  },
+  {
+   "name": "DB515",
+   "lat": 25.261167,
+   "lon": 55.656444,
+   "entry": false
+  },
+  {
+   "name": "DB517",
+   "lat": 25.19125,
+   "lon": 55.781806,
+   "entry": false
+  },
+  {
+   "name": "DB518",
+   "lat": 25.15625,
+   "lon": 55.844444,
+   "entry": false
+  },
+  {
+   "name": "DB520",
+   "lat": 25.060806,
+   "lon": 55.961583,
+   "entry": false
+  },
+  {
+   "name": "DB526",
+   "lat": 25.371667,
+   "lon": 55.448972,
+   "entry": false
+  },
+  {
+   "name": "DB529",
+   "lat": 25.460694,
+   "lon": 55.198611,
+   "entry": false
+  },
+  {
+   "name": "DB530",
+   "lat": 25.270833,
+   "lon": 55.480528,
+   "entry": false
+  },
+  {
+   "name": "DB531",
+   "lat": 25.360833,
+   "lon": 55.123167,
+   "entry": false
+  },
+  {
+   "name": "DB560",
+   "lat": 25.347861,
+   "lon": 55.295972,
+   "entry": false
+  },
+  {
+   "name": "DB568",
+   "lat": 25.459639,
+   "lon": 55.325778,
+   "entry": false
+  },
+  {
+   "name": "DB569",
+   "lat": 25.44,
+   "lon": 55.354472,
+   "entry": false
+  },
+  {
+   "name": "DB570",
+   "lat": 25.295528,
+   "lon": 55.294722,
+   "entry": false
+  },
+  {
+   "name": "DB571",
+   "lat": 25.107694,
+   "lon": 55.331917,
+   "entry": false
+  },
+  {
+   "name": "DB572",
+   "lat": 25.073083,
+   "lon": 55.415889,
+   "entry": false
+  },
+  {
+   "name": "DB576",
+   "lat": 25.398,
+   "lon": 55.297167,
+   "entry": false
+  },
+  {
+   "name": "DB582",
+   "lat": 25.299889,
+   "lon": 55.23975,
+   "entry": false
+  },
+  {
+   "name": "DB583",
+   "lat": 25.30425,
+   "lon": 55.184806,
+   "entry": false
+  },
+  {
+   "name": "DB584",
+   "lat": 25.329944,
+   "lon": 55.240639,
+   "entry": false
+  },
+  {
+   "name": "DB585",
+   "lat": 25.358694,
+   "lon": 55.195389,
+   "entry": false
+  },
+  {
+   "name": "DB586",
+   "lat": 25.262056,
+   "lon": 55.215833,
+   "entry": false
+  },
+  {
+   "name": "DB587",
+   "lat": 25.240833,
+   "lon": 55.165861,
+   "entry": false
+  },
+  {
+   "name": "DB588",
+   "lat": 25.185611,
+   "lon": 55.169861,
+   "entry": false
+  },
+  {
+   "name": "DB589",
+   "lat": 25.138028,
+   "lon": 55.268889,
+   "entry": false
+  },
+  {
+   "name": "DB612",
+   "lat": 25.317556,
+   "lon": 55.254806,
+   "entry": false
+  },
+  {
+   "name": "EGNOT",
+   "lat": 25.332139,
+   "lon": 55.092556,
+   "entry": false
+  },
+  {
+   "name": "EMERU",
+   "lat": 24.808056,
+   "lon": 55.050833,
+   "entry": false
+  },
+  {
+   "name": "EMOPO",
+   "lat": 25.286056,
+   "lon": 54.948444,
+   "entry": false
+  },
+  {
+   "name": "GETID",
+   "lat": 25.373694,
+   "lon": 55.940361,
+   "entry": false
+  },
+  {
+   "name": "GIBUR",
+   "lat": 25.283083,
+   "lon": 54.846139,
+   "entry": false
+  },
+  {
+   "name": "GINLA",
+   "lat": 25.140833,
+   "lon": 54.927222,
+   "entry": false
+  },
+  {
+   "name": "GIRGO",
+   "lat": 25.196972,
+   "lon": 55.61325,
+   "entry": false
+  },
+  {
+   "name": "GIVLI",
+   "lat": 25.456722,
+   "lon": 55.69725,
+   "entry": false
+  },
+  {
+   "name": "IMPED",
+   "lat": 24.973472,
+   "lon": 56.068389,
+   "entry": true
+  },
+  {
+   "name": "IVATU",
+   "lat": 25.247139,
+   "lon": 54.897333,
+   "entry": false
+  },
+  {
+   "name": "IVILI",
+   "lat": 25.280139,
+   "lon": 54.746389,
+   "entry": false
+  },
+  {
+   "name": "IVURO",
+   "lat": 25.327778,
+   "lon": 56.154167,
+   "entry": false
+  },
+  {
+   "name": "IVUTI",
+   "lat": 25.5905,
+   "lon": 55.062194,
+   "entry": false
+  },
+  {
+   "name": "KEBOG",
+   "lat": 25.554111,
+   "lon": 55.463167,
+   "entry": false
+  },
+  {
+   "name": "KIXOG",
+   "lat": 25.402583,
+   "lon": 54.718833,
+   "entry": false
+  },
+  {
+   "name": "KUNPI",
+   "lat": 25.577694,
+   "lon": 55.380694,
+   "entry": false
+  },
+  {
+   "name": "KUPOR",
+   "lat": 25.4835,
+   "lon": 55.413889,
+   "entry": false
+  },
+  {
+   "name": "KUTLI",
+   "lat": 24.86425,
+   "lon": 54.938333,
+   "entry": false
+  },
+  {
+   "name": "LOPAP",
+   "lat": 25.197806,
+   "lon": 54.764861,
+   "entry": false
+  },
+  {
+   "name": "LOPUV",
+   "lat": 24.841972,
+   "lon": 55.849111,
+   "entry": false
+  },
+  {
+   "name": "LORID",
+   "lat": 24.93125,
+   "lon": 54.651139,
+   "entry": true
+  },
+  {
+   "name": "LOVOK",
+   "lat": 25.546139,
+   "lon": 55.033944,
+   "entry": false
+  },
+  {
+   "name": "LUBAP",
+   "lat": 24.943528,
+   "lon": 55.800972,
+   "entry": false
+  },
+  {
+   "name": "LUDEV",
+   "lat": 25.411139,
+   "lon": 55.764944,
+   "entry": false
+  },
+  {
+   "name": "MIROT",
+   "lat": 25.102444,
+   "lon": 54.513556,
+   "entry": false
+  },
+  {
+   "name": "MIVUR",
+   "lat": 25.495806,
+   "lon": 55.698917,
+   "entry": false
+  },
+  {
+   "name": "MODUS",
+   "lat": 25.185,
+   "lon": 55.486583,
+   "entry": false
+  },
+  {
+   "name": "NABIX",
+   "lat": 25.211417,
+   "lon": 54.529806,
+   "entry": false
+  },
+  {
+   "name": "OBROG",
+   "lat": 25.668278,
+   "lon": 55.451417,
+   "entry": false
+  },
+  {
+   "name": "ODLAL",
+   "lat": 25.412083,
+   "lon": 54.942361,
+   "entry": false
+  },
+  {
+   "name": "ORGUR",
+   "lat": 25.103583,
+   "lon": 54.785972,
+   "entry": false
+  },
+  {
+   "name": "ORLAD",
+   "lat": 25.348333,
+   "lon": 54.908417,
+   "entry": false
+  },
+  {
+   "name": "OVADI",
+   "lat": 25.366806,
+   "lon": 55.601889,
+   "entry": false
+  },
+  {
+   "name": "PASEV",
+   "lat": 25.491528,
+   "lon": 55.081889,
+   "entry": false
+  },
+  {
+   "name": "PATID",
+   "lat": 25.356583,
+   "lon": 55.3265,
+   "entry": false
+  },
+  {
+   "name": "PEBUS",
+   "lat": 25.154944,
+   "lon": 54.826278,
+   "entry": false
+  },
+  {
+   "name": "PUVAL",
+   "lat": 25.599444,
+   "lon": 55.716111,
+   "entry": true
+  },
+  {
+   "name": "RAPMO",
+   "lat": 24.941694,
+   "lon": 55.698639,
+   "entry": false
+  },
+  {
+   "name": "REREK",
+   "lat": 25.399611,
+   "lon": 55.106417,
+   "entry": false
+  },
+  {
+   "name": "RIDAP",
+   "lat": 25.431583,
+   "lon": 54.617,
+   "entry": false
+  },
+  {
+   "name": "RIDEV",
+   "lat": 25.127111,
+   "lon": 55.738583,
+   "entry": false
+  },
+  {
+   "name": "ROVIB",
+   "lat": 25.302833,
+   "lon": 54.820333,
+   "entry": false
+  },
+  {
+   "name": "SEDPO",
+   "lat": 25.141639,
+   "lon": 55.564528,
+   "entry": false
+  },
+  {
+   "name": "SENPA",
+   "lat": 25.333222,
+   "lon": 54.53625,
+   "entry": false
+  },
+  {
+   "name": "SERSA",
+   "lat": 25.329167,
+   "lon": 55.521667,
+   "entry": false
+  },
+  {
+   "name": "SOGAP",
+   "lat": 25.45675,
+   "lon": 55.144778,
+   "entry": false
+  },
+  {
+   "name": "SOLIL",
+   "lat": 25.376556,
+   "lon": 55.004833,
+   "entry": false
+  },
+  {
+   "name": "TALTU",
+   "lat": 25.175194,
+   "lon": 55.641694,
+   "entry": false
+  },
+  {
+   "name": "TULOM",
+   "lat": 25.520944,
+   "lon": 55.187917,
+   "entry": false
+  },
+  {
+   "name": "UKRER",
+   "lat": 25.539639,
+   "lon": 55.494361,
+   "entry": false
+  },
+  {
+   "name": "UKRIM",
+   "lat": 25.367778,
+   "lon": 55.163833,
+   "entry": false
+  },
+  {
+   "name": "ULADO",
+   "lat": 25.02,
+   "lon": 55.553639,
+   "entry": false
+  },
+  {
+   "name": "ULDOT",
+   "lat": 25.102083,
+   "lon": 55.635556,
+   "entry": false
+  },
+  {
+   "name": "VAXAB",
+   "lat": 25.426361,
+   "lon": 55.69325,
+   "entry": false
+  },
+  {
+   "name": "VEBUL",
+   "lat": 25.597722,
+   "lon": 55.579194,
+   "entry": false
+  },
+  {
+   "name": "VELAR",
+   "lat": 25.162083,
+   "lon": 55.675917,
+   "entry": false
+  },
+  {
+   "name": "VUTEB",
+   "lat": 25.612389,
+   "lon": 54.863722,
+   "entry": true
+  },
+  {
+   "name": "VUTON",
+   "lat": 25.226222,
+   "lon": 55.719139,
+   "entry": false
+  },
+  {
+   "name": "XARTA",
+   "lat": 25.025861,
+   "lon": 54.927222,
+   "entry": false
+  }
+ ],
+ "stars": [
+  {
+   "name": "IMPED 3C",
+   "runway": "30L",
+   "entry": "IMPED",
+   "legs": [
+    {
+     "fix": "IMPED",
+     "altFt": 12000,
+     "speedKt": 230
+    },
+    {
+     "fix": "DB520",
+     "altFt": 11000,
+     "speedKt": 230,
+     "crsMag": 310,
+     "distNm": 7.8
+    },
+    {
+     "fix": "DB518",
+     "altFt": 10000,
+     "crsMag": 310,
+     "distNm": 8.6
+    },
+    {
+     "fix": "DB517",
+     "crsMag": 299,
+     "distNm": 4.0
+    },
+    {
+     "fix": "VUTON",
+     "altFt": 8000,
+     "crsMag": 299,
+     "distNm": 4.0
+    },
+    {
+     "fix": "DB515",
+     "speedKt": 210,
+     "crsMag": 299,
+     "distNm": 4.0
+    },
+    {
+     "fix": "DB514",
+     "altFt": 6000,
+     "crsMag": 299,
+     "distNm": 5.0
+    },
+    {
+     "fix": "DB513",
+     "crsMag": 209,
+     "distNm": 4.5
+    },
+    {
+     "fix": "GIRGO",
+     "crsMag": 119,
+     "distNm": 5.0
+    },
+    {
+     "fix": "VELAR",
+     "crsMag": 119,
+     "distNm": 4.0
+    },
+    {
+     "fix": "RIDEV",
+     "crsMag": 119,
+     "distNm": 4.0
+    },
+    {
+     "fix": "DB508",
+     "speedKt": 185,
+     "crsMag": 119,
+     "distNm": 4.0
+    },
+    {
+     "fix": "DB507",
+     "crsMag": 119,
+     "distNm": 4.0
+    },
+    {
+     "fix": "DB506",
+     "crsMag": 209,
+     "distNm": 4.2
+    },
+    {
+     "fix": "DB505",
+     "crsMag": 299,
+     "distNm": 4.0
+    },
+    {
+     "fix": "DB504",
+     "crsMag": 299,
+     "distNm": 4.0
+    },
+    {
+     "fix": "ULDOT",
+     "crsMag": 299,
+     "distNm": 4.0
+    }
+   ]
+  },
+  {
+   "name": "LORID 4C",
+   "runway": "30L",
+   "entry": "LORID",
+   "legs": [
+    {
+     "fix": "LORID",
+     "altFt": 16000,
+     "speedKt": 230
+    },
+    {
+     "fix": "ORGUR",
+     "crsMag": 33,
+     "distNm": 12.7
+    },
+    {
+     "fix": "PEBUS",
+     "crsMag": 33,
+     "distNm": 3.8
+    },
+    {
+     "fix": "EMOPO",
+     "crsMag": 38,
+     "distNm": 10.3
+    },
+    {
+     "fix": "DB531",
+     "crsMag": 62,
+     "distNm": 10.5
+    },
+    {
+     "fix": "PATID",
+     "altFt": 8000,
+     "speedKt": 210,
+     "crsMag": 89,
+     "distNm": 11.1
+    },
+    {
+     "fix": "DB530",
+     "altFt": 7000,
+     "crsMag": 119,
+     "distNm": 9.8
+    },
+    {
+     "fix": "DB513",
+     "crsMag": 119,
+     "distNm": 3.5
+    },
+    {
+     "fix": "GIRGO",
+     "crsMag": 119,
+     "distNm": 5.0
+    },
+    {
+     "fix": "VELAR",
+     "crsMag": 119,
+     "distNm": 4.0
+    },
+    {
+     "fix": "RIDEV",
+     "crsMag": 119,
+     "distNm": 4.0
+    },
+    {
+     "fix": "DB508",
+     "speedKt": 185,
+     "crsMag": 119,
+     "distNm": 4.0
+    },
+    {
+     "fix": "DB507",
+     "crsMag": 119,
+     "distNm": 4.0
+    },
+    {
+     "fix": "DB506",
+     "crsMag": 209,
+     "distNm": 4.2
+    },
+    {
+     "fix": "DB505",
+     "crsMag": 299,
+     "distNm": 4.0
+    },
+    {
+     "fix": "DB504",
+     "crsMag": 299,
+     "distNm": 4.0
+    },
+    {
+     "fix": "ULDOT",
+     "crsMag": 299,
+     "distNm": 4.0
+    }
+   ]
+  },
+  {
+   "name": "PUVAL 5C",
+   "runway": "30L",
+   "entry": "PUVAL",
+   "legs": [
+    {
+     "fix": "PUVAL",
+     "altFt": 11000,
+     "speedKt": 230
+    },
+    {
+     "fix": "KEBOG",
+     "crsMag": 257,
+     "distNm": 14.0
+    },
+    {
+     "fix": "KUPOR",
+     "altFt": 8000,
+     "speedKt": 210,
+     "crsMag": 210,
+     "distNm": 5.0
+    },
+    {
+     "fix": "DB526",
+     "crsMag": 162,
+     "distNm": 7.0
+    },
+    {
+     "fix": "DB530",
+     "altFt": 7000,
+     "crsMag": 162,
+     "distNm": 6.3
+    },
+    {
+     "fix": "DB513",
+     "crsMag": 119,
+     "distNm": 3.5
+    },
+    {
+     "fix": "GIRGO",
+     "crsMag": 119,
+     "distNm": 5.0
+    },
+    {
+     "fix": "VELAR",
+     "crsMag": 119,
+     "distNm": 4.0
+    },
+    {
+     "fix": "RIDEV",
+     "crsMag": 119,
+     "distNm": 4.0
+    },
+    {
+     "fix": "DB508",
+     "speedKt": 185,
+     "crsMag": 119,
+     "distNm": 4.0
+    },
+    {
+     "fix": "DB507",
+     "crsMag": 119,
+     "distNm": 4.0
+    },
+    {
+     "fix": "DB506",
+     "crsMag": 209,
+     "distNm": 4.2
+    },
+    {
+     "fix": "DB505",
+     "crsMag": 299,
+     "distNm": 4.0
+    },
+    {
+     "fix": "DB504",
+     "crsMag": 299,
+     "distNm": 4.0
+    },
+    {
+     "fix": "ULDOT",
+     "crsMag": 299,
+     "distNm": 4.0
+    }
+   ]
+  },
+  {
+   "name": "VUTEB 4C",
+   "runway": "30L",
+   "entry": "VUTEB",
+   "legs": [
+    {
+     "fix": "VUTEB",
+     "altFt": 12000,
+     "speedKt": 230
+    },
+    {
+     "fix": "LOVOK",
+     "altFt": 11000,
+     "speedKt": 230,
+     "crsMag": 111,
+     "distNm": 10.0
+    },
+    {
+     "fix": "DB529",
+     "crsMag": 117,
+     "distNm": 10.3
+    },
+    {
+     "fix": "PATID",
+     "altFt": 8000,
+     "speedKt": 210,
+     "crsMag": 129,
+     "distNm": 9.3
+    },
+    {
+     "fix": "DB530",
+     "altFt": 7000,
+     "crsMag": 119,
+     "distNm": 9.8
+    },
+    {
+     "fix": "DB513",
+     "crsMag": 119,
+     "distNm": 3.5
+    },
+    {
+     "fix": "GIRGO",
+     "crsMag": 119,
+     "distNm": 5.0
+    },
+    {
+     "fix": "VELAR",
+     "crsMag": 119,
+     "distNm": 4.0
+    },
+    {
+     "fix": "RIDEV",
+     "crsMag": 119,
+     "distNm": 4.0
+    },
+    {
+     "fix": "DB508",
+     "speedKt": 185,
+     "crsMag": 119,
+     "distNm": 4.0
+    },
+    {
+     "fix": "DB507",
+     "crsMag": 119,
+     "distNm": 4.0
+    },
+    {
+     "fix": "DB506",
+     "crsMag": 209,
+     "distNm": 4.2
+    },
+    {
+     "fix": "DB505",
+     "crsMag": 299,
+     "distNm": 4.0
+    },
+    {
+     "fix": "DB504",
+     "crsMag": 299,
+     "distNm": 4.0
+    },
+    {
+     "fix": "ULDOT",
+     "crsMag": 299,
+     "distNm": 4.0
+    }
+   ]
+  },
+  {
+   "name": "IMPED 3E",
+   "runway": "12L",
+   "entry": "IMPED",
+   "legs": [
+    {
+     "fix": "IMPED",
+     "altFt": 12000,
+     "speedKt": 230
+    },
+    {
+     "fix": "DB520",
+     "altFt": 11000,
+     "speedKt": 230,
+     "crsMag": 310,
+     "distNm": 7.8
+    },
+    {
+     "fix": "DB518",
+     "crsMag": 310,
+     "distNm": 8.6
+    },
+    {
+     "fix": "DB517",
+     "altFt": 10000,
+     "crsMag": 299,
+     "distNm": 4.0
+    },
+    {
+     "fix": "DB423",
+     "altFt": 8000,
+     "crsMag": 279,
+     "distNm": 12.8
+    },
+    {
+     "fix": "DB407",
+     "altFt": 6000,
+     "speedKt": 210,
+     "crsMag": 269,
+     "distNm": 12.3
+    },
+    {
+     "fix": "DB408",
+     "crsMag": 283,
+     "distNm": 7.4
+    },
+    {
+     "fix": "DB403",
+     "crsMag": 300,
+     "distNm": 7.0
+    },
+    {
+     "fix": "SOLIL",
+     "speedKt": 185,
+     "crsMag": 300,
+     "distNm": 5.1
+    },
+    {
+     "fix": "ODLAL",
+     "crsMag": 300,
+     "distNm": 4.0
+    },
+    {
+     "fix": "DB414",
+     "crsMag": 29,
+     "distNm": 4.0
+    },
+    {
+     "fix": "DB413",
+     "crsMag": 119,
+     "distNm": 4.0
+    },
+    {
+     "fix": "REREK",
+     "crsMag": 119,
+     "distNm": 4.0
+    }
+   ]
+  },
+  {
+   "name": "LORID 1E",
+   "runway": "12L",
+   "entry": "LORID",
+   "legs": [
+    {
+     "fix": "LORID",
+     "altFt": 16000,
+     "speedKt": 230
+    },
+    {
+     "fix": "ORGUR",
+     "altFt": 12000,
+     "crsMag": 33,
+     "distNm": 12.7
+    },
+    {
+     "fix": "PEBUS",
+     "crsMag": 33,
+     "distNm": 3.8
+    },
+    {
+     "fix": "ROVIB",
+     "altFt": 8000,
+     "crsMag": 356,
+     "distNm": 8.9
+    },
+    {
+     "fix": "DB400",
+     "altFt": 7000,
+     "crsMag": 55,
+     "distNm": 5.1
+    },
+    {
+     "fix": "DB401",
+     "altFt": 6000,
+     "crsMag": 120,
+     "distNm": 4.0
+    },
+    {
+     "fix": "DB402",
+     "speedKt": 210,
+     "crsMag": 120,
+     "distNm": 5.1
+    },
+    {
+     "fix": "DB403",
+     "crsMag": 30,
+     "distNm": 4.5
+    },
+    {
+     "fix": "SOLIL",
+     "speedKt": 185,
+     "crsMag": 300,
+     "distNm": 5.1
+    },
+    {
+     "fix": "ODLAL",
+     "crsMag": 300,
+     "distNm": 4.0
+    },
+    {
+     "fix": "DB414",
+     "crsMag": 29,
+     "distNm": 4.0
+    },
+    {
+     "fix": "DB413",
+     "crsMag": 119,
+     "distNm": 4.0
+    },
+    {
+     "fix": "REREK",
+     "crsMag": 119,
+     "distNm": 4.0
+    }
+   ]
+  },
+  {
+   "name": "PUVAL 2E",
+   "runway": "12L",
+   "entry": "PUVAL",
+   "legs": [
+    {
+     "fix": "PUVAL",
+     "altFt": 11000,
+     "speedKt": 230
+    },
+    {
+     "fix": "MIVUR",
+     "crsMag": 186,
+     "distNm": 6.3
+    },
+    {
+     "fix": "OVADI",
+     "crsMag": 212,
+     "distNm": 9.3
+    },
+    {
+     "fix": "SERSA",
+     "crsMag": 240,
+     "distNm": 4.9
+    },
+    {
+     "fix": "DB406",
+     "altFt": 7000,
+     "crsMag": 240,
+     "distNm": 4.8
+    },
+    {
+     "fix": "DB407",
+     "altFt": 6000,
+     "speedKt": 210,
+     "crsMag": 241,
+     "distNm": 7.2
+    },
+    {
+     "fix": "DB408",
+     "crsMag": 283,
+     "distNm": 7.4
+    },
+    {
+     "fix": "DB403",
+     "crsMag": 300,
+     "distNm": 7.0
+    },
+    {
+     "fix": "SOLIL",
+     "speedKt": 185,
+     "crsMag": 300,
+     "distNm": 5.1
+    },
+    {
+     "fix": "ODLAL",
+     "crsMag": 300,
+     "distNm": 4.0
+    },
+    {
+     "fix": "DB414",
+     "crsMag": 29,
+     "distNm": 4.0
+    },
+    {
+     "fix": "DB413",
+     "crsMag": 119,
+     "distNm": 4.0
+    },
+    {
+     "fix": "REREK",
+     "crsMag": 119,
+     "distNm": 4.0
+    }
+   ]
+  },
+  {
+   "name": "VUTEB 3B",
+   "runway": "12L",
+   "entry": "VUTEB",
+   "legs": [
+    {
+     "fix": "VUTEB",
+     "altFt": 12000,
+     "speedKt": 230
+    },
+    {
+     "fix": "IVUTI",
+     "altFt": 10000,
+     "speedKt": 230,
+     "crsMag": 94,
+     "distNm": 10.8
+    },
+    {
+     "fix": "DB429",
+     "crsMag": 119,
+     "distNm": 4.0
+    },
+    {
+     "fix": "TULOM",
+     "crsMag": 119,
+     "distNm": 4.0
+    },
+    {
+     "fix": "DB427",
+     "altFt": 7000,
+     "crsMag": 119,
+     "distNm": 4.0
+    },
+    {
+     "fix": "DB426",
+     "speedKt": 210,
+     "crsMag": 119,
+     "distNm": 4.0
+    },
+    {
+     "fix": "DB425",
+     "crsMag": 119,
+     "distNm": 4.0
+    },
+    {
+     "fix": "DB421",
+     "altFt": 6000,
+     "crsMag": 209,
+     "distNm": 4.5
+    },
+    {
+     "fix": "DB420",
+     "crsMag": 299,
+     "distNm": 4.0
+    },
+    {
+     "fix": "ALNET",
+     "crsMag": 299,
+     "distNm": 4.0
+    },
+    {
+     "fix": "SOGAP",
+     "crsMag": 299,
+     "distNm": 4.0
+    },
+    {
+     "fix": "PASEV",
+     "speedKt": 185,
+     "crsMag": 299,
+     "distNm": 4.0
+    },
+    {
+     "fix": "DB416",
+     "crsMag": 299,
+     "distNm": 4.0
+    },
+    {
+     "fix": "DB414",
+     "crsMag": 209,
+     "distNm": 4.0
+    },
+    {
+     "fix": "DB413",
+     "crsMag": 119,
+     "distNm": 4.0
+    },
+    {
+     "fix": "REREK",
+     "crsMag": 119,
+     "distNm": 4.0
+    }
+   ]
+  }
+ ],
+ "sids": [
+  {
+   "name": "ANVIX 7F",
+   "runway": "30R",
+   "legs": [
+    {
+     "fix": "DB570"
+    },
+    {
+     "fix": "DB586",
+     "altFt": 2500,
+     "crsMag": 243,
+     "distNm": 4.7
+    },
+    {
+     "fix": "DB587",
+     "altFt": 3500,
+     "speedKt": 220,
+     "crsMag": 243,
+     "distNm": 3.0
+    },
+    {
+     "fix": "DB588",
+     "altFt": 4500,
+     "speedKt": 230,
+     "crsMag": 174,
+     "distNm": 3.3
+    },
+    {
+     "fix": "DB589",
+     "altFt": 6000,
+     "crsMag": 115,
+     "distNm": 6.1
+    },
+    {
+     "fix": "DB571",
+     "altFt": 7500,
+     "crsMag": 116,
+     "distNm": 3.9
+    },
+    {
+     "fix": "DB572",
+     "altFt": 9000,
+     "speedKt": 250,
+     "crsMag": 112,
+     "distNm": 5.0
+    },
+    {
+     "fix": "ULADO",
+     "crsMag": 111,
+     "distNm": 8.2
+    },
+    {
+     "fix": "RAPMO",
+     "crsMag": 118,
+     "distNm": 9.2
+    },
+    {
+     "fix": "LOPUV",
+     "crsMag": 124,
+     "distNm": 10.1
+    },
+    {
+     "fix": "ANVIX",
+     "altFt": 10000,
+     "crsMag": 124,
+     "distNm": 6.0
+    }
+   ]
+  },
+  {
+   "name": "ANVIX 5G",
+   "runway": "12R",
+   "legs": [
+    {
+     "fix": "ASTES"
+    },
+    {
+     "fix": "DB469",
+     "altFt": 4000,
+     "speedKt": 220,
+     "crsMag": 119,
+     "distNm": 10.0
+    },
+    {
+     "fix": "LUBAP",
+     "crsMag": 132,
+     "distNm": 14.4
+    },
+    {
+     "fix": "LOPUV",
+     "crsMag": 154,
+     "distNm": 6.6
+    },
+    {
+     "fix": "ANVIX",
+     "altFt": 10000,
+     "crsMag": 124,
+     "distNm": 6.0
+    }
+   ]
+  },
+  {
+   "name": "DAVMO 4F",
+   "runway": "30R",
+   "legs": [
+    {
+     "fix": "DB570"
+    },
+    {
+     "fix": "DB560",
+     "crsMag": 359,
+     "distNm": 3.1
+    },
+    {
+     "fix": "DB576",
+     "altFt": 3000,
+     "speedKt": 220,
+     "crsMag": 359,
+     "distNm": 3.0
+    },
+    {
+     "fix": "DB568",
+     "altFt": 4000,
+     "crsMag": 20,
+     "distNm": 4.0
+    },
+    {
+     "fix": "KUNPI",
+     "crsMag": 20,
+     "distNm": 7.7
+    },
+    {
+     "fix": "OBROG",
+     "crsMag": 33,
+     "distNm": 6.6
+    },
+    {
+     "fix": "DAVMO",
+     "altFt": 12000,
+     "crsMag": 41,
+     "distNm": 15.6
+    }
+   ]
+  },
+  {
+   "name": "DAVMO 4G",
+   "runway": "12R",
+   "legs": [
+    {
+     "fix": "ASTES"
+    },
+    {
+     "fix": "GIRGO",
+     "altFt": 4000,
+     "speedKt": 220,
+     "crsMag": 89,
+     "distNm": 8.5
+    },
+    {
+     "fix": "DB464",
+     "altFt": 7000,
+     "crsMag": 38,
+     "distNm": 12.4
+    },
+    {
+     "fix": "GIVLI",
+     "crsMag": 328,
+     "distNm": 7.0
+    },
+    {
+     "fix": "VEBUL",
+     "crsMag": 320,
+     "distNm": 10.6
+    },
+    {
+     "fix": "DAVMO",
+     "crsMag": 11,
+     "distNm": 16.0
+    }
+   ]
+  },
+  {
+   "name": "EMERU 2F",
+   "runway": "30R",
+   "legs": [
+    {
+     "fix": "DB570"
+    },
+    {
+     "fix": "DB586",
+     "altFt": 2500,
+     "crsMag": 243,
+     "distNm": 4.7
+    },
+    {
+     "fix": "DB587",
+     "altFt": 3500,
+     "speedKt": 220,
+     "crsMag": 243,
+     "distNm": 3.0
+    },
+    {
+     "fix": "DB467",
+     "altFt": 7000,
+     "crsMag": 238,
+     "distNm": 4.7
+    },
+    {
+     "fix": "GINLA",
+     "crsMag": 245,
+     "distNm": 9.7
+    },
+    {
+     "fix": "XARTA",
+     "crsMag": 178,
+     "distNm": 6.9
+    },
+    {
+     "fix": "EMERU",
+     "crsMag": 150,
+     "distNm": 14.7
+    }
+   ]
+  },
+  {
+   "name": "EMERU 2G",
+   "runway": "12R",
+   "legs": [
+    {
+     "fix": "ASTES"
+    },
+    {
+     "fix": "DB451",
+     "crsMag": 209,
+     "distNm": 4.3
+    },
+    {
+     "fix": "DB460",
+     "altFt": 4000,
+     "speedKt": 220,
+     "crsMag": 273,
+     "distNm": 6.2
+    },
+    {
+     "fix": "DB465",
+     "crsMag": 283,
+     "distNm": 4.0
+    },
+    {
+     "fix": "DB467",
+     "altFt": 7000,
+     "crsMag": 283,
+     "distNm": 7.9
+    },
+    {
+     "fix": "GINLA",
+     "crsMag": 245,
+     "distNm": 9.7
+    },
+    {
+     "fix": "XARTA",
+     "crsMag": 178,
+     "distNm": 6.9
+    },
+    {
+     "fix": "EMERU",
+     "crsMag": 150,
+     "distNm": 14.7
+    }
+   ]
+  },
+  {
+   "name": "IVURO 1F",
+   "runway": "30R",
+   "legs": [
+    {
+     "fix": "DB570"
+    },
+    {
+     "fix": "DB560",
+     "crsMag": 359,
+     "distNm": 3.1
+    },
+    {
+     "fix": "DB576",
+     "altFt": 3000,
+     "speedKt": 220,
+     "crsMag": 359,
+     "distNm": 3.0
+    },
+    {
+     "fix": "DB569",
+     "altFt": 4000,
+     "crsMag": 49,
+     "distNm": 4.0
+    },
+    {
+     "fix": "KUPOR",
+     "altFt": 5000,
+     "crsMag": 49,
+     "distNm": 4.1
+    },
+    {
+     "fix": "UKRER",
+     "altFt": 7000,
+     "crsMag": 50,
+     "distNm": 5.5
+    },
+    {
+     "fix": "VAXAB",
+     "altFt": 10000,
+     "crsMag": 120,
+     "distNm": 12.7
+    },
+    {
+     "fix": "LUDEV",
+     "altFt": 11000,
+     "crsMag": 101,
+     "distNm": 4.0
+    },
+    {
+     "fix": "GETID",
+     "crsMag": 101,
+     "distNm": 9.8
+    },
+    {
+     "fix": "IVURO",
+     "crsMag": 101,
+     "distNm": 11.9
+    }
+   ]
+  },
+  {
+   "name": "IVURO 1G",
+   "runway": "12R",
+   "legs": [
+    {
+     "fix": "ASTES"
+    },
+    {
+     "fix": "GIRGO",
+     "altFt": 4000,
+     "speedKt": 220,
+     "crsMag": 89,
+     "distNm": 8.5
+    },
+    {
+     "fix": "DB464",
+     "altFt": 7000,
+     "crsMag": 38,
+     "distNm": 12.4
+    },
+    {
+     "fix": "GETID",
+     "crsMag": 81,
+     "distNm": 9.8
+    },
+    {
+     "fix": "IVURO",
+     "altFt": 10000,
+     "crsMag": 101,
+     "distNm": 11.9
+    }
+   ]
+  },
+  {
+   "name": "KUTLI 4F",
+   "runway": "30R",
+   "legs": [
+    {
+     "fix": "DB570"
+    },
+    {
+     "fix": "DB586",
+     "altFt": 2500,
+     "crsMag": 243,
+     "distNm": 4.7
+    },
+    {
+     "fix": "DB587",
+     "altFt": 3500,
+     "speedKt": 220,
+     "crsMag": 243,
+     "distNm": 3.0
+    },
+    {
+     "fix": "DB467",
+     "altFt": 7000,
+     "crsMag": 238,
+     "distNm": 4.7
+    },
+    {
+     "fix": "GINLA",
+     "altFt": 10000,
+     "crsMag": 245,
+     "distNm": 9.7
+    },
+    {
+     "fix": "XARTA",
+     "altFt": 13000,
+     "crsMag": 178,
+     "distNm": 6.9
+    },
+    {
+     "fix": "KUTLI",
+     "altFt": 16000,
+     "crsMag": 174,
+     "distNm": 9.7
+    }
+   ]
+  },
+  {
+   "name": "KUTLI 4G",
+   "runway": "12R",
+   "legs": [
+    {
+     "fix": "ASTES"
+    },
+    {
+     "fix": "DB451",
+     "crsMag": 209,
+     "distNm": 4.3
+    },
+    {
+     "fix": "DB460",
+     "altFt": 4000,
+     "speedKt": 220,
+     "crsMag": 273,
+     "distNm": 6.2
+    },
+    {
+     "fix": "DB465",
+     "crsMag": 283,
+     "distNm": 4.0
+    },
+    {
+     "fix": "DB467",
+     "altFt": 7000,
+     "crsMag": 283,
+     "distNm": 7.9
+    },
+    {
+     "fix": "GINLA",
+     "altFt": 10000,
+     "crsMag": 245,
+     "distNm": 9.7
+    },
+    {
+     "fix": "XARTA",
+     "altFt": 13000,
+     "crsMag": 178,
+     "distNm": 6.9
+    },
+    {
+     "fix": "KUTLI",
+     "altFt": 16000,
+     "crsMag": 174,
+     "distNm": 9.7
+    }
+   ]
+  },
+  {
+   "name": "MIROT 3F",
+   "runway": "30R",
+   "legs": [
+    {
+     "fix": "DB570"
+    },
+    {
+     "fix": "DB586",
+     "altFt": 2500,
+     "crsMag": 243,
+     "distNm": 4.7
+    },
+    {
+     "fix": "DB587",
+     "altFt": 3500,
+     "speedKt": 220,
+     "crsMag": 243,
+     "distNm": 3.0
+    },
+    {
+     "fix": "DB410",
+     "crsMag": 259,
+     "distNm": 12.0
+    },
+    {
+     "fix": "LOPAP",
+     "crsMag": 263,
+     "distNm": 10.0
+    },
+    {
+     "fix": "MIROT",
+     "crsMag": 245,
+     "distNm": 14.8
+    }
+   ]
+  },
+  {
+   "name": "MIROT 3G",
+   "runway": "12R",
+   "legs": [
+    {
+     "fix": "ASTES"
+    },
+    {
+     "fix": "DB451",
+     "crsMag": 209,
+     "distNm": 4.3
+    },
+    {
+     "fix": "DB460",
+     "altFt": 4000,
+     "speedKt": 220,
+     "crsMag": 273,
+     "distNm": 6.2
+    },
+    {
+     "fix": "DB465",
+     "crsMag": 283,
+     "distNm": 4.0
+    },
+    {
+     "fix": "DB467",
+     "altFt": 7000,
+     "crsMag": 283,
+     "distNm": 7.9
+    },
+    {
+     "fix": "DB463",
+     "crsMag": 256,
+     "distNm": 6.5
+    },
+    {
+     "fix": "LOPAP",
+     "crsMag": 273,
+     "distNm": 11.5
+    },
+    {
+     "fix": "MIROT",
+     "crsMag": 245,
+     "distNm": 14.8
+    }
+   ]
+  },
+  {
+   "name": "NABIX 3F",
+   "runway": "30R",
+   "legs": [
+    {
+     "fix": "DB570"
+    },
+    {
+     "fix": "DB586",
+     "altFt": 2500,
+     "crsMag": 243,
+     "distNm": 4.7
+    },
+    {
+     "fix": "DB587",
+     "altFt": 3500,
+     "speedKt": 220,
+     "crsMag": 243,
+     "distNm": 3.0
+    },
+    {
+     "fix": "DB410",
+     "crsMag": 259,
+     "distNm": 12.0
+    },
+    {
+     "fix": "LOPAP",
+     "crsMag": 263,
+     "distNm": 10.0
+    },
+    {
+     "fix": "NABIX",
+     "crsMag": 271,
+     "distNm": 12.8
+    }
+   ]
+  },
+  {
+   "name": "NABIX 3G",
+   "runway": "12R",
+   "legs": [
+    {
+     "fix": "ASTES"
+    },
+    {
+     "fix": "DB451",
+     "crsMag": 209,
+     "distNm": 4.3
+    },
+    {
+     "fix": "DB460",
+     "altFt": 4000,
+     "speedKt": 220,
+     "crsMag": 273,
+     "distNm": 6.2
+    },
+    {
+     "fix": "DB465",
+     "crsMag": 283,
+     "distNm": 4.0
+    },
+    {
+     "fix": "DB467",
+     "altFt": 7000,
+     "crsMag": 283,
+     "distNm": 7.9
+    },
+    {
+     "fix": "DB463",
+     "crsMag": 256,
+     "distNm": 6.5
+    },
+    {
+     "fix": "LOPAP",
+     "crsMag": 273,
+     "distNm": 11.5
+    },
+    {
+     "fix": "NABIX",
+     "crsMag": 271,
+     "distNm": 12.8
+    }
+   ]
+  },
+  {
+   "name": "RIDAP 2F",
+   "runway": "30R",
+   "legs": [
+    {
+     "fix": "DB570"
+    },
+    {
+     "fix": "DB584",
+     "crsMag": 303,
+     "distNm": 3.6
+    },
+    {
+     "fix": "DB585",
+     "speedKt": 220,
+     "crsMag": 303,
+     "distNm": 3.0
+    },
+    {
+     "fix": "ORLAD",
+     "crsMag": 265,
+     "distNm": 15.6
+    },
+    {
+     "fix": "KIXOG",
+     "crsMag": 285,
+     "distNm": 10.8
+    },
+    {
+     "fix": "RIDAP",
+     "crsMag": 285,
+     "distNm": 5.8
+    }
+   ]
+  },
+  {
+   "name": "RIDAP 3G",
+   "runway": "12R",
+   "legs": [
+    {
+     "fix": "ASTES"
+    },
+    {
+     "fix": "DB451",
+     "crsMag": 209,
+     "distNm": 4.3
+    },
+    {
+     "fix": "DB460",
+     "altFt": 4000,
+     "speedKt": 220,
+     "crsMag": 273,
+     "distNm": 6.2
+    },
+    {
+     "fix": "DB465",
+     "crsMag": 283,
+     "distNm": 4.0
+    },
+    {
+     "fix": "DB466",
+     "altFt": 7000,
+     "crsMag": 299,
+     "distNm": 7.9
+    },
+    {
+     "fix": "DB468",
+     "altFt": 9000,
+     "crsMag": 299,
+     "distNm": 6.4
+    },
+    {
+     "fix": "ORLAD",
+     "crsMag": 299,
+     "distNm": 6.3
+    },
+    {
+     "fix": "KIXOG",
+     "crsMag": 285,
+     "distNm": 10.8
+    },
+    {
+     "fix": "RIDAP",
+     "crsMag": 285,
+     "distNm": 5.8
+    }
+   ]
+  },
+  {
+   "name": "SENPA 2F",
+   "runway": "30R",
+   "legs": [
+    {
+     "fix": "DB570"
+    },
+    {
+     "fix": "DB582",
+     "crsMag": 273,
+     "distNm": 3.0
+    },
+    {
+     "fix": "DB583",
+     "speedKt": 220,
+     "crsMag": 273,
+     "distNm": 3.0
+    },
+    {
+     "fix": "EMOPO",
+     "crsMag": 263,
+     "distNm": 12.9
+    },
+    {
+     "fix": "GIBUR",
+     "crsMag": 266,
+     "distNm": 5.6
+    },
+    {
+     "fix": "IVILI",
+     "crsMag": 266,
+     "distNm": 5.4
+    },
+    {
+     "fix": "SENPA",
+     "crsMag": 283,
+     "distNm": 11.9
+    }
+   ]
+  },
+  {
+   "name": "SENPA 3G",
+   "runway": "12R",
+   "legs": [
+    {
+     "fix": "ASTES"
+    },
+    {
+     "fix": "DB451",
+     "crsMag": 209,
+     "distNm": 4.3
+    },
+    {
+     "fix": "DB460",
+     "altFt": 4000,
+     "speedKt": 220,
+     "crsMag": 273,
+     "distNm": 6.2
+    },
+    {
+     "fix": "DB465",
+     "crsMag": 283,
+     "distNm": 4.0
+    },
+    {
+     "fix": "DB467",
+     "altFt": 7000,
+     "crsMag": 283,
+     "distNm": 7.9
+    },
+    {
+     "fix": "DB461",
+     "crsMag": 283,
+     "distNm": 4.6
+    },
+    {
+     "fix": "IVATU",
+     "crsMag": 281,
+     "distNm": 6.3
+    },
+    {
+     "fix": "IVILI",
+     "crsMag": 281,
+     "distNm": 8.4
+    },
+    {
+     "fix": "SENPA",
+     "crsMag": 283,
+     "distNm": 11.9
+    }
+   ]
+  }
+ ],
+ "approaches": [
+  {
+   "name": "ILS 30L",
+   "runway": "30L",
+   "transitions": {
+    "ULDOT": [
+     {
+      "fix": "ULDOT",
+      "altFt": 2000,
+      "speedKt": 185
+     }
+    ]
+   },
+   "final": [
+    {
+     "fix": "SEDPO",
+     "altFt": 2000,
+     "speedKt": 185
+    },
+    {
+     "fix": "MODUS",
+     "altFt": 2000,
+     "speedKt": 185,
+     "crsMag": 299,
+     "distNm": 5.0
+    }
+   ],
+   "missed": {
+    "altFt": 3000,
+    "fix": "EGNOT",
+    "holdInbound": 106.3,
+    "holdTurn": "R"
+   }
+  },
+  {
+   "name": "ILS 12L",
+   "runway": "12L",
+   "transitions": {
+    "REREK": [
+     {
+      "fix": "REREK",
+      "altFt": 2000,
+      "speedKt": 185
+     }
+    ]
+   },
+   "final": [
+    {
+     "fix": "UKRIM",
+     "altFt": 2000,
+     "speedKt": 185
+    },
+    {
+     "fix": "DB612",
+     "altFt": 2000,
+     "speedKt": 185,
+     "crsMag": 119,
+     "distNm": 5.8
+    }
+   ],
+   "missed": {
+    "altFt": 3000,
+    "fix": "TALTU",
+    "holdInbound": 286.4,
+    "holdTurn": "L"
+   }
+  }
+ ],
+ "airlines": [
+  {
+   "icao": "UAE",
+   "telephony": "Emirates",
+   "types": [
+    "B77W",
+    "A359"
+   ],
+   "weight": 30,
+   "routes": {
+    "EGLL": 6,
+    "VABB": 5,
+    "VIDP": 4,
+    "OEJN": 3,
+    "OERK": 3,
+    "LFPG": 3,
+    "EDDF": 3,
+    "YSSY": 2,
+    "WSSS": 3,
+    "VHHH": 2,
+    "VTBS": 3,
+    "OPKC": 3,
+    "OPLA": 2,
+    "VOBL": 2,
+    "VOMM": 2,
+    "VOCI": 2,
+    "KJFK": 2,
+    "HECA": 3,
+    "OLBA": 2,
+    "LTFM": 2,
+    "UUDD": 2,
+    "LIRF": 2,
+    "LEMD": 1,
+    "EHAM": 2,
+    "LSZH": 1,
+    "FAOR": 2,
+    "HKJK": 2,
+    "RJTT": 1,
+    "ZBAA": 1,
+    "ZSPD": 1,
+    "OKKK": 2,
+    "OEDF": 2,
+    "VCBI": 2,
+    "VRMM": 2,
+    "OJAI": 2,
+    "ORBI": 1
+   },
+   "numberRanges": [
+    [
+     1,
+     999,
+     1
+    ]
+   ],
+   "suffixShare": 0.05
+  },
+  {
+   "icao": "FDB",
+   "telephony": "Skydubai",
+   "types": [
+    "B38M",
+    "B738"
+   ],
+   "weight": 22,
+   "routes": {
+    "OKKK": 4,
+    "OEDF": 4,
+    "OERK": 3,
+    "OEJN": 2,
+    "OOMS": 3,
+    "OBBI": 3,
+    "OTHH": 3,
+    "OPKC": 3,
+    "OPIS": 2,
+    "VIDP": 1,
+    "VABB": 1,
+    "VCBI": 2,
+    "VGHS": 2,
+    "VNKT": 2,
+    "UZTT": 2,
+    "UAAA": 2,
+    "UBBB": 3,
+    "UGTB": 3,
+    "UDYZ": 2,
+    "UUWW": 3,
+    "USSS": 1,
+    "UWKD": 1,
+    "LTFM": 2,
+    "OJAI": 2,
+    "OLBA": 2,
+    "ORBI": 3,
+    "ORER": 2,
+    "HECA": 1,
+    "HAAB": 2,
+    "HBBA": 1,
+    "HTDA": 2,
+    "HUEN": 2,
+    "OIII": 2,
+    "LYBE": 1,
+    "LBSF": 1,
+    "LROP": 1
+   },
+   "numberRanges": [
+    [
+     1,
+     999,
+     1
+    ],
+    [
+     1000,
+     1999,
+     1
+    ]
+   ],
+   "suffixShare": 0
+  },
+  {
+   "icao": "IGO",
+   "telephony": "Ifly",
+   "types": [
+    "A320",
+    "A20N",
+    "A321"
+   ],
+   "weight": 6,
+   "routes": {
+    "VABB": 3,
+    "VIDP": 3,
+    "VOCI": 2,
+    "VOBL": 2,
+    "VOHS": 2,
+    "VOMM": 2,
+    "VECC": 1,
+    "VAAH": 1,
+    "VOCL": 1,
+    "VOCB": 1
+   },
+   "numberRanges": [
+    [
+     1400,
+     1499,
+     3
+    ],
+    [
+     1,
+     99,
+     1
+    ]
+   ],
+   "suffixShare": 0
+  },
+  {
+   "icao": "AIC",
+   "telephony": "Air India",
+   "types": [
+    "A320",
+    "A321",
+    "B789"
+   ],
+   "weight": 4,
+   "routes": {
+    "VIDP": 5,
+    "VABB": 3,
+    "VOCI": 1
+   },
+   "numberRanges": [
+    [
+     900,
+     999,
+     1
+    ]
+   ],
+   "suffixShare": 0
+  },
+  {
+   "icao": "AXB",
+   "telephony": "Express India",
+   "types": [
+    "B738",
+    "B38M"
+   ],
+   "weight": 3,
+   "routes": {
+    "VOCL": 2,
+    "VOCI": 2,
+    "VOTV": 1,
+    "VOCB": 1,
+    "VOTR": 1,
+    "VAPO": 1
+   },
+   "numberRanges": [
+    [
+     700,
+     899,
+     1
+    ]
+   ],
+   "suffixShare": 0
+  },
+  {
+   "icao": "SVA",
+   "telephony": "Saudia",
+   "types": [
+    "A320",
+    "A321",
+    "B789"
+   ],
+   "weight": 4,
+   "routes": {
+    "OEJN": 4,
+    "OERK": 5,
+    "OEDF": 1
+   },
+   "numberRanges": [
+    [
+     550,
+     599,
+     1
+    ]
+   ],
+   "suffixShare": 0
+  },
+  {
+   "icao": "GFA",
+   "telephony": "Gulf Air",
+   "types": [
+    "A320",
+    "A321"
+   ],
+   "weight": 2,
+   "routes": {
+    "OBBI": 1
+   },
+   "numberRanges": [
+    [
+     500,
+     519,
+     1
+    ]
+   ],
+   "suffixShare": 0
+  },
+  {
+   "icao": "KAC",
+   "telephony": "Kuwaiti",
+   "types": [
+    "A320",
+    "A330"
+   ],
+   "weight": 2,
+   "routes": {
+    "OKKK": 1
+   },
+   "numberRanges": [
+    [
+     671,
+     678,
+     1
+    ]
+   ],
+   "suffixShare": 0
+  },
+  {
+   "icao": "OMA",
+   "telephony": "Oman Air",
+   "types": [
+    "B738",
+    "B38M"
+   ],
+   "weight": 2,
+   "routes": {
+    "OOMS": 3,
+    "OOSA": 1
+   },
+   "numberRanges": [
+    [
+     601,
+     619,
+     1
+    ]
+   ],
+   "suffixShare": 0
+  },
+  {
+   "icao": "QTR",
+   "telephony": "Qatari",
+   "types": [
+    "A320",
+    "B789",
+    "B77W",
+    "A359"
+   ],
+   "weight": 3,
+   "routes": {
+    "OTHH": 1
+   },
+   "numberRanges": [
+    [
+     1000,
+     1029,
+     1
+    ]
+   ],
+   "suffixShare": 0
+  },
+  {
+   "icao": "BAW",
+   "telephony": "Speedbird",
+   "types": [
+    "B789",
+    "B77W"
+   ],
+   "weight": 2,
+   "routes": {
+    "EGLL": 1
+   },
+   "numberRanges": [
+    [
+     104,
+     109,
+     1
+    ]
+   ],
+   "suffixShare": 0
+  },
+  {
+   "icao": "DLH",
+   "telephony": "Lufthansa",
+   "types": [
+    "A330",
+    "A359",
+    "B789"
+   ],
+   "weight": 1,
+   "routes": {
+    "EDDF": 2,
+    "EDDM": 1
+   },
+   "numberRanges": [
+    [
+     630,
+     639,
+     1
+    ]
+   ],
+   "suffixShare": 0
+  },
+  {
+   "icao": "THY",
+   "telephony": "Turkish",
+   "types": [
+    "A321",
+    "A330",
+    "B77W"
+   ],
+   "weight": 2,
+   "routes": {
+    "LTFM": 1
+   },
+   "numberRanges": [
+    [
+     757,
+     767,
+     1
+    ]
+   ],
+   "suffixShare": 0
+  },
+  {
+   "icao": "PIA",
+   "telephony": "Pakistan",
+   "types": [
+    "A320",
+    "B77W"
+   ],
+   "weight": 2,
+   "routes": {
+    "OPKC": 2,
+    "OPLA": 2,
+    "OPIS": 1,
+    "OPPS": 1,
+    "OPMT": 1
+   },
+   "numberRanges": [
+    [
+     200,
+     299,
+     1
+    ]
+   ],
+   "suffixShare": 0
+  },
+  {
+   "icao": "MSR",
+   "telephony": "Egyptair",
+   "types": [
+    "B738",
+    "A321",
+    "B789"
+   ],
+   "weight": 2,
+   "routes": {
+    "HECA": 1
+   },
+   "numberRanges": [
+    [
+     910,
+     915,
+     1
+    ]
+   ],
+   "suffixShare": 0
+  },
+  {
+   "icao": "RJA",
+   "telephony": "Jordanian",
+   "types": [
+    "A320",
+    "A321",
+    "B789"
+   ],
+   "weight": 1,
+   "routes": {
+    "OJAI": 1
+   },
+   "numberRanges": [
+    [
+     610,
+     615,
+     1
+    ]
+   ],
+   "suffixShare": 0
+  },
+  {
+   "icao": "MEA",
+   "telephony": "Cedar Jet",
+   "types": [
+    "A321",
+    "A20N"
+   ],
+   "weight": 1,
+   "routes": {
+    "OLBA": 1
+   },
+   "numberRanges": [
+    [
+     426,
+     429,
+     1
+    ]
+   ],
+   "suffixShare": 0
+  },
+  {
+   "icao": "UBG",
+   "telephony": "Bangla Star",
+   "types": [
+    "B738"
+   ],
+   "weight": 1,
+   "routes": {
+    "VGHS": 3,
+    "VGEG": 1
+   },
+   "numberRanges": [
+    [
+     341,
+     348,
+     1
+    ]
+   ],
+   "suffixShare": 0
+  },
+  {
+   "icao": "BBC",
+   "telephony": "Bangladesh",
+   "types": [
+    "B738",
+    "B789"
+   ],
+   "weight": 1,
+   "routes": {
+    "VGHS": 3,
+    "VGEG": 1,
+    "VGSY": 1
+   },
+   "numberRanges": [
+    [
+     147,
+     148,
+     1
+    ],
+    [
+     347,
+     348,
+     1
+    ]
+   ],
+   "suffixShare": 0
+  },
+  {
+   "icao": "ALK",
+   "telephony": "Srilankan",
+   "types": [
+    "A320",
+    "A321",
+    "A330"
+   ],
+   "weight": 1,
+   "routes": {
+    "VCBI": 1
+   },
+   "numberRanges": [
+    [
+     225,
+     232,
+     1
+    ]
+   ],
+   "suffixShare": 0
+  },
+  {
+   "icao": "UZB",
+   "telephony": "Uzbek",
+   "types": [
+    "A20N",
+    "A321"
+   ],
+   "weight": 1,
+   "routes": {
+    "UZTT": 3,
+    "UZSS": 1
+   },
+   "numberRanges": [
+    [
+     605,
+     606,
+     1
+    ]
+   ],
+   "suffixShare": 0
+  },
+  {
+   "icao": "CES",
+   "telephony": "China Eastern",
+   "types": [
+    "A330",
+    "A359"
+   ],
+   "weight": 1,
+   "routes": {
+    "ZSPD": 2,
+    "ZPPP": 1
+   },
+   "numberRanges": [
+    [
+     201,
+     272,
+     1
+    ]
+   ],
+   "suffixShare": 0
+  },
+  {
+   "icao": "ETH",
+   "telephony": "Ethiopian",
+   "types": [
+    "B738",
+    "B38M",
+    "A359"
+   ],
+   "weight": 1,
+   "routes": {
+    "HAAB": 1
+   },
+   "numberRanges": [
+    [
+     600,
+     613,
+     1
+    ]
+   ],
+   "suffixShare": 0
+  },
+  {
+   "icao": "KLM",
+   "telephony": "KLM",
+   "types": [
+    "B789",
+    "B77W"
+   ],
+   "weight": 1,
+   "routes": {
+    "EHAM": 1
+   },
+   "numberRanges": [
+    [
+     427,
+     428,
+     1
+    ]
+   ],
+   "suffixShare": 0
+  },
+  {
+   "icao": "SIA",
+   "telephony": "Singapore",
+   "types": [
+    "A359"
+   ],
+   "weight": 1,
+   "routes": {
+    "WSSS": 1
+   },
+   "numberRanges": [
+    [
+     494,
+     495,
+     1
+    ]
+   ],
+   "suffixShare": 0
+  }
+ ],
+ "airports": [
+  {
+   "icao": "EDDF",
+   "iata": "FRA",
+   "city": "Frankfurt am Main",
+   "lat": 50.026706,
+   "lon": 8.55835
+  },
+  {
+   "icao": "EDDM",
+   "iata": "MUC",
+   "city": "Munich",
+   "lat": 48.353802,
+   "lon": 11.7861
+  },
+  {
+   "icao": "EGLL",
+   "iata": "LHR",
+   "city": "London",
+   "lat": 51.470748,
+   "lon": -0.459909
+  },
+  {
+   "icao": "EHAM",
+   "iata": "AMS",
+   "city": "Amsterdam",
+   "lat": 52.308601,
+   "lon": 4.76389
+  },
+  {
+   "icao": "FAOR",
+   "iata": "JNB",
+   "city": "Johannesburg",
+   "lat": -26.140081,
+   "lon": 28.246801
+  },
+  {
+   "icao": "HAAB",
+   "iata": "ADD",
+   "city": "Addis Ababa",
+   "lat": 8.97789,
+   "lon": 38.799301
+  },
+  {
+   "icao": "HBBA",
+   "iata": "BJM",
+   "city": "Bujumbura",
+   "lat": -3.32402,
+   "lon": 29.318501
+  },
+  {
+   "icao": "HECA",
+   "iata": "CAI",
+   "city": "Cairo",
+   "lat": 30.111534,
+   "lon": 31.396694
+  },
+  {
+   "icao": "HKJK",
+   "iata": "NBO",
+   "city": "Nairobi",
+   "lat": -1.318886,
+   "lon": 36.928233
+  },
+  {
+   "icao": "HTDA",
+   "iata": "DAR",
+   "city": "Dar es Salaam",
+   "lat": -6.873499,
+   "lon": 39.207288
+  },
+  {
+   "icao": "HUEN",
+   "iata": "EBB",
+   "city": "Entebbe",
+   "lat": 0.042386,
+   "lon": 32.443501
+  },
+  {
+   "icao": "KJFK",
+   "iata": "JFK",
+   "city": "New York",
+   "lat": 40.639447,
+   "lon": -73.779317
+  },
+  {
+   "icao": "LBSF",
+   "iata": "SOF",
+   "city": "Sofia",
+   "lat": 42.696357,
+   "lon": 23.417671
+  },
+  {
+   "icao": "LEMD",
+   "iata": "MAD",
+   "city": "Madrid",
+   "lat": 40.493407,
+   "lon": -3.572249
+  },
+  {
+   "icao": "LFPG",
+   "iata": "CDG",
+   "city": "Paris (Roissy-en-France, Val-d'Oise)",
+   "lat": 49.00896,
+   "lon": 2.554117
+  },
+  {
+   "icao": "LIRF",
+   "iata": "FCO",
+   "city": "Rome",
+   "lat": 41.804532,
+   "lon": 12.251998
+  },
+  {
+   "icao": "LROP",
+   "iata": "OTP",
+   "city": "Otopeni",
+   "lat": 44.571792,
+   "lon": 26.103285
+  },
+  {
+   "icao": "LSZH",
+   "iata": "ZRH",
+   "city": "Zurich",
+   "lat": 47.458056,
+   "lon": 8.548056
+  },
+  {
+   "icao": "LTFM",
+   "iata": "IST",
+   "city": "Istanbul",
+   "lat": 41.274874,
+   "lon": 28.732136
+  },
+  {
+   "icao": "LYBE",
+   "iata": "BEG",
+   "city": "Belgrade",
+   "lat": 44.818401,
+   "lon": 20.309099
+  },
+  {
+   "icao": "OBBI",
+   "iata": "BAH",
+   "city": "Manama",
+   "lat": 26.267295,
+   "lon": 50.63764
+  },
+  {
+   "icao": "OEDF",
+   "iata": "DMM",
+   "city": "Ad Dammam",
+   "lat": 26.4691,
+   "lon": 49.798209
+  },
+  {
+   "icao": "OEJN",
+   "iata": "JED",
+   "city": "Jeddah",
+   "lat": 21.680241,
+   "lon": 39.157436
+  },
+  {
+   "icao": "OERK",
+   "iata": "RUH",
+   "city": "Riyadh",
+   "lat": 24.9576,
+   "lon": 46.698799
+  },
+  {
+   "icao": "OIII",
+   "iata": "THR",
+   "city": "Tehran",
+   "lat": 35.689175,
+   "lon": 51.314392
+  },
+  {
+   "icao": "OJAI",
+   "iata": "AMM",
+   "city": "Amman",
+   "lat": 31.722601,
+   "lon": 35.993198
+  },
+  {
+   "icao": "OKKK",
+   "iata": "KWI",
+   "city": "Kuwait City",
+   "lat": 29.224487,
+   "lon": 47.969813
+  },
+  {
+   "icao": "OLBA",
+   "iata": "BEY",
+   "city": "Beirut",
+   "lat": 33.819833,
+   "lon": 35.487443
+  },
+  {
+   "icao": "OOMS",
+   "iata": "MCT",
+   "city": "Muscat/Seeb",
+   "lat": 23.600218,
+   "lon": 58.285268
+  },
+  {
+   "icao": "OOSA",
+   "iata": "SLL",
+   "city": "Salalah",
+   "lat": 17.0387,
+   "lon": 54.091301
+  },
+  {
+   "icao": "OPIS",
+   "iata": "ISB",
+   "city": "Attock",
+   "lat": 33.549,
+   "lon": 72.82566
+  },
+  {
+   "icao": "OPKC",
+   "iata": "KHI",
+   "city": "Karachi",
+   "lat": 24.9065,
+   "lon": 67.160797
+  },
+  {
+   "icao": "OPLA",
+   "iata": "LHE",
+   "city": "Lahore",
+   "lat": 31.521601,
+   "lon": 74.403603
+  },
+  {
+   "icao": "OPMT",
+   "iata": "MUX",
+   "city": "Multan",
+   "lat": 30.203199,
+   "lon": 71.419098
+  },
+  {
+   "icao": "OPPS",
+   "iata": "PEW",
+   "city": "Peshawar",
+   "lat": 33.9939,
+   "lon": 71.514603
+  },
+  {
+   "icao": "ORBI",
+   "iata": "BGW",
+   "city": "Baghdad",
+   "lat": 33.262501,
+   "lon": 44.2346
+  },
+  {
+   "icao": "ORER",
+   "iata": "EBL",
+   "city": "Arbil",
+   "lat": 36.236047,
+   "lon": 43.946615
+  },
+  {
+   "icao": "OTHH",
+   "iata": "DOH",
+   "city": "Doha",
+   "lat": 25.273056,
+   "lon": 51.608056
+  },
+  {
+   "icao": "RJTT",
+   "iata": "HND",
+   "city": "Tokyo",
+   "lat": 35.549678,
+   "lon": 139.786958
+  },
+  {
+   "icao": "UAAA",
+   "iata": "ALA",
+   "city": "Almaty",
+   "lat": 43.354267,
+   "lon": 77.042828
+  },
+  {
+   "icao": "UBBB",
+   "iata": "GYD",
+   "city": "Baku",
+   "lat": 40.47278,
+   "lon": 50.050931
+  },
+  {
+   "icao": "UDYZ",
+   "iata": "EVN",
+   "city": "Yerevan",
+   "lat": 40.148941,
+   "lon": 44.397887
+  },
+  {
+   "icao": "UGTB",
+   "iata": "TBS",
+   "city": "Tbilisi",
+   "lat": 41.669201,
+   "lon": 44.9547
+  },
+  {
+   "icao": "USSS",
+   "iata": "SVX",
+   "city": "Yekaterinburg",
+   "lat": 56.743099,
+   "lon": 60.8027
+  },
+  {
+   "icao": "UUDD",
+   "iata": "DME",
+   "city": "Moscow",
+   "lat": 55.408798,
+   "lon": 37.9063
+  },
+  {
+   "icao": "UUWW",
+   "iata": "VKO",
+   "city": "Moscow",
+   "lat": 55.591499,
+   "lon": 37.261501
+  },
+  {
+   "icao": "UWKD",
+   "iata": "KZN",
+   "city": "Kazan",
+   "lat": 55.606201,
+   "lon": 49.278702
+  },
+  {
+   "icao": "UZSS",
+   "iata": "SKD",
+   "city": "Samarkand",
+   "lat": 39.701842,
+   "lon": 66.981467
+  },
+  {
+   "icao": "UZTT",
+   "iata": "TAS",
+   "city": "Tashkent",
+   "lat": 41.2579,
+   "lon": 69.281197
+  },
+  {
+   "icao": "VAAH",
+   "iata": "AMD",
+   "city": "Ahmedabad",
+   "lat": 23.0772,
+   "lon": 72.634697
+  },
+  {
+   "icao": "VABB",
+   "iata": "BOM",
+   "city": "Mumbai",
+   "lat": 19.088699,
+   "lon": 72.867897
+  },
+  {
+   "icao": "VAPO",
+   "iata": "PNQ",
+   "city": "Pune",
+   "lat": 18.5821,
+   "lon": 73.919701
+  },
+  {
+   "icao": "VCBI",
+   "iata": "CMB",
+   "city": "Colombo",
+   "lat": 7.18076,
+   "lon": 79.884102
+  },
+  {
+   "icao": "VECC",
+   "iata": "CCU",
+   "city": "Kolkata",
+   "lat": 22.654012,
+   "lon": 88.44765
+  },
+  {
+   "icao": "VGEG",
+   "iata": "CGP",
+   "city": "Chattogram (Chittagong)",
+   "lat": 22.249599,
+   "lon": 91.813301
+  },
+  {
+   "icao": "VGHS",
+   "iata": "DAC",
+   "city": "Dhaka",
+   "lat": 23.843347,
+   "lon": 90.397783
+  },
+  {
+   "icao": "VGSY",
+   "iata": "ZYL",
+   "city": "Sylhet",
+   "lat": 24.963993,
+   "lon": 91.864749
+  },
+  {
+   "icao": "VHHH",
+   "iata": "HKG",
+   "city": "Hong Kong",
+   "lat": 22.31184,
+   "lon": 113.914862
+  },
+  {
+   "icao": "VIDP",
+   "iata": "DEL",
+   "city": "New Delhi",
+   "lat": 28.55563,
+   "lon": 77.09519
+  },
+  {
+   "icao": "VNKT",
+   "iata": "KTM",
+   "city": "Kathmandu",
+   "lat": 27.6966,
+   "lon": 85.3591
+  },
+  {
+   "icao": "VOBL",
+   "iata": "BLR",
+   "city": "Bengaluru",
+   "lat": 13.1979,
+   "lon": 77.706299
+  },
+  {
+   "icao": "VOCB",
+   "iata": "CJB",
+   "city": "Coimbatore",
+   "lat": 11.03,
+   "lon": 77.043404
+  },
+  {
+   "icao": "VOCI",
+   "iata": "COK",
+   "city": "Kochi",
+   "lat": 10.151047,
+   "lon": 76.400838
+  },
+  {
+   "icao": "VOCL",
+   "iata": "CCJ",
+   "city": "Calicut",
+   "lat": 11.135996,
+   "lon": 75.955152
+  },
+  {
+   "icao": "VOHS",
+   "iata": "HYD",
+   "city": "Hyderabad",
+   "lat": 17.231318,
+   "lon": 78.429855
+  },
+  {
+   "icao": "VOMM",
+   "iata": "MAA",
+   "city": "Chennai",
+   "lat": 12.990005,
+   "lon": 80.169296
+  },
+  {
+   "icao": "VOTR",
+   "iata": "TRZ",
+   "city": "Tiruchirappalli",
+   "lat": 10.762915,
+   "lon": 78.717741
+  },
+  {
+   "icao": "VOTV",
+   "iata": "TRV",
+   "city": "Thiruvananthapuram",
+   "lat": 8.481889,
+   "lon": 76.920029
+  },
+  {
+   "icao": "VRMM",
+   "iata": "MLE",
+   "city": "Mal\u00e9",
+   "lat": 4.19183,
+   "lon": 73.529099
+  },
+  {
+   "icao": "VTBS",
+   "iata": "BKK",
+   "city": "Bangkok",
+   "lat": 13.6811,
+   "lon": 100.747002
+  },
+  {
+   "icao": "WSSS",
+   "iata": "SIN",
+   "city": "Singapore",
+   "lat": 1.35019,
+   "lon": 103.994003
+  },
+  {
+   "icao": "YSSY",
+   "iata": "SYD",
+   "city": "Sydney (Mascot)",
+   "lat": -33.946098,
+   "lon": 151.177002
+  },
+  {
+   "icao": "ZBAA",
+   "iata": "PEK",
+   "city": "Beijing",
+   "lat": 40.077349,
+   "lon": 116.596702
+  },
+  {
+   "icao": "ZPPP",
+   "iata": "KMG",
+   "city": "Kunming",
+   "lat": 25.110313,
+   "lon": 102.936743
+  },
+  {
+   "icao": "ZSPD",
+   "iata": "PVG",
+   "city": "Shanghai (Pudong)",
+   "lat": 31.1434,
+   "lon": 121.805
+  }
+ ],
+ "notes": {
+  "_note": "Source: UAE eAIP (GCAA), OMDB AD 2 and ENR 4.4, AIRAC AMDT 12/2026 effective 26 NOV 2026 (package 2026-P12), https://www.gcaa.gov.ae/en/ais/AIPHtmlFiles/AIP/Current/UAE_AIP.html . AIRAC AMDT 01/2027 (effective 21 JAN 2027) was not used. Runway thresholds, ends, elevations and localisers are AD 2.12/2.19, fixes ENR 4.4. Not for real navigation.",
+  "_starNote": "STARs: IMPED 3C, LORID 4C, PUVAL 5C, VUTEB 4C (RWY 30L) and IMPED 3E, LORID 1E, PUVAL 2E, VUTEB 3B (RWY 12L), from the AD 2.22.5 coding tables, flown complete including the downwind extensions (real typical distances are shorter because ATC vectors). At-or-below and at-or-above levels are used as targets. DATOB and the other night or alternate variants are left out. Published holds are left out.",
+  "_sidNote": "SIDs: all nine directions of AD 2.22.4 (ANVIX, DAVMO, EMERU, IVURO, KUTLI, MIROT, NABIX, RIDAP, SENPA), F series off RWY 30R and G series off RWY 12R (published for both 12L and 12R). The initial course-to-altitude leg is left out; each SID starts at its first fix.",
+  "_approachNote": "ILS 30L and ILS 12L from the AD 2.22.6.3 coding tables. Transition: the published IF (ULDOT, REREK); final: the next two published fixes (SEDPO, MODUS; UKRIM, DB612). Missed approach goes direct to the published holding fix (EGNOT, TALTU), intermediate points left out.",
+  "_runwayUseNote": "AD 2.23.9: segregated parallel operations, standard arrival runways 30L and 12L. Direction 30: arrivals 30L, departures 30R, as published. Direction 12: arrivals 12L, departures 12R, as published (not the mirror image of direction 30).",
+  "_trafficNote": "Airlines, weights, routes and flight number ranges are an approximation for a game, not a schedule. The Airbus A380, a large share of Emirates traffic, is not among the simulator types."
+ },
+ "ground": {
+  "airlineTerminals": {
+   "UAE": "T3",
+   "FDB": "T2",
+   "_default": "T1"
+  },
+  "standPattern": "^[ABCDEF]\\d{1,2}[LR]?$",
+  "standGroupByTerminal": true,
+  "terminalGroups": [
+   [
+    "Concourse [ABC]|Terminal 3",
+    "T3"
+   ],
+   [
+    "Terminal 1|Concourse D",
+    "T1"
+   ],
+   [
+    "Terminal 2",
+    "T2"
+   ]
+  ],
+  "skipTerminals": "^$|Royal",
+  "maxTerminalNm": 0.6,
+  "note": "Passenger stands of aprons A-F; cargo, general aviation and remote stands (G, H, Q, S) left out."
+ }
+}

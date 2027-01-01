@@ -1,0 +1,83 @@
+[
+ {
+  "code": "A320",
+  "vmin": 140,
+  "vmax": 320,
+  "vapp": 135,
+  "climb_fpm": 2200,
+  "descent_fpm": 2000,
+  "heavy": false
+ },
+ {
+  "code": "A321",
+  "vmin": 145,
+  "vmax": 320,
+  "vapp": 140,
+  "climb_fpm": 2000,
+  "descent_fpm": 2000,
+  "heavy": false
+ },
+ {
+  "code": "B738",
+  "vmin": 145,
+  "vmax": 320,
+  "vapp": 145,
+  "climb_fpm": 2200,
+  "descent_fpm": 2000,
+  "heavy": false
+ },
+ {
+  "code": "A330",
+  "vmin": 150,
+  "vmax": 320,
+  "vapp": 140,
+  "climb_fpm": 1800,
+  "descent_fpm": 1800,
+  "heavy": true
+ },
+ {
+  "code": "B789",
+  "vmin": 150,
+  "vmax": 320,
+  "vapp": 145,
+  "climb_fpm": 1800,
+  "descent_fpm": 1800,
+  "heavy": true
+ },
+ {
+  "code": "A20N",
+  "vmin": 140,
+  "vmax": 320,
+  "vapp": 135,
+  "climb_fpm": 2200,
+  "descent_fpm": 2000,
+  "heavy": false
+ },
+ {
+  "code": "B38M",
+  "vmin": 145,
+  "vmax": 320,
+  "vapp": 145,
+  "climb_fpm": 2200,
+  "descent_fpm": 2000,
+  "heavy": false
+ },
+ {
+  "code": "A359",
+  "vmin": 150,
+  "vmax": 320,
+  "vapp": 140,
+  "climb_fpm": 1900,
+  "descent_fpm": 1800,
+  "heavy": true
+ },
+ {
+  "code": "B77W",
+  "vmin": 155,
+  "vmax": 320,
+  "vapp": 149,
+  "climb_fpm": 1800,
+  "descent_fpm": 1800,
+  "heavy": true
+ }
+]

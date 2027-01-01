@@ -5,3 +5,4 @@ build/
 local.properties
 ml/model.pt
 ml/__pycache__/
+/tools/airports/work/

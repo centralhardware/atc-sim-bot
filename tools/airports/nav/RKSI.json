@@ -1,0 +1,4010 @@
+{
+ "icao": "RKSI",
+ "iata": "ICN",
+ "city": "Seoul",
+ "approachCall": "Seoul Approach",
+ "departureCall": "Seoul Departure",
+ "towerCall": "Incheon Tower",
+ "towerFreqs": {
+  "15L": "118.2",
+  "15R": "118.2",
+  "33L": "118.2",
+  "33R": "118.2",
+  "16L": "118.8",
+  "16R": "118.8",
+  "34L": "118.8",
+  "34R": "118.8",
+  "": "118.2"
+ },
+ "credit": "Navdata: Republic of Korea AIP",
+ "arp": {
+  "lat": 37.4625,
+  "lon": 126.439167
+ },
+ "magVar": -9.0,
+ "primaryTrack": 324.7,
+ "runways": [
+  {
+   "id": "33R",
+   "lat": 37.456381,
+   "lon": 126.464672,
+   "elevationFt": 23,
+   "endLat": 37.483944,
+   "endLon": 126.440156,
+   "ldaM": 3750,
+   "active": true,
+   "departureShare": 0,
+   "locLat": 37.486111,
+   "locLon": 126.438222
+  },
+  {
+   "id": "15L",
+   "lat": 37.483944,
+   "lon": 126.440156,
+   "elevationFt": 23,
+   "endLat": 37.456381,
+   "endLon": 126.464672,
+   "ldaM": 3750,
+   "active": false,
+   "departureShare": 0,
+   "locLat": 37.454194,
+   "locLon": 126.466583
+  },
+  {
+   "id": "33L",
+   "lat": 37.454225,
+   "lon": 126.460856,
+   "elevationFt": 23,
+   "endLat": 37.481789,
+   "endLon": 126.436339,
+   "ldaM": 3750,
+   "active": false,
+   "departureShare": 0.5,
+   "locLat": 37.483944,
+   "locLon": 126.434417
+  },
+  {
+   "id": "15R",
+   "lat": 37.481789,
+   "lon": 126.436339,
+   "elevationFt": 23,
+   "endLat": 37.454225,
+   "endLon": 126.460856,
+   "ldaM": 3750,
+   "active": false,
+   "departureShare": 0,
+   "locLat": 37.452056,
+   "locLon": 126.462778
+  },
+  {
+   "id": "34L",
+   "lat": 37.44125,
+   "lon": 126.437903,
+   "elevationFt": 23,
+   "endLat": 37.468808,
+   "endLon": 126.413383,
+   "ldaM": 3750,
+   "active": true,
+   "departureShare": 0,
+   "locLat": 37.470972,
+   "locLon": 126.411417
+  },
+  {
+   "id": "16R",
+   "lat": 37.468808,
+   "lon": 126.413383,
+   "elevationFt": 23,
+   "endLat": 37.44125,
+   "endLon": 126.437903,
+   "ldaM": 3750,
+   "active": false,
+   "departureShare": 0,
+   "locLat": 37.439056,
+   "locLon": 126.439833
+  },
+  {
+   "id": "34R",
+   "lat": 37.443414,
+   "lon": 126.441728,
+   "elevationFt": 23,
+   "endLat": 37.472808,
+   "endLon": 126.415572,
+   "ldaM": 4000,
+   "active": false,
+   "departureShare": 0.5,
+   "locLat": 37.474972,
+   "locLon": 126.413639
+  },
+  {
+   "id": "16L",
+   "lat": 37.472808,
+   "lon": 126.415572,
+   "elevationFt": 23,
+   "endLat": 37.443414,
+   "endLon": 126.441728,
+   "ldaM": 4000,
+   "active": false,
+   "departureShare": 0,
+   "locLat": 37.44125,
+   "locLon": 126.443639
+  }
+ ],
+ "closedRunways": [],
+ "fixes": [
+  {
+   "name": "AD020",
+   "lat": 37.579194,
+   "lon": 126.355278,
+   "entry": false,
+   "approximate": false
+  },
+  {
+   "name": "AD050",
+   "lat": 37.579639,
+   "lon": 126.2085,
+   "entry": false,
+   "approximate": false
+  },
+  {
+   "name": "ANPEM",
+   "lat": 37.628833,
+   "lon": 126.630167,
+   "entry": false,
+   "approximate": false
+  },
+  {
+   "name": "AP140",
+   "lat": 37.404694,
+   "lon": 125.755944,
+   "entry": false,
+   "approximate": false
+  },
+  {
+   "name": "ATNER",
+   "lat": 37.104417,
+   "lon": 126.314583,
+   "entry": false,
+   "approximate": false
+  },
+  {
+   "name": "BELTU",
+   "lat": 37.205,
+   "lon": 125.799722,
+   "entry": false,
+   "approximate": false
+  },
+  {
+   "name": "BINIL",
+   "lat": 37.397,
+   "lon": 125.233139,
+   "entry": false,
+   "approximate": false
+  },
+  {
+   "name": "BIRIN",
+   "lat": 37.243917,
+   "lon": 126.652889,
+   "entry": false,
+   "approximate": false
+  },
+  {
+   "name": "BITIM",
+   "lat": 37.68,
+   "lon": 126.410028,
+   "entry": false,
+   "approximate": false
+  },
+  {
+   "name": "BOBIB",
+   "lat": 37.092111,
+   "lon": 127.066444,
+   "entry": false,
+   "approximate": false
+  },
+  {
+   "name": "BODEK",
+   "lat": 37.377028,
+   "lon": 126.494972,
+   "entry": false,
+   "approximate": false
+  },
+  {
+   "name": "BOPKI",
+   "lat": 36.908833,
+   "lon": 126.775028,
+   "entry": false,
+   "approximate": false
+  },
+  {
+   "name": "BOPTA",
+   "lat": 36.735111,
+   "lon": 126.616222,
+   "entry": false,
+   "approximate": false
+  },
+  {
+   "name": "CD120",
+   "lat": 37.124389,
+   "lon": 126.625333,
+   "entry": false,
+   "approximate": false
+  },
+  {
+   "name": "CG050",
+   "lat": 37.371778,
+   "lon": 126.585278,
+   "entry": false,
+   "approximate": false
+  },
+  {
+   "name": "CG100",
+   "lat": 37.271194,
+   "lon": 126.628833,
+   "entry": false,
+   "approximate": false
+  },
+  {
+   "name": "CG101",
+   "lat": 37.28525,
+   "lon": 126.889528,
+   "entry": false,
+   "approximate": false
+  },
+  {
+   "name": "CG130",
+   "lat": 37.16825,
+   "lon": 126.978611,
+   "entry": false,
+   "approximate": false
+  },
+  {
+   "name": "CG200",
+   "lat": 36.924778,
+   "lon": 127.162111,
+   "entry": false,
+   "approximate": false
+  },
+  {
+   "name": "CK099",
+   "lat": 37.339222,
+   "lon": 127.247778,
+   "entry": false,
+   "approximate": false
+  },
+  {
+   "name": "CK100",
+   "lat": 37.306306,
+   "lon": 127.122611,
+   "entry": false,
+   "approximate": false
+  },
+  {
+   "name": "CP101",
+   "lat": 37.105611,
+   "lon": 126.482667,
+   "entry": false,
+   "approximate": false
+  },
+  {
+   "name": "DC031",
+   "lat": 37.612333,
+   "lon": 126.496556,
+   "entry": false,
+   "approximate": false
+  },
+  {
+   "name": "DC032",
+   "lat": 37.556472,
+   "lon": 126.574417,
+   "entry": false,
+   "approximate": false
+  },
+  {
+   "name": "DC035",
+   "lat": 37.550333,
+   "lon": 126.426417,
+   "entry": false,
+   "approximate": false
+  },
+  {
+   "name": "DC036",
+   "lat": 37.4945,
+   "lon": 126.504278,
+   "entry": false,
+   "approximate": false
+  },
+  {
+   "name": "DC037",
+   "lat": 37.483778,
+   "lon": 126.675472,
+   "entry": false,
+   "approximate": false
+  },
+  {
+   "name": "DE031",
+   "lat": 37.186444,
+   "lon": 126.983972,
+   "entry": false,
+   "approximate": false
+  },
+  {
+   "name": "DH017",
+   "lat": 37.514889,
+   "lon": 126.246694,
+   "entry": false,
+   "approximate": false
+  },
+  {
+   "name": "DH020",
+   "lat": 37.4605,
+   "lon": 126.29525,
+   "entry": false,
+   "approximate": false
+  },
+  {
+   "name": "DH021",
+   "lat": 37.511083,
+   "lon": 126.095722,
+   "entry": false,
+   "approximate": false
+  },
+  {
+   "name": "DH022",
+   "lat": 37.456778,
+   "lon": 126.144389,
+   "entry": false,
+   "approximate": false
+  },
+  {
+   "name": "DH023",
+   "lat": 37.406111,
+   "lon": 126.34375,
+   "entry": false,
+   "approximate": false
+  },
+  {
+   "name": "DH024",
+   "lat": 37.402444,
+   "lon": 126.193,
+   "entry": false,
+   "approximate": false
+  },
+  {
+   "name": "DH027",
+   "lat": 37.348083,
+   "lon": 126.241528,
+   "entry": false,
+   "approximate": false
+  },
+  {
+   "name": "DH028",
+   "lat": 37.452833,
+   "lon": 125.993556,
+   "entry": false,
+   "approximate": false
+  },
+  {
+   "name": "DH029",
+   "lat": 37.398556,
+   "lon": 126.04225,
+   "entry": false,
+   "approximate": false
+  },
+  {
+   "name": "DH030",
+   "lat": 37.344278,
+   "lon": 126.090889,
+   "entry": false,
+   "approximate": false
+  },
+  {
+   "name": "DH034",
+   "lat": 37.235611,
+   "lon": 126.187972,
+   "entry": false,
+   "approximate": false
+  },
+  {
+   "name": "DH047",
+   "lat": 37.038889,
+   "lon": 126.516111,
+   "entry": false,
+   "approximate": false
+  },
+  {
+   "name": "DH989",
+   "lat": 37.315278,
+   "lon": 126.333056,
+   "entry": false,
+   "approximate": false
+  },
+  {
+   "name": "DY016",
+   "lat": 37.236222,
+   "lon": 126.494667,
+   "entry": false,
+   "approximate": false
+  },
+  {
+   "name": "DY017",
+   "lat": 37.290694,
+   "lon": 126.446389,
+   "entry": false,
+   "approximate": false
+  },
+  {
+   "name": "DY020",
+   "lat": 37.345139,
+   "lon": 126.398028,
+   "entry": false,
+   "approximate": false
+  },
+  {
+   "name": "DY025",
+   "lat": 37.157222,
+   "lon": 126.359806,
+   "entry": false,
+   "approximate": false
+  },
+  {
+   "name": "DY027",
+   "lat": 37.116389,
+   "lon": 126.395972,
+   "entry": false,
+   "approximate": false
+  },
+  {
+   "name": "DY034",
+   "lat": 36.955056,
+   "lon": 126.769611,
+   "entry": false,
+   "approximate": false
+  },
+  {
+   "name": "DY037",
+   "lat": 36.936806,
+   "lon": 126.885667,
+   "entry": false,
+   "approximate": false
+  },
+  {
+   "name": "EGOBA",
+   "lat": 37.487417,
+   "lon": 127.379417,
+   "entry": false,
+   "approximate": false
+  },
+  {
+   "name": "ELGUK",
+   "lat": 37.333167,
+   "lon": 125.756861,
+   "entry": false,
+   "approximate": false
+  },
+  {
+   "name": "ELMAP",
+   "lat": 37.271111,
+   "lon": 127.187472,
+   "entry": false,
+   "approximate": false
+  },
+  {
+   "name": "EMSOS",
+   "lat": 37.267778,
+   "lon": 126.261833,
+   "entry": false,
+   "approximate": false
+  },
+  {
+   "name": "ENPIL",
+   "lat": 37.160833,
+   "lon": 126.726111,
+   "entry": false,
+   "approximate": false
+  },
+  {
+   "name": "EXUTO",
+   "lat": 36.885722,
+   "lon": 126.624722,
+   "entry": false,
+   "approximate": false
+  },
+  {
+   "name": "GC021",
+   "lat": 37.670861,
+   "lon": 126.4985,
+   "entry": false,
+   "approximate": false
+  },
+  {
+   "name": "GC022",
+   "lat": 37.6475,
+   "lon": 126.571778,
+   "entry": false,
+   "approximate": false
+  },
+  {
+   "name": "GC071",
+   "lat": 37.494028,
+   "lon": 127.420472,
+   "entry": false,
+   "approximate": false
+  },
+  {
+   "name": "GC072",
+   "lat": 37.333611,
+   "lon": 127.420056,
+   "entry": false,
+   "approximate": false
+  },
+  {
+   "name": "GC966",
+   "lat": 37.298056,
+   "lon": 126.316111,
+   "entry": false,
+   "approximate": false
+  },
+  {
+   "name": "GE016",
+   "lat": 37.347333,
+   "lon": 126.689389,
+   "entry": false,
+   "approximate": false
+  },
+  {
+   "name": "GE017",
+   "lat": 37.29275,
+   "lon": 126.737528,
+   "entry": false,
+   "approximate": false
+  },
+  {
+   "name": "GE019",
+   "lat": 37.20175,
+   "lon": 126.690083,
+   "entry": false,
+   "approximate": false
+  },
+  {
+   "name": "GE020",
+   "lat": 37.238194,
+   "lon": 126.785611,
+   "entry": false,
+   "approximate": false
+  },
+  {
+   "name": "GE022",
+   "lat": 37.387639,
+   "lon": 126.761222,
+   "entry": false,
+   "approximate": false
+  },
+  {
+   "name": "GE023",
+   "lat": 37.340778,
+   "lon": 126.822972,
+   "entry": false,
+   "approximate": false
+  },
+  {
+   "name": "GE024",
+   "lat": 37.183583,
+   "lon": 126.833611,
+   "entry": false,
+   "approximate": false
+  },
+  {
+   "name": "GE027",
+   "lat": 37.081,
+   "lon": 126.796306,
+   "entry": false,
+   "approximate": false
+  },
+  {
+   "name": "GE028",
+   "lat": 37.128972,
+   "lon": 126.881528,
+   "entry": false,
+   "approximate": false
+  },
+  {
+   "name": "GE046",
+   "lat": 37.199889,
+   "lon": 127.316194,
+   "entry": false,
+   "approximate": false
+  },
+  {
+   "name": "GE973",
+   "lat": 37.463056,
+   "lon": 126.224722,
+   "entry": false,
+   "approximate": false
+  },
+  {
+   "name": "GH034",
+   "lat": 37.264944,
+   "lon": 126.460417,
+   "entry": false,
+   "approximate": false
+  },
+  {
+   "name": "GOKAK",
+   "lat": 37.350667,
+   "lon": 126.558472,
+   "entry": false,
+   "approximate": false
+  },
+  {
+   "name": "GUKDO",
+   "lat": 37.019694,
+   "lon": 127.639694,
+   "entry": true,
+   "approximate": false
+  },
+  {
+   "name": "HD050",
+   "lat": 37.385722,
+   "lon": 126.484361,
+   "entry": false,
+   "approximate": false
+  },
+  {
+   "name": "HD100",
+   "lat": 37.279722,
+   "lon": 126.520278,
+   "entry": false,
+   "approximate": false
+  },
+  {
+   "name": "HP121",
+   "lat": 37.1025,
+   "lon": 126.097861,
+   "entry": false,
+   "approximate": false
+  },
+  {
+   "name": "KAGOK",
+   "lat": 37.228833,
+   "lon": 126.626167,
+   "entry": false,
+   "approximate": false
+  },
+  {
+   "name": "KAKSO",
+   "lat": 37.129056,
+   "lon": 127.443722,
+   "entry": false,
+   "approximate": false
+  },
+  {
+   "name": "KARBU",
+   "lat": 37.533056,
+   "lon": 127.664444,
+   "entry": true,
+   "approximate": false
+  },
+  {
+   "name": "KC066",
+   "lat": 37.233667,
+   "lon": 127.255222,
+   "entry": false,
+   "approximate": false
+  },
+  {
+   "name": "KC067",
+   "lat": 37.350417,
+   "lon": 127.317694,
+   "entry": false,
+   "approximate": false
+  },
+  {
+   "name": "KE044",
+   "lat": 37.373278,
+   "lon": 127.277972,
+   "entry": false,
+   "approximate": false
+  },
+  {
+   "name": "LAPOP",
+   "lat": 37.093556,
+   "lon": 126.121361,
+   "entry": false,
+   "approximate": false
+  },
+  {
+   "name": "LASIG",
+   "lat": 37.545639,
+   "lon": 126.74575,
+   "entry": false,
+   "approximate": false
+  },
+  {
+   "name": "LEGOP",
+   "lat": 36.987528,
+   "lon": 126.561278,
+   "entry": false,
+   "approximate": false
+  },
+  {
+   "name": "LENBI",
+   "lat": 37.291056,
+   "lon": 126.571139,
+   "entry": false,
+   "approximate": false
+  },
+  {
+   "name": "MABLO",
+   "lat": 37.438639,
+   "lon": 126.582,
+   "entry": false,
+   "approximate": false
+  },
+  {
+   "name": "MUNAN",
+   "lat": 37.56925,
+   "lon": 126.198056,
+   "entry": false,
+   "approximate": false
+  },
+  {
+   "name": "NODUN",
+   "lat": 37.186139,
+   "lon": 127.340972,
+   "entry": false,
+   "approximate": false
+  },
+  {
+   "name": "NOKEB",
+   "lat": 37.213389,
+   "lon": 126.310222,
+   "entry": false,
+   "approximate": false
+  },
+  {
+   "name": "NOPIK",
+   "lat": 37.403333,
+   "lon": 125.651389,
+   "entry": false,
+   "approximate": false
+  },
+  {
+   "name": "OLKIK",
+   "lat": 37.616556,
+   "lon": 126.281528,
+   "entry": false,
+   "approximate": false
+  },
+  {
+   "name": "OLMEN",
+   "lat": 36.737056,
+   "lon": 126.991,
+   "entry": true,
+   "approximate": false
+  },
+  {
+   "name": "OLTEM",
+   "lat": 37.671722,
+   "lon": 126.346194,
+   "entry": false,
+   "approximate": false
+  },
+  {
+   "name": "OSERI",
+   "lat": 37.533056,
+   "lon": 126.356139,
+   "entry": false,
+   "approximate": false
+  },
+  {
+   "name": "OSPOT",
+   "lat": 36.838361,
+   "lon": 127.348583,
+   "entry": false,
+   "approximate": false
+  },
+  {
+   "name": "PAMBI",
+   "lat": 37.18175,
+   "lon": 126.542889,
+   "entry": false,
+   "approximate": false
+  },
+  {
+   "name": "PH036",
+   "lat": 37.311556,
+   "lon": 125.913722,
+   "entry": false,
+   "approximate": false
+  },
+  {
+   "name": "PH037",
+   "lat": 37.23175,
+   "lon": 126.037556,
+   "entry": false,
+   "approximate": false
+  },
+  {
+   "name": "PIBAK",
+   "lat": 37.306167,
+   "lon": 126.597861,
+   "entry": false,
+   "approximate": false
+  },
+  {
+   "name": "POMIM",
+   "lat": 37.289944,
+   "lon": 126.139472,
+   "entry": false,
+   "approximate": false
+  },
+  {
+   "name": "PUDIM",
+   "lat": 37.631722,
+   "lon": 126.308333,
+   "entry": false,
+   "approximate": false
+  },
+  {
+   "name": "PY031",
+   "lat": 37.09475,
+   "lon": 126.249972,
+   "entry": false,
+   "approximate": false
+  },
+  {
+   "name": "PY036",
+   "lat": 37.0925,
+   "lon": 126.017222,
+   "entry": false,
+   "approximate": false
+  },
+  {
+   "name": "PY049",
+   "lat": 37.111444,
+   "lon": 125.801778,
+   "entry": false,
+   "approximate": false
+  },
+  {
+   "name": "PY985",
+   "lat": 37.388778,
+   "lon": 126.098722,
+   "entry": false,
+   "approximate": false
+  },
+  {
+   "name": "REBIT",
+   "lat": 37.200833,
+   "lon": 125.486861,
+   "entry": true,
+   "approximate": false
+  },
+  {
+   "name": "SAKOS",
+   "lat": 37.589556,
+   "lon": 126.346028,
+   "entry": false,
+   "approximate": false
+  },
+  {
+   "name": "SANLA",
+   "lat": 37.227639,
+   "lon": 126.344167,
+   "entry": false,
+   "approximate": false
+  },
+  {
+   "name": "SEL",
+   "lat": 37.413611,
+   "lon": 126.928361,
+   "entry": false,
+   "approximate": false
+  },
+  {
+   "name": "SOT",
+   "lat": 37.094361,
+   "lon": 127.031667,
+   "entry": false,
+   "approximate": false
+  },
+  {
+   "name": "TESIK",
+   "lat": 37.271278,
+   "lon": 126.909583,
+   "entry": false,
+   "approximate": false
+  },
+  {
+   "name": "UDIDA",
+   "lat": 37.029,
+   "lon": 126.623056,
+   "entry": false,
+   "approximate": false
+  },
+  {
+   "name": "UPSOM",
+   "lat": 37.477444,
+   "lon": 127.317861,
+   "entry": false,
+   "approximate": false
+  },
+  {
+   "name": "VIMER",
+   "lat": 36.984111,
+   "lon": 126.623583,
+   "entry": false,
+   "approximate": false
+  },
+  {
+   "name": "YD020",
+   "lat": 37.503694,
+   "lon": 126.368806,
+   "entry": false,
+   "approximate": false
+  },
+  {
+   "name": "YD040",
+   "lat": 37.508222,
+   "lon": 126.182472,
+   "entry": false,
+   "approximate": false
+  },
+  {
+   "name": "YD070",
+   "lat": 37.408722,
+   "lon": 126.135833,
+   "entry": false,
+   "approximate": false
+  },
+  {
+   "name": "YD100",
+   "lat": 37.326389,
+   "lon": 126.253889,
+   "entry": false,
+   "approximate": false
+  },
+  {
+   "name": "YD130",
+   "lat": 37.194361,
+   "lon": 126.44225,
+   "entry": false,
+   "approximate": false
+  },
+  {
+   "name": "YD160",
+   "lat": 37.038778,
+   "lon": 126.516167,
+   "entry": false,
+   "approximate": false
+  },
+  {
+   "name": "YD190",
+   "lat": 36.877306,
+   "lon": 126.569444,
+   "entry": false,
+   "approximate": false
+  },
+  {
+   "name": "YG160",
+   "lat": 37.121806,
+   "lon": 126.629139,
+   "entry": false,
+   "approximate": false
+  },
+  {
+   "name": "YK130",
+   "lat": 37.324611,
+   "lon": 126.458639,
+   "entry": false,
+   "approximate": false
+  },
+  {
+   "name": "YK170",
+   "lat": 37.321722,
+   "lon": 126.710778,
+   "entry": false,
+   "approximate": false
+  },
+  {
+   "name": "YK210",
+   "lat": 37.318139,
+   "lon": 127.008722,
+   "entry": false,
+   "approximate": false
+  },
+  {
+   "name": "YP080",
+   "lat": 37.407361,
+   "lon": 125.990111,
+   "entry": false,
+   "approximate": false
+  }
+ ],
+ "stars": [
+  {
+   "name": "OLMEN 3C",
+   "runway": "15L",
+   "entry": "OLMEN",
+   "legs": [
+    {
+     "fix": "OLMEN",
+     "speedKt": 280
+    },
+    {
+     "fix": "BOPKI",
+     "crsMag": 323,
+     "distNm": 14.6
+    },
+    {
+     "fix": "UDIDA",
+     "altFt": 15000,
+     "crsMag": 323,
+     "distNm": 10.3
+    },
+    {
+     "fix": "DH047",
+     "crsMag": 285,
+     "distNm": 5.2
+    },
+    {
+     "fix": "SANLA",
+     "altFt": 12000,
+     "crsMag": 333,
+     "distNm": 14.0
+    },
+    {
+     "fix": "MABLO",
+     "altFt": 12000,
+     "speedKt": 210,
+     "crsMag": 51,
+     "distNm": 17.0
+    },
+    {
+     "fix": "DC036",
+     "speedKt": 210,
+     "crsMag": 321,
+     "distNm": 5.0
+    },
+    {
+     "fix": "DC035",
+     "speedKt": 210,
+     "crsMag": 321,
+     "distNm": 5.0
+    },
+    {
+     "fix": "DC031",
+     "speedKt": 210,
+     "crsMag": 51,
+     "distNm": 5.0
+    },
+    {
+     "fix": "DC032",
+     "speedKt": 210,
+     "crsMag": 141,
+     "distNm": 5.0
+    },
+    {
+     "fix": "DC037",
+     "altFt": 10000,
+     "speedKt": 210,
+     "crsMag": 141,
+     "distNm": 6.5
+    },
+    {
+     "fix": "LASIG",
+     "altFt": 9000,
+     "speedKt": 210,
+     "crsMag": 51,
+     "distNm": 5.0
+    },
+    {
+     "fix": "ANPEM",
+     "altFt": 6500,
+     "speedKt": 210,
+     "crsMag": 321,
+     "distNm": 7.4
+    },
+    {
+     "fix": "GC022",
+     "altFt": 5500,
+     "speedKt": 210,
+     "crsMag": 301,
+     "distNm": 3.0
+    },
+    {
+     "fix": "GC021",
+     "altFt": 4500,
+     "speedKt": 210,
+     "crsMag": 301,
+     "distNm": 3.8
+    },
+    {
+     "fix": "BITIM",
+     "altFt": 3000,
+     "crsMag": 286,
+     "distNm": 4.2
+    }
+   ]
+  },
+  {
+   "name": "GUKDO 3C",
+   "runway": "15L",
+   "entry": "GUKDO",
+   "legs": [
+    {
+     "fix": "GUKDO",
+     "speedKt": 280
+    },
+    {
+     "fix": "KAKSO",
+     "crsMag": 314,
+     "distNm": 11.5
+    },
+    {
+     "fix": "NODUN",
+     "speedKt": 250,
+     "crsMag": 314,
+     "distNm": 6.0
+    },
+    {
+     "fix": "GC072",
+     "speedKt": 250,
+     "crsMag": 32,
+     "distNm": 9.6
+    },
+    {
+     "fix": "GC071",
+     "speedKt": 250,
+     "crsMag": 9,
+     "distNm": 9.6
+    },
+    {
+     "fix": "SEL",
+     "altFt": 13000,
+     "crsMag": 268,
+     "distNm": 24.0
+    },
+    {
+     "fix": "LASIG",
+     "altFt": 9000,
+     "speedKt": 210,
+     "crsMag": 321,
+     "distNm": 11.8
+    },
+    {
+     "fix": "ANPEM",
+     "altFt": 6500,
+     "speedKt": 210,
+     "crsMag": 321,
+     "distNm": 7.4
+    },
+    {
+     "fix": "GC022",
+     "altFt": 5500,
+     "speedKt": 210,
+     "crsMag": 301,
+     "distNm": 3.0
+    },
+    {
+     "fix": "GC021",
+     "altFt": 4500,
+     "speedKt": 210,
+     "crsMag": 301,
+     "distNm": 3.8
+    },
+    {
+     "fix": "BITIM",
+     "altFt": 3000,
+     "crsMag": 286,
+     "distNm": 4.2
+    }
+   ]
+  },
+  {
+   "name": "KARBU 3C",
+   "runway": "15L",
+   "entry": "KARBU",
+   "legs": [
+    {
+     "fix": "KARBU",
+     "speedKt": 280
+    },
+    {
+     "fix": "UPSOM",
+     "speedKt": 250,
+     "crsMag": 268,
+     "distNm": 16.9
+    },
+    {
+     "fix": "KC067",
+     "speedKt": 250,
+     "crsMag": 189,
+     "distNm": 7.6
+    },
+    {
+     "fix": "KC066",
+     "speedKt": 250,
+     "crsMag": 212,
+     "distNm": 7.6
+    },
+    {
+     "fix": "SEL",
+     "altFt": 13000,
+     "crsMag": 314,
+     "distNm": 19.0
+    },
+    {
+     "fix": "LASIG",
+     "altFt": 9000,
+     "speedKt": 210,
+     "crsMag": 321,
+     "distNm": 11.8
+    },
+    {
+     "fix": "ANPEM",
+     "altFt": 6500,
+     "speedKt": 210,
+     "crsMag": 321,
+     "distNm": 7.4
+    },
+    {
+     "fix": "GC022",
+     "altFt": 5500,
+     "speedKt": 210,
+     "crsMag": 301,
+     "distNm": 3.0
+    },
+    {
+     "fix": "GC021",
+     "altFt": 4500,
+     "speedKt": 210,
+     "crsMag": 301,
+     "distNm": 3.8
+    },
+    {
+     "fix": "BITIM",
+     "altFt": 3000,
+     "crsMag": 286,
+     "distNm": 4.2
+    }
+   ]
+  },
+  {
+   "name": "REBIT 2H",
+   "runway": "16R",
+   "entry": "REBIT",
+   "legs": [
+    {
+     "fix": "REBIT",
+     "speedKt": 280
+    },
+    {
+     "fix": "ELGUK",
+     "altFt": 13000,
+     "crsMag": 67,
+     "distNm": 15.2
+    },
+    {
+     "fix": "PH036",
+     "crsMag": 108,
+     "distNm": 7.6
+    },
+    {
+     "fix": "PH037",
+     "altFt": 9000,
+     "crsMag": 138,
+     "distNm": 7.6
+    },
+    {
+     "fix": "POMIM",
+     "altFt": 3000,
+     "speedKt": 210,
+     "crsMag": 63,
+     "distNm": 6.0
+    },
+    {
+     "fix": "DH030",
+     "speedKt": 210,
+     "crsMag": 333,
+     "distNm": 4.0
+    },
+    {
+     "fix": "DH029",
+     "speedKt": 210,
+     "crsMag": 333,
+     "distNm": 4.0
+    },
+    {
+     "fix": "DH028",
+     "speedKt": 210,
+     "crsMag": 333,
+     "distNm": 4.0
+    },
+    {
+     "fix": "DH021",
+     "speedKt": 210,
+     "crsMag": 63,
+     "distNm": 6.0
+    },
+    {
+     "fix": "DH022",
+     "speedKt": 210,
+     "crsMag": 153,
+     "distNm": 4.0
+    },
+    {
+     "fix": "DH024",
+     "speedKt": 210,
+     "crsMag": 153,
+     "distNm": 4.0
+    },
+    {
+     "fix": "DH027",
+     "speedKt": 210,
+     "crsMag": 153,
+     "distNm": 4.0
+    },
+    {
+     "fix": "DH023",
+     "speedKt": 210,
+     "crsMag": 63,
+     "distNm": 6.0
+    },
+    {
+     "fix": "DH020",
+     "speedKt": 210,
+     "crsMag": 333,
+     "distNm": 4.0
+    },
+    {
+     "fix": "DH017",
+     "speedKt": 210,
+     "crsMag": 333,
+     "distNm": 4.0
+    },
+    {
+     "fix": "MUNAN",
+     "altFt": 1600,
+     "crsMag": 333,
+     "distNm": 4.0
+    }
+   ]
+  },
+  {
+   "name": "OLMEN 2H",
+   "runway": "16R",
+   "entry": "OLMEN",
+   "legs": [
+    {
+     "fix": "OLMEN",
+     "speedKt": 280
+    },
+    {
+     "fix": "BOPKI",
+     "crsMag": 323,
+     "distNm": 14.6
+    },
+    {
+     "fix": "UDIDA",
+     "altFt": 15000,
+     "crsMag": 323,
+     "distNm": 10.3
+    },
+    {
+     "fix": "DH047",
+     "altFt": 12000,
+     "crsMag": 285,
+     "distNm": 5.2
+    },
+    {
+     "fix": "SANLA",
+     "altFt": 12000,
+     "crsMag": 333,
+     "distNm": 14.0
+    },
+    {
+     "fix": "DH034",
+     "crsMag": 283,
+     "distNm": 7.5
+    },
+    {
+     "fix": "POMIM",
+     "altFt": 3000,
+     "speedKt": 210,
+     "crsMag": 333,
+     "distNm": 4.0
+    },
+    {
+     "fix": "DH030",
+     "speedKt": 210,
+     "crsMag": 333,
+     "distNm": 4.0
+    },
+    {
+     "fix": "DH029",
+     "speedKt": 210,
+     "crsMag": 333,
+     "distNm": 4.0
+    },
+    {
+     "fix": "DH028",
+     "speedKt": 210,
+     "crsMag": 333,
+     "distNm": 4.0
+    },
+    {
+     "fix": "DH021",
+     "speedKt": 210,
+     "crsMag": 63,
+     "distNm": 6.0
+    },
+    {
+     "fix": "DH022",
+     "speedKt": 210,
+     "crsMag": 153,
+     "distNm": 4.0
+    },
+    {
+     "fix": "DH024",
+     "speedKt": 210,
+     "crsMag": 153,
+     "distNm": 4.0
+    },
+    {
+     "fix": "DH027",
+     "speedKt": 210,
+     "crsMag": 153,
+     "distNm": 4.0
+    },
+    {
+     "fix": "DH023",
+     "speedKt": 210,
+     "crsMag": 63,
+     "distNm": 6.0
+    },
+    {
+     "fix": "DH020",
+     "speedKt": 210,
+     "crsMag": 333,
+     "distNm": 4.0
+    },
+    {
+     "fix": "DH017",
+     "speedKt": 210,
+     "crsMag": 333,
+     "distNm": 4.0
+    },
+    {
+     "fix": "MUNAN",
+     "altFt": 1600,
+     "crsMag": 333,
+     "distNm": 4.0
+    }
+   ]
+  },
+  {
+   "name": "GUKDO 2H",
+   "runway": "16R",
+   "entry": "GUKDO",
+   "legs": [
+    {
+     "fix": "GUKDO",
+     "speedKt": 280
+    },
+    {
+     "fix": "KAKSO",
+     "crsMag": 314,
+     "distNm": 11.5
+    },
+    {
+     "fix": "NODUN",
+     "speedKt": 250,
+     "crsMag": 314,
+     "distNm": 6.0
+    },
+    {
+     "fix": "GC072",
+     "speedKt": 250,
+     "crsMag": 32,
+     "distNm": 9.6
+    },
+    {
+     "fix": "GC071",
+     "speedKt": 250,
+     "crsMag": 9,
+     "distNm": 9.6
+    },
+    {
+     "fix": "SEL",
+     "altFt": 13000,
+     "crsMag": 268,
+     "distNm": 24.0
+    },
+    {
+     "fix": "GH034",
+     "altFt": 12000,
+     "crsMag": 257,
+     "distNm": 24.1
+    },
+    {
+     "fix": "SANLA",
+     "altFt": 12000,
+     "crsMag": 257,
+     "distNm": 6.0
+    },
+    {
+     "fix": "DH034",
+     "crsMag": 283,
+     "distNm": 7.5
+    },
+    {
+     "fix": "POMIM",
+     "altFt": 3000,
+     "speedKt": 210,
+     "crsMag": 333,
+     "distNm": 4.0
+    },
+    {
+     "fix": "DH030",
+     "speedKt": 210,
+     "crsMag": 333,
+     "distNm": 4.0
+    },
+    {
+     "fix": "DH029",
+     "speedKt": 210,
+     "crsMag": 333,
+     "distNm": 4.0
+    },
+    {
+     "fix": "DH028",
+     "speedKt": 210,
+     "crsMag": 333,
+     "distNm": 4.0
+    },
+    {
+     "fix": "DH021",
+     "speedKt": 210,
+     "crsMag": 63,
+     "distNm": 6.0
+    },
+    {
+     "fix": "DH022",
+     "speedKt": 210,
+     "crsMag": 153,
+     "distNm": 4.0
+    },
+    {
+     "fix": "DH024",
+     "speedKt": 210,
+     "crsMag": 153,
+     "distNm": 4.0
+    },
+    {
+     "fix": "DH027",
+     "speedKt": 210,
+     "crsMag": 153,
+     "distNm": 4.0
+    },
+    {
+     "fix": "DH023",
+     "speedKt": 210,
+     "crsMag": 63,
+     "distNm": 6.0
+    },
+    {
+     "fix": "DH020",
+     "speedKt": 210,
+     "crsMag": 333,
+     "distNm": 4.0
+    },
+    {
+     "fix": "DH017",
+     "speedKt": 210,
+     "crsMag": 333,
+     "distNm": 4.0
+    },
+    {
+     "fix": "MUNAN",
+     "altFt": 1600,
+     "crsMag": 333,
+     "distNm": 4.0
+    }
+   ]
+  },
+  {
+   "name": "KARBU 2H",
+   "runway": "16R",
+   "entry": "KARBU",
+   "legs": [
+    {
+     "fix": "KARBU",
+     "speedKt": 280
+    },
+    {
+     "fix": "UPSOM",
+     "speedKt": 250,
+     "crsMag": 268,
+     "distNm": 16.9
+    },
+    {
+     "fix": "KC067",
+     "speedKt": 250,
+     "crsMag": 189,
+     "distNm": 7.6
+    },
+    {
+     "fix": "KC066",
+     "speedKt": 250,
+     "crsMag": 212,
+     "distNm": 7.6
+    },
+    {
+     "fix": "SEL",
+     "altFt": 13000,
+     "crsMag": 314,
+     "distNm": 19.0
+    },
+    {
+     "fix": "GH034",
+     "altFt": 12000,
+     "crsMag": 257,
+     "distNm": 24.1
+    },
+    {
+     "fix": "SANLA",
+     "altFt": 12000,
+     "crsMag": 257,
+     "distNm": 6.0
+    },
+    {
+     "fix": "DH034",
+     "crsMag": 283,
+     "distNm": 7.5
+    },
+    {
+     "fix": "POMIM",
+     "altFt": 3000,
+     "speedKt": 210,
+     "crsMag": 333,
+     "distNm": 4.0
+    },
+    {
+     "fix": "DH030",
+     "speedKt": 210,
+     "crsMag": 333,
+     "distNm": 4.0
+    },
+    {
+     "fix": "DH029",
+     "speedKt": 210,
+     "crsMag": 333,
+     "distNm": 4.0
+    },
+    {
+     "fix": "DH028",
+     "speedKt": 210,
+     "crsMag": 333,
+     "distNm": 4.0
+    },
+    {
+     "fix": "DH021",
+     "speedKt": 210,
+     "crsMag": 63,
+     "distNm": 6.0
+    },
+    {
+     "fix": "DH022",
+     "speedKt": 210,
+     "crsMag": 153,
+     "distNm": 4.0
+    },
+    {
+     "fix": "DH024",
+     "speedKt": 210,
+     "crsMag": 153,
+     "distNm": 4.0
+    },
+    {
+     "fix": "DH027",
+     "speedKt": 210,
+     "crsMag": 153,
+     "distNm": 4.0
+    },
+    {
+     "fix": "DH023",
+     "speedKt": 210,
+     "crsMag": 63,
+     "distNm": 6.0
+    },
+    {
+     "fix": "DH020",
+     "speedKt": 210,
+     "crsMag": 333,
+     "distNm": 4.0
+    },
+    {
+     "fix": "DH017",
+     "speedKt": 210,
+     "crsMag": 333,
+     "distNm": 4.0
+    },
+    {
+     "fix": "MUNAN",
+     "altFt": 1600,
+     "crsMag": 333,
+     "distNm": 4.0
+    }
+   ]
+  },
+  {
+   "name": "OLMEN 2E",
+   "runway": "33R",
+   "entry": "OLMEN",
+   "legs": [
+    {
+     "fix": "OLMEN",
+     "speedKt": 280
+    },
+    {
+     "fix": "DY037",
+     "altFt": 12000,
+     "crsMag": 346,
+     "distNm": 13.0
+    },
+    {
+     "fix": "BOBIB",
+     "speedKt": 250,
+     "crsMag": 52,
+     "distNm": 12.7
+    },
+    {
+     "fix": "DE031",
+     "speedKt": 250,
+     "crsMag": 334,
+     "distNm": 6.9
+    },
+    {
+     "fix": "TESIK",
+     "altFt": 10000,
+     "speedKt": 210,
+     "crsMag": 334,
+     "distNm": 6.2
+    },
+    {
+     "fix": "GE023",
+     "speedKt": 210,
+     "crsMag": 324,
+     "distNm": 5.9
+    },
+    {
+     "fix": "GE022",
+     "speedKt": 210,
+     "crsMag": 322,
+     "distNm": 4.1
+    },
+    {
+     "fix": "GE016",
+     "speedKt": 210,
+     "crsMag": 244,
+     "distNm": 4.2
+    },
+    {
+     "fix": "GE017",
+     "speedKt": 210,
+     "crsMag": 154,
+     "distNm": 4.0
+    },
+    {
+     "fix": "GE020",
+     "speedKt": 210,
+     "crsMag": 154,
+     "distNm": 4.0
+    },
+    {
+     "fix": "GE024",
+     "speedKt": 210,
+     "crsMag": 154,
+     "distNm": 4.0
+    },
+    {
+     "fix": "GE028",
+     "speedKt": 210,
+     "crsMag": 154,
+     "distNm": 4.0
+    },
+    {
+     "fix": "GE027",
+     "speedKt": 210,
+     "crsMag": 244,
+     "distNm": 5.0
+    },
+    {
+     "fix": "ENPIL",
+     "altFt": 7000,
+     "crsMag": 334,
+     "distNm": 5.9
+    }
+   ]
+  },
+  {
+   "name": "GUKDO 2E",
+   "runway": "33R",
+   "entry": "GUKDO",
+   "legs": [
+    {
+     "fix": "GUKDO",
+     "speedKt": 280
+    },
+    {
+     "fix": "KAKSO",
+     "crsMag": 314,
+     "distNm": 11.5
+    },
+    {
+     "fix": "GE046",
+     "crsMag": 314,
+     "distNm": 7.4
+    },
+    {
+     "fix": "ELMAP",
+     "altFt": 13000,
+     "speedKt": 250,
+     "crsMag": 314,
+     "distNm": 7.5
+    },
+    {
+     "fix": "TESIK",
+     "altFt": 10000,
+     "speedKt": 210,
+     "crsMag": 279,
+     "distNm": 13.3
+    },
+    {
+     "fix": "GE023",
+     "speedKt": 210,
+     "crsMag": 324,
+     "distNm": 5.9
+    },
+    {
+     "fix": "GE022",
+     "speedKt": 210,
+     "crsMag": 322,
+     "distNm": 4.1
+    },
+    {
+     "fix": "GE016",
+     "speedKt": 210,
+     "crsMag": 244,
+     "distNm": 4.2
+    },
+    {
+     "fix": "GE017",
+     "speedKt": 210,
+     "crsMag": 154,
+     "distNm": 4.0
+    },
+    {
+     "fix": "GE020",
+     "speedKt": 210,
+     "crsMag": 154,
+     "distNm": 4.0
+    },
+    {
+     "fix": "GE024",
+     "speedKt": 210,
+     "crsMag": 154,
+     "distNm": 4.0
+    },
+    {
+     "fix": "GE028",
+     "speedKt": 210,
+     "crsMag": 154,
+     "distNm": 4.0
+    },
+    {
+     "fix": "GE027",
+     "speedKt": 210,
+     "crsMag": 244,
+     "distNm": 5.0
+    },
+    {
+     "fix": "ENPIL",
+     "altFt": 7000,
+     "crsMag": 334,
+     "distNm": 5.9
+    }
+   ]
+  },
+  {
+   "name": "KARBU 2E",
+   "runway": "33R",
+   "entry": "KARBU",
+   "legs": [
+    {
+     "fix": "KARBU",
+     "speedKt": 280
+    },
+    {
+     "fix": "EGOBA",
+     "crsMag": 268,
+     "distNm": 13.9
+    },
+    {
+     "fix": "KE044",
+     "altFt": 13000,
+     "crsMag": 224,
+     "distNm": 8.4
+    },
+    {
+     "fix": "ELMAP",
+     "altFt": 13000,
+     "speedKt": 250,
+     "crsMag": 224,
+     "distNm": 7.5
+    },
+    {
+     "fix": "TESIK",
+     "altFt": 10000,
+     "speedKt": 210,
+     "crsMag": 279,
+     "distNm": 13.3
+    },
+    {
+     "fix": "GE023",
+     "speedKt": 210,
+     "crsMag": 324,
+     "distNm": 5.9
+    },
+    {
+     "fix": "GE022",
+     "speedKt": 210,
+     "crsMag": 322,
+     "distNm": 4.1
+    },
+    {
+     "fix": "GE016",
+     "speedKt": 210,
+     "crsMag": 244,
+     "distNm": 4.2
+    },
+    {
+     "fix": "GE017",
+     "speedKt": 210,
+     "crsMag": 154,
+     "distNm": 4.0
+    },
+    {
+     "fix": "GE020",
+     "speedKt": 210,
+     "crsMag": 154,
+     "distNm": 4.0
+    },
+    {
+     "fix": "GE024",
+     "speedKt": 210,
+     "crsMag": 154,
+     "distNm": 4.0
+    },
+    {
+     "fix": "GE028",
+     "speedKt": 210,
+     "crsMag": 154,
+     "distNm": 4.0
+    },
+    {
+     "fix": "GE027",
+     "speedKt": 210,
+     "crsMag": 244,
+     "distNm": 5.0
+    },
+    {
+     "fix": "ENPIL",
+     "altFt": 7000,
+     "crsMag": 334,
+     "distNm": 5.9
+    }
+   ]
+  },
+  {
+   "name": "REBIT 1Y",
+   "runway": "34L",
+   "entry": "REBIT",
+   "legs": [
+    {
+     "fix": "REBIT",
+     "speedKt": 280
+    },
+    {
+     "fix": "PY049",
+     "crsMag": 118,
+     "distNm": 16.0
+    },
+    {
+     "fix": "PY036",
+     "crsMag": 105,
+     "distNm": 10.4
+    },
+    {
+     "fix": "LAPOP",
+     "crsMag": 98,
+     "distNm": 5.0
+    },
+    {
+     "fix": "PY031",
+     "altFt": 7000,
+     "crsMag": 98,
+     "distNm": 6.2
+    },
+    {
+     "fix": "DY025",
+     "altFt": 7000,
+     "speedKt": 210,
+     "crsMag": 63,
+     "distNm": 6.5
+    },
+    {
+     "fix": "NOKEB",
+     "speedKt": 210,
+     "crsMag": 334,
+     "distNm": 4.1
+    },
+    {
+     "fix": "EMSOS",
+     "altFt": 5000,
+     "speedKt": 210,
+     "crsMag": 333,
+     "distNm": 4.0
+    },
+    {
+     "fix": "DY020",
+     "altFt": 2600,
+     "speedKt": 210,
+     "crsMag": 63,
+     "distNm": 8.0
+    },
+    {
+     "fix": "DY017",
+     "speedKt": 210,
+     "crsMag": 154,
+     "distNm": 4.0
+    },
+    {
+     "fix": "DY016",
+     "speedKt": 210,
+     "crsMag": 154,
+     "distNm": 4.0
+    },
+    {
+     "fix": "PAMBI",
+     "altFt": 2600,
+     "crsMag": 154,
+     "distNm": 4.0
+    }
+   ]
+  },
+  {
+   "name": "OLMEN 1Y",
+   "runway": "34L",
+   "entry": "OLMEN",
+   "legs": [
+    {
+     "fix": "OLMEN",
+     "speedKt": 280
+    },
+    {
+     "fix": "DY037",
+     "altFt": 12000,
+     "crsMag": 346,
+     "distNm": 13.0
+    },
+    {
+     "fix": "DY034",
+     "altFt": 12000,
+     "crsMag": 290,
+     "distNm": 5.7
+    },
+    {
+     "fix": "LEGOP",
+     "altFt": 10000,
+     "crsMag": 290,
+     "distNm": 10.2
+    },
+    {
+     "fix": "DY027",
+     "altFt": 9000,
+     "crsMag": 323,
+     "distNm": 11.1
+    },
+    {
+     "fix": "DY025",
+     "altFt": 7000,
+     "speedKt": 210,
+     "crsMag": 334,
+     "distNm": 3.0
+    },
+    {
+     "fix": "NOKEB",
+     "speedKt": 210,
+     "crsMag": 334,
+     "distNm": 4.1
+    },
+    {
+     "fix": "EMSOS",
+     "altFt": 5000,
+     "speedKt": 210,
+     "crsMag": 333,
+     "distNm": 4.0
+    },
+    {
+     "fix": "DY020",
+     "altFt": 2600,
+     "speedKt": 210,
+     "crsMag": 63,
+     "distNm": 8.0
+    },
+    {
+     "fix": "DY017",
+     "speedKt": 210,
+     "crsMag": 154,
+     "distNm": 4.0
+    },
+    {
+     "fix": "DY016",
+     "speedKt": 210,
+     "crsMag": 154,
+     "distNm": 4.0
+    },
+    {
+     "fix": "PAMBI",
+     "altFt": 2600,
+     "crsMag": 154,
+     "distNm": 4.0
+    }
+   ]
+  }
+ ],
+ "sids": [
+  {
+   "name": "EGOBA 2C",
+   "runway": "15R",
+   "legs": [
+    {
+     "fix": "CG050"
+    },
+    {
+     "fix": "CG100",
+     "crsMag": 170,
+     "distNm": 6.4
+    },
+    {
+     "fix": "CG101",
+     "crsMag": 95,
+     "distNm": 12.5
+    },
+    {
+     "fix": "CK100",
+     "crsMag": 92,
+     "distNm": 11.2
+    },
+    {
+     "fix": "CK099",
+     "crsMag": 81,
+     "distNm": 6.3
+    },
+    {
+     "fix": "EGOBA",
+     "crsMag": 44,
+     "distNm": 10.9
+    }
+   ]
+  },
+  {
+   "name": "OSPOT 2C",
+   "runway": "15R",
+   "legs": [
+    {
+     "fix": "CG050"
+    },
+    {
+     "fix": "CG100",
+     "crsMag": 170,
+     "distNm": 6.4
+    },
+    {
+     "fix": "CG101",
+     "crsMag": 95,
+     "distNm": 12.5
+    },
+    {
+     "fix": "CG130",
+     "altFt": 13000,
+     "crsMag": 157,
+     "distNm": 8.2
+    },
+    {
+     "fix": "SOT",
+     "altFt": 15000,
+     "crsMag": 159,
+     "distNm": 5.1
+    },
+    {
+     "fix": "CG200",
+     "crsMag": 157,
+     "distNm": 11.9
+    },
+    {
+     "fix": "OSPOT",
+     "crsMag": 129,
+     "distNm": 10.4
+    }
+   ]
+  },
+  {
+   "name": "BINIL 3C",
+   "runway": "15R",
+   "legs": [
+    {
+     "fix": "CG050"
+    },
+    {
+     "fix": "CG100",
+     "crsMag": 170,
+     "distNm": 6.4
+    },
+    {
+     "fix": "CP101",
+     "altFt": 9000,
+     "crsMag": 224,
+     "distNm": 12.1
+    },
+    {
+     "fix": "ATNER",
+     "crsMag": 278,
+     "distNm": 8.1
+    },
+    {
+     "fix": "HP121",
+     "crsMag": 278,
+     "distNm": 10.4
+    },
+    {
+     "fix": "BELTU",
+     "crsMag": 302,
+     "distNm": 15.6
+    },
+    {
+     "fix": "BINIL",
+     "crsMag": 302,
+     "distNm": 29.5
+    }
+   ]
+  },
+  {
+   "name": "BOPTA 3C",
+   "runway": "15R",
+   "legs": [
+    {
+     "fix": "CG050"
+    },
+    {
+     "fix": "CG100",
+     "crsMag": 170,
+     "distNm": 6.4
+    },
+    {
+     "fix": "CD120",
+     "altFt": 9000,
+     "crsMag": 190,
+     "distNm": 8.8
+    },
+    {
+     "fix": "VIMER",
+     "crsMag": 189,
+     "distNm": 8.4
+    },
+    {
+     "fix": "EXUTO",
+     "altFt": 14500,
+     "crsMag": 188,
+     "distNm": 5.9
+    },
+    {
+     "fix": "BOPTA",
+     "crsMag": 191,
+     "distNm": 9.0
+    }
+   ]
+  },
+  {
+   "name": "EGOBA 2H",
+   "runway": "16L",
+   "legs": [
+    {
+     "fix": "HD050"
+    },
+    {
+     "fix": "HD100",
+     "crsMag": 174,
+     "distNm": 6.6
+    },
+    {
+     "fix": "CG100",
+     "crsMag": 104,
+     "distNm": 5.2
+    },
+    {
+     "fix": "CG101",
+     "crsMag": 95,
+     "distNm": 12.5
+    },
+    {
+     "fix": "CK100",
+     "crsMag": 92,
+     "distNm": 11.2
+    },
+    {
+     "fix": "CK099",
+     "crsMag": 81,
+     "distNm": 6.3
+    },
+    {
+     "fix": "EGOBA",
+     "crsMag": 44,
+     "distNm": 10.9
+    }
+   ]
+  },
+  {
+   "name": "OSPOT 2H",
+   "runway": "16L",
+   "legs": [
+    {
+     "fix": "HD050"
+    },
+    {
+     "fix": "HD100",
+     "crsMag": 174,
+     "distNm": 6.6
+    },
+    {
+     "fix": "CG100",
+     "crsMag": 104,
+     "distNm": 5.2
+    },
+    {
+     "fix": "CG101",
+     "crsMag": 95,
+     "distNm": 12.5
+    },
+    {
+     "fix": "CG130",
+     "altFt": 13000,
+     "crsMag": 157,
+     "distNm": 8.2
+    },
+    {
+     "fix": "SOT",
+     "altFt": 15000,
+     "crsMag": 159,
+     "distNm": 5.1
+    },
+    {
+     "fix": "CG200",
+     "crsMag": 157,
+     "distNm": 11.9
+    },
+    {
+     "fix": "OSPOT",
+     "crsMag": 129,
+     "distNm": 10.4
+    }
+   ]
+  },
+  {
+   "name": "BINIL 3H",
+   "runway": "16L",
+   "legs": [
+    {
+     "fix": "HD050"
+    },
+    {
+     "fix": "HD100",
+     "crsMag": 174,
+     "distNm": 6.6
+    },
+    {
+     "fix": "ATNER",
+     "crsMag": 232,
+     "distNm": 14.4
+    },
+    {
+     "fix": "HP121",
+     "crsMag": 278,
+     "distNm": 10.4
+    },
+    {
+     "fix": "BELTU",
+     "crsMag": 302,
+     "distNm": 15.6
+    },
+    {
+     "fix": "BINIL",
+     "crsMag": 302,
+     "distNm": 29.5
+    }
+   ]
+  },
+  {
+   "name": "BOPTA 3H",
+   "runway": "16L",
+   "legs": [
+    {
+     "fix": "HD050"
+    },
+    {
+     "fix": "HD100",
+     "crsMag": 174,
+     "distNm": 6.6
+    },
+    {
+     "fix": "CD120",
+     "altFt": 9000,
+     "crsMag": 160,
+     "distNm": 10.6
+    },
+    {
+     "fix": "VIMER",
+     "crsMag": 189,
+     "distNm": 8.4
+    },
+    {
+     "fix": "EXUTO",
+     "altFt": 14500,
+     "crsMag": 188,
+     "distNm": 5.9
+    },
+    {
+     "fix": "BOPTA",
+     "crsMag": 191,
+     "distNm": 9.0
+    }
+   ]
+  },
+  {
+   "name": "NOPIK 2A",
+   "runway": "33L",
+   "legs": [
+    {
+     "fix": "AD020",
+     "altFt": 2000
+    },
+    {
+     "fix": "AD050",
+     "altFt": 5000,
+     "crsMag": 279,
+     "distNm": 7.0
+    },
+    {
+     "fix": "AP140",
+     "altFt": 14000,
+     "crsMag": 253,
+     "distNm": 23.9
+    },
+    {
+     "fix": "NOPIK",
+     "crsMag": 278,
+     "distNm": 5.1
+    }
+   ]
+  },
+  {
+   "name": "OSPOT 2A",
+   "runway": "33L",
+   "legs": [
+    {
+     "fix": "AD020",
+     "altFt": 2000
+    },
+    {
+     "fix": "AD050",
+     "altFt": 5000,
+     "crsMag": 279,
+     "distNm": 7.0
+    },
+    {
+     "fix": "YD070",
+     "altFt": 9000,
+     "crsMag": 208,
+     "distNm": 10.8
+    },
+    {
+     "fix": "YD100",
+     "altFt": 11000,
+     "crsMag": 140,
+     "distNm": 7.5
+    },
+    {
+     "fix": "YD130",
+     "altFt": 15000,
+     "crsMag": 140,
+     "distNm": 12.0
+    },
+    {
+     "fix": "YG160",
+     "crsMag": 125,
+     "distNm": 10.0
+    },
+    {
+     "fix": "OSPOT",
+     "crsMag": 125,
+     "distNm": 38.5
+    }
+   ]
+  },
+  {
+   "name": "EGOBA 2A",
+   "runway": "33L",
+   "legs": [
+    {
+     "fix": "AD020",
+     "altFt": 2000
+    },
+    {
+     "fix": "AD050",
+     "altFt": 5000,
+     "crsMag": 279,
+     "distNm": 7.0
+    },
+    {
+     "fix": "YD070",
+     "altFt": 9000,
+     "crsMag": 208,
+     "distNm": 10.8
+    },
+    {
+     "fix": "YD100",
+     "altFt": 11000,
+     "crsMag": 140,
+     "distNm": 7.5
+    },
+    {
+     "fix": "YK130",
+     "altFt": 13000,
+     "crsMag": 99,
+     "distNm": 9.8
+    },
+    {
+     "fix": "YK170",
+     "crsMag": 100,
+     "distNm": 12.1
+    },
+    {
+     "fix": "YK210",
+     "crsMag": 100,
+     "distNm": 14.3
+    },
+    {
+     "fix": "EGOBA",
+     "crsMag": 69,
+     "distNm": 20.4
+    }
+   ]
+  },
+  {
+   "name": "BOPTA 2A",
+   "runway": "33L",
+   "legs": [
+    {
+     "fix": "AD020",
+     "altFt": 2000
+    },
+    {
+     "fix": "AD050",
+     "altFt": 5000,
+     "crsMag": 279,
+     "distNm": 7.0
+    },
+    {
+     "fix": "YD070",
+     "altFt": 9000,
+     "crsMag": 208,
+     "distNm": 10.8
+    },
+    {
+     "fix": "YD100",
+     "altFt": 11000,
+     "crsMag": 140,
+     "distNm": 7.5
+    },
+    {
+     "fix": "YD130",
+     "altFt": 15000,
+     "crsMag": 140,
+     "distNm": 12.0
+    },
+    {
+     "fix": "YD160",
+     "crsMag": 168,
+     "distNm": 10.0
+    },
+    {
+     "fix": "YD190",
+     "crsMag": 174,
+     "distNm": 10.0
+    },
+    {
+     "fix": "BOPTA",
+     "crsMag": 174,
+     "distNm": 8.8
+    }
+   ]
+  },
+  {
+   "name": "NOPIK 2Y",
+   "runway": "34R",
+   "legs": [
+    {
+     "fix": "YD020",
+     "speedKt": 230
+    },
+    {
+     "fix": "YD040",
+     "altFt": 4000,
+     "crsMag": 281,
+     "distNm": 8.9
+    },
+    {
+     "fix": "YP080",
+     "altFt": 8000,
+     "crsMag": 246,
+     "distNm": 11.0
+    },
+    {
+     "fix": "NOPIK",
+     "altFt": 13000,
+     "crsMag": 278,
+     "distNm": 16.2
+    }
+   ]
+  },
+  {
+   "name": "OSPOT 2Y",
+   "runway": "34R",
+   "legs": [
+    {
+     "fix": "YD020",
+     "speedKt": 230
+    },
+    {
+     "fix": "YD040",
+     "altFt": 4000,
+     "crsMag": 281,
+     "distNm": 8.9
+    },
+    {
+     "fix": "YD070",
+     "altFt": 7000,
+     "crsMag": 209,
+     "distNm": 6.4
+    },
+    {
+     "fix": "YD100",
+     "altFt": 10000,
+     "crsMag": 140,
+     "distNm": 7.5
+    },
+    {
+     "fix": "YD130",
+     "altFt": 13000,
+     "crsMag": 140,
+     "distNm": 12.0
+    },
+    {
+     "fix": "YG160",
+     "crsMag": 125,
+     "distNm": 10.0
+    },
+    {
+     "fix": "OSPOT",
+     "crsMag": 125,
+     "distNm": 38.5
+    }
+   ]
+  },
+  {
+   "name": "EGOBA 2Y",
+   "runway": "34R",
+   "legs": [
+    {
+     "fix": "YD020",
+     "speedKt": 230
+    },
+    {
+     "fix": "YD040",
+     "altFt": 4000,
+     "crsMag": 281,
+     "distNm": 8.9
+    },
+    {
+     "fix": "YD070",
+     "altFt": 7000,
+     "crsMag": 209,
+     "distNm": 6.4
+    },
+    {
+     "fix": "YD100",
+     "altFt": 10000,
+     "crsMag": 140,
+     "distNm": 7.5
+    },
+    {
+     "fix": "YK130",
+     "altFt": 13000,
+     "crsMag": 99,
+     "distNm": 9.8
+    },
+    {
+     "fix": "YK170",
+     "crsMag": 100,
+     "distNm": 12.1
+    },
+    {
+     "fix": "YK210",
+     "crsMag": 100,
+     "distNm": 14.3
+    },
+    {
+     "fix": "EGOBA",
+     "crsMag": 69,
+     "distNm": 20.4
+    }
+   ]
+  },
+  {
+   "name": "BOPTA 2Y",
+   "runway": "34R",
+   "legs": [
+    {
+     "fix": "YD020",
+     "speedKt": 230
+    },
+    {
+     "fix": "YD040",
+     "altFt": 4000,
+     "crsMag": 281,
+     "distNm": 8.9
+    },
+    {
+     "fix": "YD070",
+     "altFt": 7000,
+     "crsMag": 209,
+     "distNm": 6.4
+    },
+    {
+     "fix": "YD100",
+     "altFt": 10000,
+     "crsMag": 140,
+     "distNm": 7.5
+    },
+    {
+     "fix": "YD130",
+     "altFt": 13000,
+     "crsMag": 140,
+     "distNm": 12.0
+    },
+    {
+     "fix": "YD160",
+     "crsMag": 168,
+     "distNm": 10.0
+    },
+    {
+     "fix": "YD190",
+     "crsMag": 174,
+     "distNm": 10.0
+    },
+    {
+     "fix": "BOPTA",
+     "crsMag": 174,
+     "distNm": 8.8
+    }
+   ]
+  }
+ ],
+ "approaches": [
+  {
+   "name": "ILS 15L",
+   "runway": "15L",
+   "transitions": {
+    "BITIM": [
+     {
+      "fix": "BITIM",
+      "altFt": 3000,
+      "speedKt": 210
+     },
+     {
+      "fix": "OLTEM",
+      "altFt": 3000,
+      "speedKt": 180,
+      "crsMag": 270,
+      "distNm": 3.1
+     }
+    ]
+   },
+   "final": [
+    {
+     "fix": "PUDIM",
+     "altFt": 3000,
+     "speedKt": 180
+    },
+    {
+     "fix": "SAKOS",
+     "altFt": 2600,
+     "speedKt": 160,
+     "crsMag": 153,
+     "distNm": 3.1
+    }
+   ],
+   "missed": {
+    "altFt": 4000,
+    "fix": "GC966",
+    "holdInbound": 25,
+    "holdTurn": "R"
+   }
+  },
+  {
+   "name": "ILS 16R",
+   "runway": "16R",
+   "transitions": {
+    "MUNAN": [
+     {
+      "fix": "MUNAN",
+      "altFt": 1600,
+      "speedKt": 210
+     }
+    ]
+   },
+   "final": [
+    {
+     "fix": "OLKIK",
+     "altFt": 1600,
+     "speedKt": 180
+    },
+    {
+     "fix": "OSERI",
+     "altFt": 1600,
+     "speedKt": 160,
+     "crsMag": 153,
+     "distNm": 6.1
+    }
+   ],
+   "missed": {
+    "altFt": 2000,
+    "fix": "DH989",
+    "holdInbound": 38,
+    "holdTurn": "R"
+   }
+  },
+  {
+   "name": "ILS 33R",
+   "runway": "33R",
+   "transitions": {
+    "ENPIL": [
+     {
+      "fix": "ENPIL",
+      "altFt": 7000,
+      "speedKt": 210
+     },
+     {
+      "fix": "GE019",
+      "altFt": 6000,
+      "speedKt": 200,
+      "crsMag": 334,
+      "distNm": 3.0
+     },
+     {
+      "fix": "BIRIN",
+      "altFt": 5000,
+      "speedKt": 190,
+      "crsMag": 334,
+      "distNm": 3.1
+     }
+    ]
+   },
+   "final": [
+    {
+     "fix": "PIBAK",
+     "altFt": 3600,
+     "speedKt": 180
+    },
+    {
+     "fix": "GOKAK",
+     "altFt": 2600,
+     "speedKt": 160,
+     "crsMag": 334,
+     "distNm": 3.3
+    }
+   ],
+   "missed": {
+    "altFt": 3000,
+    "fix": "GE973",
+    "holdInbound": 79,
+    "holdTurn": "L"
+   }
+  },
+  {
+   "name": "ILS 34L",
+   "runway": "34L",
+   "transitions": {
+    "PAMBI": [
+     {
+      "fix": "PAMBI",
+      "altFt": 2600,
+      "speedKt": 210
+     },
+     {
+      "fix": "KAGOK",
+      "altFt": 1600,
+      "speedKt": 190,
+      "crsMag": 64,
+      "distNm": 4.9
+     }
+    ]
+   },
+   "final": [
+    {
+     "fix": "LENBI",
+     "altFt": 1600,
+     "speedKt": 180
+    },
+    {
+     "fix": "BODEK",
+     "altFt": 1600,
+     "speedKt": 160,
+     "crsMag": 334,
+     "distNm": 6.3
+    }
+   ],
+   "missed": {
+    "altFt": 3000,
+    "fix": "PY985",
+    "holdInbound": 81,
+    "holdTurn": "R"
+   }
+  }
+ ],
+ "airlines": [
+  {
+   "icao": "KAL",
+   "telephony": "Koreanair",
+   "types": [
+    "B77W",
+    "B77W",
+    "B789",
+    "A330",
+    "A330",
+    "B738",
+    "B38M",
+    "A321"
+   ],
+   "weight": 30,
+   "routes": {
+    "RJTT": 2,
+    "RJAA": 3,
+    "RJBB": 3,
+    "RJFF": 2,
+    "RJCC": 2,
+    "ZBAA": 2,
+    "ZSPD": 3,
+    "VHHH": 2,
+    "RCTP": 1,
+    "VVNB": 2,
+    "VVTS": 2,
+    "VTBS": 2,
+    "WSSS": 2,
+    "RPLL": 2,
+    "WIII": 1,
+    "VIDP": 1,
+    "OMDB": 1,
+    "LTFM": 1,
+    "LFPG": 2,
+    "EGLL": 1,
+    "EDDF": 2,
+    "KLAX": 2,
+    "KSFO": 1,
+    "KJFK": 2,
+    "KATL": 1,
+    "CYVR": 1,
+    "YSSY": 1,
+    "NZAA": 1,
+    "RKPC": 1,
+    "RKPK": 2,
+    "ZMCK": 1
+   },
+   "numberRanges": [
+    [
+     1,
+     999,
+     1
+    ]
+   ],
+   "suffixShare": 0
+  },
+  {
+   "icao": "AAR",
+   "telephony": "Asiana",
+   "types": [
+    "A321",
+    "A330",
+    "A330",
+    "A359",
+    "A359",
+    "A320"
+   ],
+   "weight": 18,
+   "routes": {
+    "RJAA": 3,
+    "RJBB": 3,
+    "RJFF": 2,
+    "RJCC": 1,
+    "ZBAA": 2,
+    "ZSPD": 2,
+    "VHHH": 2,
+    "RCTP": 2,
+    "VVNB": 2,
+    "VVTS": 2,
+    "VTBS": 2,
+    "WSSS": 1,
+    "RPLL": 1,
+    "UAAA": 1,
+    "UZTT": 1,
+    "KLAX": 2,
+    "KSFO": 1,
+    "KJFK": 1,
+    "YSSY": 1
+   },
+   "numberRanges": [
+    [
+     1,
+     999,
+     1
+    ]
+   ],
+   "suffixShare": 0
+  },
+  {
+   "icao": "JJA",
+   "telephony": "Jeju Air",
+   "types": [
+    "B738",
+    "B738",
+    "B38M"
+   ],
+   "weight": 9,
+   "routes": {
+    "RJAA": 2,
+    "RJBB": 2,
+    "RJFF": 2,
+    "RJCC": 1,
+    "ROAH": 1,
+    "ZSQD": 1,
+    "VVDN": 2,
+    "VTBS": 1,
+    "RPLL": 1,
+    "RPVM": 1,
+    "PGUM": 1,
+    "RCTP": 1,
+    "VHHH": 1
+   },
+   "numberRanges": [
+    [
+     1,
+     999,
+     1
+    ]
+   ],
+   "suffixShare": 0
+  },
+  {
+   "icao": "JNA",
+   "telephony": "Jin Air",
+   "types": [
+    "B738",
+    "B38M",
+    "A321"
+   ],
+   "weight": 8,
+   "routes": {
+    "RJAA": 2,
+    "RJBB": 2,
+    "RJFF": 2,
+    "ROAH": 1,
+    "VVDN": 2,
+    "VTBS": 1,
+    "RPVM": 1,
+    "PGUM": 1,
+    "RCTP": 1,
+    "ZSQD": 1
+   },
+   "numberRanges": [
+    [
+     1,
+     999,
+     1
+    ]
+   ],
+   "suffixShare": 0
+  },
+  {
+   "icao": "TWB",
+   "telephony": "Teeway",
+   "types": [
+    "B738",
+    "B38M",
+    "A330"
+   ],
+   "weight": 7,
+   "routes": {
+    "RJAA": 2,
+    "RJBB": 2,
+    "RJFF": 2,
+    "VVDN": 1,
+    "VTBS": 1,
+    "ZSQD": 1,
+    "YSSY": 1,
+    "LFPG": 1,
+    "EDDF": 1,
+    "LIRF": 1,
+    "LEBL": 1
+   },
+   "numberRanges": [
+    [
+     1,
+     999,
+     1
+    ]
+   ],
+   "suffixShare": 0
+  },
+  {
+   "icao": "ESR",
+   "telephony": "Eastar",
+   "types": [
+    "B738",
+    "B38M"
+   ],
+   "weight": 3,
+   "routes": {
+    "RJAA": 1,
+    "RJBB": 1,
+    "RJFF": 1,
+    "VVDN": 1,
+    "VTBS": 1,
+    "RCTP": 1
+   },
+   "numberRanges": [
+    [
+     1,
+     999,
+     1
+    ]
+   ],
+   "suffixShare": 0
+  },
+  {
+   "icao": "APZ",
+   "telephony": "Air Premia",
+   "types": [
+    "B789"
+   ],
+   "weight": 2,
+   "routes": {
+    "RJAA": 1,
+    "VTBS": 1,
+    "KLAX": 1,
+    "KSFO": 1,
+    "KEWR": 1
+   },
+   "numberRanges": [
+    [
+     1,
+     999,
+     1
+    ]
+   ],
+   "suffixShare": 0
+  },
+  {
+   "icao": "ASV",
+   "telephony": "Air Seoul",
+   "types": [
+    "A321"
+   ],
+   "weight": 2,
+   "routes": {
+    "RJBB": 1,
+    "RJFF": 1,
+    "VVDN": 1
+   },
+   "numberRanges": [
+    [
+     1,
+     999,
+     1
+    ]
+   ],
+   "suffixShare": 0
+  },
+  {
+   "icao": "CES",
+   "telephony": "China Eastern",
+   "types": [
+    "A320",
+    "A321",
+    "A330"
+   ],
+   "weight": 4,
+   "routes": {
+    "ZSPD": 3,
+    "ZSQD": 2,
+    "ZSNJ": 1
+   },
+   "numberRanges": [
+    [
+     1,
+     999,
+     1
+    ]
+   ],
+   "suffixShare": 0
+  },
+  {
+   "icao": "CSN",
+   "telephony": "China Southern",
+   "types": [
+    "A320",
+    "A321",
+    "B738"
+   ],
+   "weight": 4,
+   "routes": {
+    "ZGGG": 2,
+    "ZYTX": 2,
+    "ZYTL": 1,
+    "ZGSZ": 1
+   },
+   "numberRanges": [
+    [
+     1,
+     999,
+     1
+    ]
+   ],
+   "suffixShare": 0
+  },
+  {
+   "icao": "CCA",
+   "telephony": "Air China",
+   "types": [
+    "A320",
+    "A321",
+    "B738",
+    "A330"
+   ],
+   "weight": 4,
+   "routes": {
+    "ZBAA": 3,
+    "ZUUU": 1,
+    "ZSHC": 1
+   },
+   "numberRanges": [
+    [
+     1,
+     999,
+     1
+    ]
+   ],
+   "suffixShare": 0
+  },
+  {
+   "icao": "CPA",
+   "telephony": "Cathay",
+   "types": [
+    "A359",
+    "A330",
+    "A321"
+   ],
+   "weight": 3,
+   "routes": {
+    "VHHH": 1
+   },
+   "numberRanges": [
+    [
+     1,
+     999,
+     1
+    ]
+   ],
+   "suffixShare": 0
+  },
+  {
+   "icao": "CAL",
+   "telephony": "Dynasty",
+   "types": [
+    "A330",
+    "A359",
+    "B738"
+   ],
+   "weight": 2,
+   "routes": {
+    "RCTP": 1
+   },
+   "numberRanges": [
+    [
+     1,
+     999,
+     1
+    ]
+   ],
+   "suffixShare": 0
+  },
+  {
+   "icao": "ANA",
+   "telephony": "All Nippon",
+   "types": [
+    "B789",
+    "A321"
+   ],
+   "weight": 1,
+   "routes": {
+    "RJTT": 1
+   },
+   "numberRanges": [
+    [
+     1,
+     999,
+     1
+    ]
+   ],
+   "suffixShare": 0
+  },
+  {
+   "icao": "JAL",
+   "telephony": "Japanair",
+   "types": [
+    "B789",
+    "B738"
+   ],
+   "weight": 1,
+   "routes": {
+    "RJAA": 1
+   },
+   "numberRanges": [
+    [
+     1,
+     999,
+     1
+    ]
+   ],
+   "suffixShare": 0
+  },
+  {
+   "icao": "VJC",
+   "telephony": "Vietjetair",
+   "types": [
+    "A321",
+    "A330"
+   ],
+   "weight": 4,
+   "routes": {
+    "VVNB": 2,
+    "VVTS": 2,
+    "VVDN": 2,
+    "VVPQ": 1
+   },
+   "numberRanges": [
+    [
+     1,
+     999,
+     1
+    ]
+   ],
+   "suffixShare": 0
+  },
+  {
+   "icao": "HVN",
+   "telephony": "Vietnam Airlines",
+   "types": [
+    "A321",
+    "A359",
+    "B789"
+   ],
+   "weight": 3,
+   "routes": {
+    "VVNB": 1,
+    "VVTS": 1,
+    "VVDN": 1
+   },
+   "numberRanges": [
+    [
+     1,
+     999,
+     1
+    ]
+   ],
+   "suffixShare": 0
+  },
+  {
+   "icao": "THA",
+   "telephony": "Thai",
+   "types": [
+    "A330",
+    "A359",
+    "B789"
+   ],
+   "weight": 2,
+   "routes": {
+    "VTBS": 1
+   },
+   "numberRanges": [
+    [
+     1,
+     999,
+     1
+    ]
+   ],
+   "suffixShare": 0
+  },
+  {
+   "icao": "SIA",
+   "telephony": "Singapore",
+   "types": [
+    "A359",
+    "B38M"
+   ],
+   "weight": 2,
+   "routes": {
+    "WSSS": 1
+   },
+   "numberRanges": [
+    [
+     1,
+     999,
+     1
+    ]
+   ],
+   "suffixShare": 0
+  },
+  {
+   "icao": "CEB",
+   "telephony": "Cebu",
+   "types": [
+    "A320",
+    "A321",
+    "A330"
+   ],
+   "weight": 2,
+   "routes": {
+    "RPLL": 2,
+    "RPVM": 1
+   },
+   "numberRanges": [
+    [
+     1,
+     999,
+     1
+    ]
+   ],
+   "suffixShare": 0
+  },
+  {
+   "icao": "UAE",
+   "telephony": "Emirates",
+   "types": [
+    "B77W"
+   ],
+   "weight": 1,
+   "routes": {
+    "OMDB": 1
+   },
+   "numberRanges": [
+    [
+     1,
+     999,
+     1
+    ]
+   ],
+   "suffixShare": 0
+  },
+  {
+   "icao": "QTR",
+   "telephony": "Qatari",
+   "types": [
+    "A359",
+    "B77W"
+   ],
+   "weight": 1,
+   "routes": {
+    "OTHH": 1
+   },
+   "numberRanges": [
+    [
+     1,
+     999,
+     1
+    ]
+   ],
+   "suffixShare": 0
+  },
+  {
+   "icao": "THY",
+   "telephony": "Turkish",
+   "types": [
+    "B789",
+    "A359",
+    "B77W"
+   ],
+   "weight": 1,
+   "routes": {
+    "LTFM": 1
+   },
+   "numberRanges": [
+    [
+     1,
+     999,
+     1
+    ]
+   ],
+   "suffixShare": 0
+  },
+  {
+   "icao": "DAL",
+   "telephony": "Delta",
+   "types": [
+    "A359",
+    "A330"
+   ],
+   "weight": 2,
+   "routes": {
+    "KATL": 1,
+    "KDTW": 1,
+    "KSEA": 1,
+    "KMSP": 1
+   },
+   "numberRanges": [
+    [
+     1,
+     999,
+     1
+    ]
+   ],
+   "suffixShare": 0
+  },
+  {
+   "icao": "UAL",
+   "telephony": "United",
+   "types": [
+    "B789"
+   ],
+   "weight": 1,
+   "routes": {
+    "KSFO": 1
+   },
+   "numberRanges": [
+    [
+     1,
+     999,
+     1
+    ]
+   ],
+   "suffixShare": 0
+  }
+ ],
+ "airports": [
+  {
+   "icao": "CYVR",
+   "iata": "YVR",
+   "city": "Vancouver",
+   "lat": 49.1939,
+   "lon": -123.184
+  },
+  {
+   "icao": "EDDF",
+   "iata": "FRA",
+   "city": "Frankfurt am Main",
+   "lat": 50.0267,
+   "lon": 8.5584
+  },
+  {
+   "icao": "EGLL",
+   "iata": "LHR",
+   "city": "London",
+   "lat": 51.4707,
+   "lon": -0.4599
+  },
+  {
+   "icao": "KATL",
+   "iata": "ATL",
+   "city": "Atlanta",
+   "lat": 33.6367,
+   "lon": -84.4281
+  },
+  {
+   "icao": "KDTW",
+   "iata": "DTW",
+   "city": "Detroit",
+   "lat": 42.2138,
+   "lon": -83.3538
+  },
+  {
+   "icao": "KEWR",
+   "iata": "EWR",
+   "city": "Newark",
+   "lat": 40.6894,
+   "lon": -74.1705
+  },
+  {
+   "icao": "KJFK",
+   "iata": "JFK",
+   "city": "New York",
+   "lat": 40.6394,
+   "lon": -73.7793
+  },
+  {
+   "icao": "KLAX",
+   "iata": "LAX",
+   "city": "Los Angeles",
+   "lat": 33.9425,
+   "lon": -118.408
+  },
+  {
+   "icao": "KMSP",
+   "iata": "MSP",
+   "city": "Minneapolis",
+   "lat": 44.8801,
+   "lon": -93.2217
+  },
+  {
+   "icao": "KSEA",
+   "iata": "SEA",
+   "city": "Seattle",
+   "lat": 47.4479,
+   "lon": -122.3103
+  },
+  {
+   "icao": "KSFO",
+   "iata": "SFO",
+   "city": "San Francisco",
+   "lat": 37.6198,
+   "lon": -122.3748
+  },
+  {
+   "icao": "LEBL",
+   "iata": "BCN",
+   "city": "Barcelona",
+   "lat": 41.2971,
+   "lon": 2.0785
+  },
+  {
+   "icao": "LFPG",
+   "iata": "CDG",
+   "city": "Paris (Roissy-en-France, Val-d'Oise)",
+   "lat": 49.009,
+   "lon": 2.5541
+  },
+  {
+   "icao": "LIRF",
+   "iata": "FCO",
+   "city": "Rome",
+   "lat": 41.8045,
+   "lon": 12.252
+  },
+  {
+   "icao": "LTFM",
+   "iata": "IST",
+   "city": "Istanbul",
+   "lat": 41.2749,
+   "lon": 28.7321
+  },
+  {
+   "icao": "NZAA",
+   "iata": "AKL",
+   "city": "Auckland",
+   "lat": -37.012,
+   "lon": 174.7863
+  },
+  {
+   "icao": "OMDB",
+   "iata": "DXB",
+   "city": "Dubai",
+   "lat": 25.2498,
+   "lon": 55.371
+  },
+  {
+   "icao": "OTHH",
+   "iata": "DOH",
+   "city": "Doha",
+   "lat": 25.2731,
+   "lon": 51.6081
+  },
+  {
+   "icao": "PGUM",
+   "iata": "GUM",
+   "city": "Hagåtña",
+   "lat": 13.485,
+   "lon": 144.7973
+  },
+  {
+   "icao": "RCTP",
+   "iata": "TPE",
+   "city": "Taoyuan",
+   "lat": 25.0777,
+   "lon": 121.233
+  },
+  {
+   "icao": "RJAA",
+   "iata": "NRT",
+   "city": "Narita",
+   "lat": 35.7686,
+   "lon": 140.3887
+  },
+  {
+   "icao": "RJBB",
+   "iata": "KIX",
+   "city": "Osaka",
+   "lat": 34.4273,
+   "lon": 135.244
+  },
+  {
+   "icao": "RJCC",
+   "iata": "CTS",
+   "city": "Sapporo",
+   "lat": 42.7748,
+   "lon": 141.6904
+  },
+  {
+   "icao": "RJFF",
+   "iata": "FUK",
+   "city": "Fukuoka",
+   "lat": 33.5859,
+   "lon": 130.451
+  },
+  {
+   "icao": "RJTT",
+   "iata": "HND",
+   "city": "Tokyo",
+   "lat": 35.5497,
+   "lon": 139.787
+  },
+  {
+   "icao": "RKPC",
+   "iata": "CJU",
+   "city": "Jeju City",
+   "lat": 33.5121,
+   "lon": 126.4925
+  },
+  {
+   "icao": "RKPK",
+   "iata": "PUS",
+   "city": "Busan",
+   "lat": 35.1795,
+   "lon": 128.938
+  },
+  {
+   "icao": "ROAH",
+   "iata": "OKA",
+   "city": "Naha",
+   "lat": 26.1924,
+   "lon": 127.6398
+  },
+  {
+   "icao": "RPLL",
+   "iata": "MNL",
+   "city": "Manila (Pasay)",
+   "lat": 14.5086,
+   "lon": 121.02
+  },
+  {
+   "icao": "RPVM",
+   "iata": "CEB",
+   "city": "Cebu City/Lapu-Lapu City",
+   "lat": 10.3093,
+   "lon": 123.9797
+  },
+  {
+   "icao": "UAAA",
+   "iata": "ALA",
+   "city": "Almaty",
+   "lat": 43.3543,
+   "lon": 77.0428
+  },
+  {
+   "icao": "UZTT",
+   "iata": "TAS",
+   "city": "Tashkent",
+   "lat": 41.2579,
+   "lon": 69.2812
+  },
+  {
+   "icao": "VHHH",
+   "iata": "HKG",
+   "city": "Hong Kong",
+   "lat": 22.3118,
+   "lon": 113.9149
+  },
+  {
+   "icao": "VIDP",
+   "iata": "DEL",
+   "city": "New Delhi",
+   "lat": 28.5556,
+   "lon": 77.0952
+  },
+  {
+   "icao": "VTBS",
+   "iata": "BKK",
+   "city": "Bangkok",
+   "lat": 13.6811,
+   "lon": 100.747
+  },
+  {
+   "icao": "VVDN",
+   "iata": "DAD",
+   "city": "Da Nang",
+   "lat": 16.0439,
+   "lon": 108.199
+  },
+  {
+   "icao": "VVNB",
+   "iata": "HAN",
+   "city": "Hanoi (Soc Son)",
+   "lat": 21.2212,
+   "lon": 105.807
+  },
+  {
+   "icao": "VVPQ",
+   "iata": "PQC",
+   "city": "Phu Quoc Island",
+   "lat": 10.1698,
+   "lon": 103.9935
+  },
+  {
+   "icao": "VVTS",
+   "iata": "SGN",
+   "city": "Ho Chi Minh City",
+   "lat": 10.8188,
+   "lon": 106.652
+  },
+  {
+   "icao": "WIII",
+   "iata": "CGK",
+   "city": "Jakarta",
+   "lat": -6.1256,
+   "lon": 106.656
+  },
+  {
+   "icao": "WSSS",
+   "iata": "SIN",
+   "city": "Singapore",
+   "lat": 1.3502,
+   "lon": 103.994
+  },
+  {
+   "icao": "YSSY",
+   "iata": "SYD",
+   "city": "Sydney (Mascot)",
+   "lat": -33.9461,
+   "lon": 151.177
+  },
+  {
+   "icao": "ZBAA",
+   "iata": "PEK",
+   "city": "Beijing",
+   "lat": 40.0773,
+   "lon": 116.5967
+  },
+  {
+   "icao": "ZGGG",
+   "iata": "CAN",
+   "city": "Guangzhou (Huadu)",
+   "lat": 23.3924,
+   "lon": 113.299
+  },
+  {
+   "icao": "ZGSZ",
+   "iata": "SZX",
+   "city": "Shenzhen",
+   "lat": 22.6395,
+   "lon": 113.8033
+  },
+  {
+   "icao": "ZMCK",
+   "iata": "UBN",
+   "city": "Ulaanbaatar (Sergelen)",
+   "lat": 47.6469,
+   "lon": 106.8198
+  },
+  {
+   "icao": "ZSHC",
+   "iata": "HGH",
+   "city": "Hangzhou",
+   "lat": 30.2361,
+   "lon": 120.4289
+  },
+  {
+   "icao": "ZSNJ",
+   "iata": "NKG",
+   "city": "Nanjing",
+   "lat": 31.735,
+   "lon": 118.8659
+  },
+  {
+   "icao": "ZSPD",
+   "iata": "PVG",
+   "city": "Shanghai (Pudong)",
+   "lat": 31.1434,
+   "lon": 121.805
+  },
+  {
+   "icao": "ZSQD",
+   "iata": "TAO",
+   "city": "Qingdao (Jiaozhou)",
+   "lat": 36.362,
+   "lon": 120.0882
+  },
+  {
+   "icao": "ZUUU",
+   "iata": "CTU",
+   "city": "Chengdu (Shuangliu)",
+   "lat": 30.5583,
+   "lon": 103.946
+  },
+  {
+   "icao": "ZYTL",
+   "iata": "DLC",
+   "city": "Dalian (Ganjingzi)",
+   "lat": 38.9657,
+   "lon": 121.5385
+  },
+  {
+   "icao": "ZYTX",
+   "iata": "SHE",
+   "city": "Shenyang",
+   "lat": 41.6398,
+   "lon": 123.4837
+  }
+ ],
+ "notes": {
+  "_note": "Procedures, runway, navaid and fix data: Republic of Korea eAIP, edition 2026-12-23-AIRAC, AD 2 RKSI https://aim.koca.go.kr/eaipPub/Package/2026-12-23-AIRAC/html/eAIP/KR-AD-2.RKSI-en-GB.html with its charts 2-28..2-39 SID (dated 12 Nov 2026), 2-42..2-49 STAR (12 Nov 2026) and 2-51..2-67 instrument approach (11 Dec 2025, coding tables 21 Aug 2025). Not for real navigation.",
+  "_runwayUseNote": "AD 2.20: arrivals 15L/33R and 16R/34L, departures 15R/33L and 16L/34R; the south flow is the exact mirror of the north flow, so no difference from the simulator swapping ends. North is the preferred direction (AD 2.20: 33 and 34 to be used up to 8 kt tailwind). Departure shares of half each are a simulator choice.",
+  "_starNote": "RNAV 1 STARs. Runway by side: 3C to 15L (ends at BITIM), 2H to 16R (MUNAN), 2E to 33R (ENPIL), 1Y to 34L (PAMBI); in reality AD 2.22 offers each to either pair. The night CDO STARs (2M, 3M) and 1A are left out. Levels are the at-or-above values (the at-or-below value where that is all that is published, ELGUK and PH037); flight levels above 15000 ft and entry fix levels are left out; MUNAN uses the 16L/R value 1600 ft. The long published point-merge and trombone legs are flown to their end (no direct-to).",
+  "_sidNote": "RNAV 1 SIDs for 15R (C), 16L (H), 33L (A) and 34R (Y). The initial course-to-fix leg is reduced to direct to its fix. Only at-or-above levels up to 15000 ft are kept (FL145 as 14500). The 2E SIDs (33L/R, right turn) are left out.",
+  "_approachNote": "ILS charts 2-51 (15L), 2-60 (16R), 2-64 (33R), 2-67 (34L), from the IAF the STARs of that runway end at. On 33R and 34L the published IF (BIRIN, KAGOK) is more than 15 NM out, so the simulator final starts at the next fix (PIBAK, LENBI). No STAR enters from the north or north-west (North Korean airspace), so routes from Europe and America arrive over the western or eastern entries. Levels are the chart minima; speeds are simulator choices (AD 2.22 gives 180 kt on base and 160 kt on final). Missed approaches go straight to the published hold fix (initial headings not modelled); hold inbound and turn direction were read from the chart drawings.",
+  "_trafficNote": "Airlines, routes, fleet and weights are an approximation of late-2026 traffic for the simulator, not a timetable. Aircraft types are limited to those the simulator has."
+ },
+ "ground": {
+  "airlineTerminals": {
+   "_default": "T1",
+   "KAL": "T2",
+   "AAR": "T2",
+   "JNA": "T2",
+   "ASV": "T2",
+   "DAL": "T2",
+   "CAL": "T2"
+  },
+  "terminalGroups": [
+   [
+    "Terminal 2",
+    "T2"
+   ],
+   [
+    "Terminal 1|Concourse",
+    "T1"
+   ]
+  ],
+  "standGroupByTerminal": true,
+  "standPattern": "^\\d{1,3}$",
+  "maxTerminalNm": 0.25,
+  "note": "Stands: OpenStreetMap parking positions within 0.25 NM of Terminal 1, the Concourse (counted as T1) and Terminal 2; remote and cargo stands left out. Which airline uses which terminal is an approximation for late 2026."
+ }
+}

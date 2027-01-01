@@ -1,0 +1,9818 @@
+{
+ "icao": "LTFM",
+ "iata": "IST",
+ "city": "Istanbul",
+ "approachCall": "Yesilkoy Approach",
+ "departureCall": "Yesilkoy Radar",
+ "towerCall": "Istanbul Tower",
+ "towerFreqs": {
+  "34L": "131.1",
+  "16R": "131.1",
+  "34R": "131.1",
+  "16L": "131.1",
+  "35R": "118.075",
+  "17L": "118.075",
+  "35L": "122.7",
+  "17R": "122.7",
+  "36": "119.025",
+  "18": "119.025",
+  "": "131.1"
+ },
+ "credit": "Navdata: DHMI AIP Turkiye",
+ "arp": {
+  "lat": 41.275278,
+  "lon": 28.751944
+ },
+ "magVar": 6.1,
+ "primaryTrack": 359.2,
+ "runways": [
+  {
+   "id": "34L",
+   "lat": 41.264847,
+   "lon": 28.707419,
+   "elevationFt": 325,
+   "endLat": 41.298603,
+   "endLon": 28.706753,
+   "ldaM": 3750,
+   "active": true,
+   "departureShare": 0,
+   "locLat": 41.301472,
+   "locLon": 28.706694
+  },
+  {
+   "id": "16R",
+   "lat": 41.298603,
+   "lon": 28.706753,
+   "elevationFt": 219,
+   "endLat": 41.264847,
+   "endLon": 28.707419,
+   "ldaM": 3750,
+   "active": false,
+   "departureShare": 0,
+   "locLat": 41.261972,
+   "locLon": 28.707472
+  },
+  {
+   "id": "34R",
+   "lat": 41.264875,
+   "lon": 28.709925,
+   "elevationFt": 325,
+   "endLat": 41.298631,
+   "endLon": 28.709258,
+   "ldaM": 3750,
+   "active": false,
+   "departureShare": 0.5
+  },
+  {
+   "id": "16L",
+   "lat": 41.298631,
+   "lon": 28.709258,
+   "elevationFt": 218,
+   "endLat": 41.264875,
+   "endLon": 28.709925,
+   "ldaM": 3750,
+   "active": false,
+   "departureShare": 0
+  },
+  {
+   "id": "35L",
+   "lat": 41.261894,
+   "lon": 28.725256,
+   "elevationFt": 310,
+   "endLat": 41.298803,
+   "endLon": 28.724536,
+   "ldaM": 4100,
+   "active": false,
+   "departureShare": 0.5
+  },
+  {
+   "id": "17R",
+   "lat": 41.298803,
+   "lon": 28.724536,
+   "elevationFt": 202,
+   "endLat": 41.261894,
+   "endLon": 28.725256,
+   "ldaM": 4100,
+   "active": false,
+   "departureShare": 0
+  },
+  {
+   "id": "35R",
+   "lat": 41.261922,
+   "lon": 28.727761,
+   "elevationFt": 310,
+   "endLat": 41.298831,
+   "endLon": 28.727044,
+   "ldaM": 4100,
+   "active": true,
+   "departureShare": 0,
+   "locLat": 41.301694,
+   "locLon": 28.727
+  },
+  {
+   "id": "17L",
+   "lat": 41.298831,
+   "lon": 28.727044,
+   "elevationFt": 202,
+   "endLat": 41.261922,
+   "endLon": 28.727761,
+   "ldaM": 4100,
+   "active": false,
+   "departureShare": 0,
+   "locLat": 41.259056,
+   "locLon": 28.727806
+  },
+  {
+   "id": "36",
+   "lat": 41.262244,
+   "lon": 28.7567,
+   "elevationFt": 309,
+   "endLat": 41.289792,
+   "endLon": 28.756178,
+   "ldaM": 3060,
+   "active": true,
+   "departureShare": 0,
+   "locLat": 41.292667,
+   "locLon": 28.756139
+  },
+  {
+   "id": "18",
+   "lat": 41.289792,
+   "lon": 28.756178,
+   "elevationFt": 221,
+   "endLat": 41.262244,
+   "endLon": 28.7567,
+   "ldaM": 3060,
+   "active": false,
+   "departureShare": 0,
+   "locLat": 41.259389,
+   "locLon": 28.75675
+  }
+ ],
+ "closedRunways": [
+  {
+   "ref": "09/27",
+   "line": [
+    [
+     41.253698,
+     28.765594
+    ],
+    [
+     41.254134,
+     28.800289
+    ]
+   ]
+  }
+ ],
+ "fixes": [
+  {
+   "name": "ACCUA",
+   "lat": 41.675597,
+   "lon": 28.031372,
+   "entry": false,
+   "approximate": false
+  },
+  {
+   "name": "ADMIV",
+   "lat": 40.771419,
+   "lon": 27.704236,
+   "entry": false,
+   "approximate": false
+  },
+  {
+   "name": "AGBET",
+   "lat": 41.039906,
+   "lon": 26.897425,
+   "entry": true,
+   "approximate": false
+  },
+  {
+   "name": "ANQEQ",
+   "lat": 41.001703,
+   "lon": 28.7126,
+   "entry": false,
+   "approximate": false
+  },
+  {
+   "name": "APSID",
+   "lat": 40.796839,
+   "lon": 27.602281,
+   "entry": false,
+   "approximate": false
+  },
+  {
+   "name": "ASGAX",
+   "lat": 40.911233,
+   "lon": 28.692744,
+   "entry": false,
+   "approximate": false
+  },
+  {
+   "name": "ATVAS",
+   "lat": 41.762583,
+   "lon": 28.778639,
+   "entry": false,
+   "approximate": false
+  },
+  {
+   "name": "AVTEQ",
+   "lat": 41.485078,
+   "lon": 28.752475,
+   "entry": false,
+   "approximate": false
+  },
+  {
+   "name": "AZMUH",
+   "lat": 40.955919,
+   "lon": 28.459808,
+   "entry": false,
+   "approximate": false
+  },
+  {
+   "name": "BARPE",
+   "lat": 40.926111,
+   "lon": 26.978056,
+   "entry": false,
+   "approximate": false
+  },
+  {
+   "name": "BEBJE",
+   "lat": 41.643142,
+   "lon": 28.848272,
+   "entry": false,
+   "approximate": false
+  },
+  {
+   "name": "BIBAM",
+   "lat": 40.872681,
+   "lon": 28.40105,
+   "entry": false,
+   "approximate": false
+  },
+  {
+   "name": "DIKIZ",
+   "lat": 41.123881,
+   "lon": 28.759322,
+   "entry": false,
+   "approximate": false
+  },
+  {
+   "name": "EFQER",
+   "lat": 41.589664,
+   "lon": 28.721386,
+   "entry": false,
+   "approximate": false
+  },
+  {
+   "name": "EKAWE",
+   "lat": 42.031039,
+   "lon": 30.123128,
+   "entry": false,
+   "approximate": false
+  },
+  {
+   "name": "ELNIN",
+   "lat": 41.495606,
+   "lon": 28.723217,
+   "entry": false,
+   "approximate": false
+  },
+  {
+   "name": "ELNUG",
+   "lat": 41.126425,
+   "lon": 28.710142,
+   "entry": false,
+   "approximate": false
+  },
+  {
+   "name": "ENRAW",
+   "lat": 41.149208,
+   "lon": 28.381833,
+   "entry": false,
+   "approximate": false
+  },
+  {
+   "name": "EPEKI",
+   "lat": 40.913811,
+   "lon": 30.220597,
+   "entry": false,
+   "approximate": false
+  },
+  {
+   "name": "EPPUQ",
+   "lat": 41.017767,
+   "lon": 28.7325,
+   "entry": false,
+   "approximate": false
+  },
+  {
+   "name": "ERSEN",
+   "lat": 40.865556,
+   "lon": 30.666111,
+   "entry": true,
+   "approximate": false
+  },
+  {
+   "name": "EVGIZ",
+   "lat": 40.960411,
+   "lon": 28.682228,
+   "entry": false,
+   "approximate": false
+  },
+  {
+   "name": "EWREQ",
+   "lat": 40.976075,
+   "lon": 28.733308,
+   "entry": false,
+   "approximate": false
+  },
+  {
+   "name": "FIFAW",
+   "lat": 41.673039,
+   "lon": 28.719764,
+   "entry": false,
+   "approximate": false
+  },
+  {
+   "name": "FILFU",
+   "lat": 41.019761,
+   "lon": 28.927028,
+   "entry": false,
+   "approximate": false
+  },
+  {
+   "name": "FM011",
+   "lat": 41.577872,
+   "lon": 28.290225,
+   "entry": false,
+   "approximate": false
+  },
+  {
+   "name": "FM017",
+   "lat": 41.381314,
+   "lon": 28.641064,
+   "entry": false,
+   "approximate": false
+  },
+  {
+   "name": "FM018",
+   "lat": 41.379772,
+   "lon": 28.515742,
+   "entry": false,
+   "approximate": false
+  },
+  {
+   "name": "FM019",
+   "lat": 41.248825,
+   "lon": 28.518703,
+   "entry": false,
+   "approximate": false
+  },
+  {
+   "name": "FM020",
+   "lat": 41.380208,
+   "lon": 28.550033,
+   "entry": false,
+   "approximate": false
+  },
+  {
+   "name": "FM021",
+   "lat": 41.249261,
+   "lon": 28.552925,
+   "entry": false,
+   "approximate": false
+  },
+  {
+   "name": "FM025",
+   "lat": 41.063986,
+   "lon": 28.460706,
+   "entry": false,
+   "approximate": false
+  },
+  {
+   "name": "FM026",
+   "lat": 41.382272,
+   "lon": 28.725342,
+   "entry": false,
+   "approximate": false
+  },
+  {
+   "name": "FM035",
+   "lat": 41.465658,
+   "lon": 28.726236,
+   "entry": false,
+   "approximate": false
+  },
+  {
+   "name": "FM043",
+   "lat": 40.874817,
+   "lon": 28.908814,
+   "entry": false,
+   "approximate": false
+  },
+  {
+   "name": "FM044",
+   "lat": 40.843983,
+   "lon": 29.155417,
+   "entry": false,
+   "approximate": false
+  },
+  {
+   "name": "FM045",
+   "lat": 40.186014,
+   "lon": 29.245708,
+   "entry": false,
+   "approximate": false
+  },
+  {
+   "name": "FM046",
+   "lat": 40.814394,
+   "lon": 29.305189,
+   "entry": false,
+   "approximate": false
+  },
+  {
+   "name": "FM047",
+   "lat": 41.180828,
+   "lon": 28.645161,
+   "entry": false,
+   "approximate": false
+  },
+  {
+   "name": "FM048",
+   "lat": 41.179367,
+   "lon": 28.5193,
+   "entry": false,
+   "approximate": false
+  },
+  {
+   "name": "FM049",
+   "lat": 41.296106,
+   "lon": 28.516811,
+   "entry": false,
+   "approximate": false
+  },
+  {
+   "name": "FM051",
+   "lat": 41.181756,
+   "lon": 28.729314,
+   "entry": false,
+   "approximate": false
+  },
+  {
+   "name": "FM054",
+   "lat": 41.121,
+   "lon": 28.655753,
+   "entry": false,
+   "approximate": false
+  },
+  {
+   "name": "FM056",
+   "lat": 41.075256,
+   "lon": 28.392783,
+   "entry": false,
+   "approximate": false
+  },
+  {
+   "name": "FM057",
+   "lat": 40.975586,
+   "lon": 27.832653,
+   "entry": false,
+   "approximate": false
+  },
+  {
+   "name": "FM060",
+   "lat": 41.179786,
+   "lon": 28.554331,
+   "entry": false,
+   "approximate": false
+  },
+  {
+   "name": "FM061",
+   "lat": 41.4379,
+   "lon": 28.571344,
+   "entry": false,
+   "approximate": false
+  },
+  {
+   "name": "FM062",
+   "lat": 41.761519,
+   "lon": 28.564711,
+   "entry": false,
+   "approximate": false
+  },
+  {
+   "name": "FM063",
+   "lat": 41.771653,
+   "lon": 28.379356,
+   "entry": false,
+   "approximate": false
+  },
+  {
+   "name": "FM064",
+   "lat": 41.781483,
+   "lon": 28.193936,
+   "entry": false,
+   "approximate": false
+  },
+  {
+   "name": "FM065",
+   "lat": 41.859575,
+   "lon": 28.018797,
+   "entry": false,
+   "approximate": false
+  },
+  {
+   "name": "FM066",
+   "lat": 41.875825,
+   "lon": 27.489244,
+   "entry": false,
+   "approximate": false
+  },
+  {
+   "name": "FM077",
+   "lat": 40.908583,
+   "lon": 28.85935,
+   "entry": false,
+   "approximate": false
+  },
+  {
+   "name": "FM078",
+   "lat": 40.809503,
+   "lon": 29.271064,
+   "entry": false,
+   "approximate": false
+  },
+  {
+   "name": "FM079",
+   "lat": 40.349308,
+   "lon": 29.163453,
+   "entry": false,
+   "approximate": false
+  },
+  {
+   "name": "FM082",
+   "lat": 41.764672,
+   "lon": 28.851658,
+   "entry": false,
+   "approximate": false
+  },
+  {
+   "name": "FM083",
+   "lat": 41.776439,
+   "lon": 29.052656,
+   "entry": false,
+   "approximate": false
+  },
+  {
+   "name": "FM084",
+   "lat": 41.787853,
+   "lon": 29.2537,
+   "entry": false,
+   "approximate": false
+  },
+  {
+   "name": "FM090",
+   "lat": 41.575192,
+   "lon": 28.601972,
+   "entry": false,
+   "approximate": false
+  },
+  {
+   "name": "FM100",
+   "lat": 40.81845,
+   "lon": 27.867525,
+   "entry": false,
+   "approximate": false
+  },
+  {
+   "name": "FM101",
+   "lat": 40.837408,
+   "lon": 28.144989,
+   "entry": false,
+   "approximate": false
+  },
+  {
+   "name": "FM120",
+   "lat": 40.844964,
+   "lon": 29.515103,
+   "entry": false,
+   "approximate": false
+  },
+  {
+   "name": "FM121",
+   "lat": 40.839256,
+   "lon": 29.316422,
+   "entry": false,
+   "approximate": false
+  },
+  {
+   "name": "FM122",
+   "lat": 40.832931,
+   "lon": 29.109053,
+   "entry": false,
+   "approximate": false
+  },
+  {
+   "name": "FM123",
+   "lat": 40.859911,
+   "lon": 28.876056,
+   "entry": false,
+   "approximate": false
+  },
+  {
+   "name": "FM124",
+   "lat": 40.838981,
+   "lon": 28.794656,
+   "entry": false,
+   "approximate": false
+  },
+  {
+   "name": "FM125",
+   "lat": 40.763481,
+   "lon": 28.503303,
+   "entry": false,
+   "approximate": false
+  },
+  {
+   "name": "FM166",
+   "lat": 41.463772,
+   "lon": 28.290275,
+   "entry": false,
+   "approximate": false
+  },
+  {
+   "name": "FM320",
+   "lat": 41.635564,
+   "lon": 26.803739,
+   "entry": true,
+   "approximate": false
+  },
+  {
+   "name": "FM321",
+   "lat": 41.467983,
+   "lon": 26.840108,
+   "entry": false,
+   "approximate": false
+  },
+  {
+   "name": "FM322",
+   "lat": 41.445197,
+   "lon": 27.101358,
+   "entry": false,
+   "approximate": false
+  },
+  {
+   "name": "FM334",
+   "lat": 41.386517,
+   "lon": 27.087117,
+   "entry": false,
+   "approximate": false
+  },
+  {
+   "name": "FM375",
+   "lat": 41.147681,
+   "lon": 28.271517,
+   "entry": false,
+   "approximate": false
+  },
+  {
+   "name": "FM395",
+   "lat": 41.153156,
+   "lon": 28.712747,
+   "entry": false,
+   "approximate": false
+  },
+  {
+   "name": "FM396",
+   "lat": 41.092508,
+   "lon": 28.913056,
+   "entry": false,
+   "approximate": false
+  },
+  {
+   "name": "FM400",
+   "lat": 41.1782,
+   "lon": 29.176067,
+   "entry": false,
+   "approximate": false
+  },
+  {
+   "name": "FM401",
+   "lat": 41.305689,
+   "lon": 29.241142,
+   "entry": false,
+   "approximate": false
+  },
+  {
+   "name": "FM402",
+   "lat": 41.371347,
+   "lon": 29.325531,
+   "entry": false,
+   "approximate": false
+  },
+  {
+   "name": "FM403",
+   "lat": 41.451192,
+   "lon": 29.384647,
+   "entry": false,
+   "approximate": false
+  },
+  {
+   "name": "FM404",
+   "lat": 41.539817,
+   "lon": 29.414411,
+   "entry": false,
+   "approximate": false
+  },
+  {
+   "name": "FM405",
+   "lat": 41.631211,
+   "lon": 29.412667,
+   "entry": false,
+   "approximate": false
+  },
+  {
+   "name": "FM406",
+   "lat": 41.614222,
+   "lon": 29.258778,
+   "entry": false,
+   "approximate": false
+  },
+  {
+   "name": "FM407",
+   "lat": 41.597025,
+   "lon": 29.104958,
+   "entry": false,
+   "approximate": false
+  },
+  {
+   "name": "FM425",
+   "lat": 41.439567,
+   "lon": 29.374847,
+   "entry": false,
+   "approximate": false
+  },
+  {
+   "name": "FM426",
+   "lat": 41.358914,
+   "lon": 29.296231,
+   "entry": false,
+   "approximate": false
+  },
+  {
+   "name": "FM430",
+   "lat": 41.227861,
+   "lon": 29.296117,
+   "entry": false,
+   "approximate": false
+  },
+  {
+   "name": "FM431",
+   "lat": 41.160786,
+   "lon": 29.394519,
+   "entry": false,
+   "approximate": false
+  },
+  {
+   "name": "FM432",
+   "lat": 41.076711,
+   "lon": 29.466397,
+   "entry": false,
+   "approximate": false
+  },
+  {
+   "name": "FM433",
+   "lat": 40.981414,
+   "lon": 29.506919,
+   "entry": false,
+   "approximate": false
+  },
+  {
+   "name": "FM434",
+   "lat": 40.881422,
+   "lon": 29.513453,
+   "entry": false,
+   "approximate": false
+  },
+  {
+   "name": "FM435",
+   "lat": 40.893456,
+   "lon": 29.316339,
+   "entry": false,
+   "approximate": false
+  },
+  {
+   "name": "FM436",
+   "lat": 40.902583,
+   "lon": 29.162967,
+   "entry": false,
+   "approximate": false
+  },
+  {
+   "name": "FM440",
+   "lat": 41.288522,
+   "lon": 30.555869,
+   "entry": false,
+   "approximate": false
+  },
+  {
+   "name": "FM441",
+   "lat": 41.348706,
+   "lon": 30.28075,
+   "entry": false,
+   "approximate": false
+  },
+  {
+   "name": "FM442",
+   "lat": 41.408122,
+   "lon": 30.005669,
+   "entry": false,
+   "approximate": false
+  },
+  {
+   "name": "FM443",
+   "lat": 41.619167,
+   "lon": 29.816592,
+   "entry": false,
+   "approximate": false
+  },
+  {
+   "name": "FM444",
+   "lat": 41.610503,
+   "lon": 29.568825,
+   "entry": false,
+   "approximate": false
+  },
+  {
+   "name": "FM450",
+   "lat": 41.191981,
+   "lon": 30.163128,
+   "entry": false,
+   "approximate": false
+  },
+  {
+   "name": "FM456",
+   "lat": 41.841311,
+   "lon": 29.768503,
+   "entry": false,
+   "approximate": false
+  },
+  {
+   "name": "FM457",
+   "lat": 41.846831,
+   "lon": 29.577772,
+   "entry": false,
+   "approximate": false
+  },
+  {
+   "name": "FM458",
+   "lat": 41.799019,
+   "lon": 29.460303,
+   "entry": false,
+   "approximate": false
+  },
+  {
+   "name": "FM470",
+   "lat": 41.605561,
+   "lon": 30.281281,
+   "entry": false,
+   "approximate": false
+  },
+  {
+   "name": "FM471",
+   "lat": 41.686536,
+   "lon": 30.169308,
+   "entry": false,
+   "approximate": false
+  },
+  {
+   "name": "FM472",
+   "lat": 41.767411,
+   "lon": 30.057053,
+   "entry": false,
+   "approximate": false
+  },
+  {
+   "name": "FM473",
+   "lat": 41.693356,
+   "lon": 29.936686,
+   "entry": false,
+   "approximate": false
+  },
+  {
+   "name": "FM510",
+   "lat": 41.636028,
+   "lon": 29.456647,
+   "entry": false,
+   "approximate": false
+  },
+  {
+   "name": "FM511",
+   "lat": 41.535931,
+   "lon": 29.458486,
+   "entry": false,
+   "approximate": false
+  },
+  {
+   "name": "FM512",
+   "lat": 41.438878,
+   "lon": 29.425836,
+   "entry": false,
+   "approximate": false
+  },
+  {
+   "name": "FM513",
+   "lat": 41.351453,
+   "lon": 29.36105,
+   "entry": false,
+   "approximate": false
+  },
+  {
+   "name": "FM514",
+   "lat": 41.279564,
+   "lon": 29.268628,
+   "entry": false,
+   "approximate": false
+  },
+  {
+   "name": "FM515",
+   "lat": 41.397075,
+   "lon": 29.144767,
+   "entry": false,
+   "approximate": false
+  },
+  {
+   "name": "FM516",
+   "lat": 41.488386,
+   "lon": 29.048125,
+   "entry": false,
+   "approximate": false
+  },
+  {
+   "name": "FM520",
+   "lat": 40.886367,
+   "lon": 30.454186,
+   "entry": false,
+   "approximate": false
+  },
+  {
+   "name": "FM521",
+   "lat": 40.991028,
+   "lon": 30.298731,
+   "entry": false,
+   "approximate": false
+  },
+  {
+   "name": "FM522",
+   "lat": 41.095492,
+   "lon": 30.142781,
+   "entry": false,
+   "approximate": false
+  },
+  {
+   "name": "FM523",
+   "lat": 40.982292,
+   "lon": 30.010942,
+   "entry": false,
+   "approximate": false
+  },
+  {
+   "name": "FM524",
+   "lat": 40.868925,
+   "lon": 29.879556,
+   "entry": false,
+   "approximate": false
+  },
+  {
+   "name": "FM525",
+   "lat": 40.867339,
+   "lon": 29.744742,
+   "entry": false,
+   "approximate": false
+  },
+  {
+   "name": "FM526",
+   "lat": 40.86605,
+   "lon": 29.643894,
+   "entry": false,
+   "approximate": false
+  },
+  {
+   "name": "FM530",
+   "lat": 40.884125,
+   "lon": 29.469658,
+   "entry": false,
+   "approximate": false
+  },
+  {
+   "name": "FM531",
+   "lat": 40.975422,
+   "lon": 29.463633,
+   "entry": false,
+   "approximate": false
+  },
+  {
+   "name": "FM532",
+   "lat": 41.062419,
+   "lon": 29.426583,
+   "entry": false,
+   "approximate": false
+  },
+  {
+   "name": "FM533",
+   "lat": 41.139167,
+   "lon": 29.360931,
+   "entry": false,
+   "approximate": false
+  },
+  {
+   "name": "FM534",
+   "lat": 41.200383,
+   "lon": 29.271086,
+   "entry": false,
+   "approximate": false
+  },
+  {
+   "name": "FM535",
+   "lat": 41.104167,
+   "lon": 29.18365,
+   "entry": false,
+   "approximate": false
+  },
+  {
+   "name": "FM536",
+   "lat": 41.007875,
+   "lon": 29.096469,
+   "entry": false,
+   "approximate": false
+  },
+  {
+   "name": "FM551",
+   "lat": 40.900753,
+   "lon": 30.430794,
+   "entry": false,
+   "approximate": false
+  },
+  {
+   "name": "FM552",
+   "lat": 40.926486,
+   "lon": 30.010292,
+   "entry": false,
+   "approximate": false
+  },
+  {
+   "name": "FM553",
+   "lat": 40.821219,
+   "lon": 29.760708,
+   "entry": false,
+   "approximate": false
+  },
+  {
+   "name": "FM555",
+   "lat": 40.936569,
+   "lon": 29.175253,
+   "entry": false,
+   "approximate": false
+  },
+  {
+   "name": "FM556",
+   "lat": 41.069239,
+   "lon": 29.120675,
+   "entry": false,
+   "approximate": false
+  },
+  {
+   "name": "FM620",
+   "lat": 40.192808,
+   "lon": 29.869553,
+   "entry": false,
+   "approximate": false
+  },
+  {
+   "name": "FM621",
+   "lat": 40.4122,
+   "lon": 29.869156,
+   "entry": false,
+   "approximate": false
+  },
+  {
+   "name": "FM622",
+   "lat": 40.521511,
+   "lon": 29.969219,
+   "entry": false,
+   "approximate": false
+  },
+  {
+   "name": "FM623",
+   "lat": 40.674817,
+   "lon": 29.969208,
+   "entry": false,
+   "approximate": false
+  },
+  {
+   "name": "FM641",
+   "lat": 41.078194,
+   "lon": 30.186675,
+   "entry": false,
+   "approximate": false
+  },
+  {
+   "name": "FM642",
+   "lat": 41.323719,
+   "lon": 30.135775,
+   "entry": false,
+   "approximate": false
+  },
+  {
+   "name": "FM643",
+   "lat": 41.441494,
+   "lon": 30.052744,
+   "entry": false,
+   "approximate": false
+  },
+  {
+   "name": "FM644",
+   "lat": 41.575764,
+   "lon": 29.957681,
+   "entry": false,
+   "approximate": false
+  },
+  {
+   "name": "FM645",
+   "lat": 41.715339,
+   "lon": 29.858472,
+   "entry": false,
+   "approximate": false
+  },
+  {
+   "name": "FM650",
+   "lat": 40.231031,
+   "lon": 29.802744,
+   "entry": false,
+   "approximate": false
+  },
+  {
+   "name": "FM651",
+   "lat": 40.365367,
+   "lon": 29.773972,
+   "entry": false,
+   "approximate": false
+  },
+  {
+   "name": "FM652",
+   "lat": 40.495625,
+   "lon": 29.894064,
+   "entry": false,
+   "approximate": false
+  },
+  {
+   "name": "FM653",
+   "lat": 41.557189,
+   "lon": 30.517942,
+   "entry": false,
+   "approximate": false
+  },
+  {
+   "name": "FM654",
+   "lat": 41.592006,
+   "lon": 30.346564,
+   "entry": false,
+   "approximate": false
+  },
+  {
+   "name": "FM655",
+   "lat": 41.709408,
+   "lon": 30.259439,
+   "entry": false,
+   "approximate": false
+  },
+  {
+   "name": "FM656",
+   "lat": 41.797394,
+   "lon": 30.192647,
+   "entry": false,
+   "approximate": false
+  },
+  {
+   "name": "FM670",
+   "lat": 41.297719,
+   "lon": 30.524856,
+   "entry": false,
+   "approximate": false
+  },
+  {
+   "name": "FM671",
+   "lat": 41.369839,
+   "lon": 30.289075,
+   "entry": false,
+   "approximate": false
+  },
+  {
+   "name": "FM720",
+   "lat": 41.1181,
+   "lon": 27.067647,
+   "entry": false,
+   "approximate": false
+  },
+  {
+   "name": "FM721",
+   "lat": 41.196022,
+   "lon": 27.238233,
+   "entry": false,
+   "approximate": false
+  },
+  {
+   "name": "FM722",
+   "lat": 41.079681,
+   "lon": 27.330928,
+   "entry": false,
+   "approximate": false
+  },
+  {
+   "name": "FM723",
+   "lat": 40.963261,
+   "lon": 27.423297,
+   "entry": false,
+   "approximate": false
+  },
+  {
+   "name": "FM724",
+   "lat": 40.908586,
+   "lon": 27.607697,
+   "entry": false,
+   "approximate": false
+  },
+  {
+   "name": "FM725",
+   "lat": 40.904261,
+   "lon": 27.755761,
+   "entry": false,
+   "approximate": false
+  },
+  {
+   "name": "FM730",
+   "lat": 40.922403,
+   "lon": 27.885522,
+   "entry": false,
+   "approximate": false
+  },
+  {
+   "name": "FM731",
+   "lat": 41.022558,
+   "lon": 27.884033,
+   "entry": false,
+   "approximate": false
+  },
+  {
+   "name": "FM732",
+   "lat": 41.119589,
+   "lon": 27.916872,
+   "entry": false,
+   "approximate": false
+  },
+  {
+   "name": "FM733",
+   "lat": 41.206847,
+   "lon": 27.981936,
+   "entry": false,
+   "approximate": false
+  },
+  {
+   "name": "FM734",
+   "lat": 41.278342,
+   "lon": 28.074864,
+   "entry": false,
+   "approximate": false
+  },
+  {
+   "name": "FM735",
+   "lat": 41.160003,
+   "lon": 28.197208,
+   "entry": false,
+   "approximate": false
+  },
+  {
+   "name": "FM736",
+   "lat": 41.067875,
+   "lon": 28.292064,
+   "entry": false,
+   "approximate": false
+  },
+  {
+   "name": "FM751",
+   "lat": 41.057931,
+   "lon": 27.116508,
+   "entry": false,
+   "approximate": false
+  },
+  {
+   "name": "FM752",
+   "lat": 41.175711,
+   "lon": 27.240725,
+   "entry": false,
+   "approximate": false
+  },
+  {
+   "name": "FM753",
+   "lat": 41.293356,
+   "lon": 27.365392,
+   "entry": false,
+   "approximate": false
+  },
+  {
+   "name": "FM754",
+   "lat": 41.208736,
+   "lon": 27.505122,
+   "entry": false,
+   "approximate": false
+  },
+  {
+   "name": "FM755",
+   "lat": 41.123947,
+   "lon": 27.644494,
+   "entry": false,
+   "approximate": false
+  },
+  {
+   "name": "FM756",
+   "lat": 41.093639,
+   "lon": 27.7936,
+   "entry": false,
+   "approximate": false
+  },
+  {
+   "name": "FM757",
+   "lat": 41.092217,
+   "lon": 27.925889,
+   "entry": false,
+   "approximate": false
+  },
+  {
+   "name": "FM758",
+   "lat": 41.118394,
+   "lon": 28.098894,
+   "entry": false,
+   "approximate": false
+  },
+  {
+   "name": "FM801",
+   "lat": 41.612175,
+   "lon": 28.020728,
+   "entry": false,
+   "approximate": false
+  },
+  {
+   "name": "FM802",
+   "lat": 41.520733,
+   "lon": 28.021133,
+   "entry": false,
+   "approximate": false
+  },
+  {
+   "name": "FM803",
+   "lat": 41.432483,
+   "lon": 28.052972,
+   "entry": false,
+   "approximate": false
+  },
+  {
+   "name": "FM804",
+   "lat": 41.353408,
+   "lon": 28.113964,
+   "entry": false,
+   "approximate": false
+  },
+  {
+   "name": "FM805",
+   "lat": 41.288867,
+   "lon": 28.199892,
+   "entry": false,
+   "approximate": false
+  },
+  {
+   "name": "FM806",
+   "lat": 41.38155,
+   "lon": 28.294103,
+   "entry": false,
+   "approximate": false
+  },
+  {
+   "name": "FM807",
+   "lat": 41.474153,
+   "lon": 28.388583,
+   "entry": false,
+   "approximate": false
+  },
+  {
+   "name": "FM810",
+   "lat": 41.262369,
+   "lon": 28.173022,
+   "entry": false,
+   "approximate": false
+  },
+  {
+   "name": "FM811",
+   "lat": 41.333036,
+   "lon": 28.078914,
+   "entry": false,
+   "approximate": false
+  },
+  {
+   "name": "FM812",
+   "lat": 41.419617,
+   "lon": 28.012078,
+   "entry": false,
+   "approximate": false
+  },
+  {
+   "name": "FM813",
+   "lat": 41.516261,
+   "lon": 27.977147,
+   "entry": false,
+   "approximate": false
+  },
+  {
+   "name": "FM814",
+   "lat": 41.616411,
+   "lon": 27.976636,
+   "entry": false,
+   "approximate": false
+  },
+  {
+   "name": "FM815",
+   "lat": 41.597214,
+   "lon": 28.175008,
+   "entry": false,
+   "approximate": false
+  },
+  {
+   "name": "FM816",
+   "lat": 41.582047,
+   "lon": 28.329211,
+   "entry": false,
+   "approximate": false
+  },
+  {
+   "name": "FM820",
+   "lat": 41.810839,
+   "lon": 27.119356,
+   "entry": false,
+   "approximate": false
+  },
+  {
+   "name": "FM821",
+   "lat": 41.692661,
+   "lon": 27.3498,
+   "entry": false,
+   "approximate": false
+  },
+  {
+   "name": "FM822",
+   "lat": 41.553497,
+   "lon": 27.398317,
+   "entry": false,
+   "approximate": false
+  },
+  {
+   "name": "FM823",
+   "lat": 41.414314,
+   "lon": 27.446631,
+   "entry": false,
+   "approximate": false
+  },
+  {
+   "name": "FM824",
+   "lat": 41.452297,
+   "lon": 27.6411,
+   "entry": false,
+   "approximate": false
+  },
+  {
+   "name": "FM825",
+   "lat": 41.489947,
+   "lon": 27.835792,
+   "entry": false,
+   "approximate": false
+  },
+  {
+   "name": "FM826",
+   "lat": 41.476953,
+   "lon": 28.003325,
+   "entry": false,
+   "approximate": false
+  },
+  {
+   "name": "FM827",
+   "lat": 41.385489,
+   "lon": 28.099767,
+   "entry": false,
+   "approximate": false
+  },
+  {
+   "name": "FM830",
+   "lat": 41.252056,
+   "lon": 28.102089,
+   "entry": false,
+   "approximate": false
+  },
+  {
+   "name": "FM831",
+   "lat": 41.186803,
+   "lon": 28.017242,
+   "entry": false,
+   "approximate": false
+  },
+  {
+   "name": "FM832",
+   "lat": 41.10715,
+   "lon": 27.957806,
+   "entry": false,
+   "approximate": false
+  },
+  {
+   "name": "FM833",
+   "lat": 41.018569,
+   "lon": 27.927769,
+   "entry": false,
+   "approximate": false
+  },
+  {
+   "name": "FM834",
+   "lat": 40.927122,
+   "lon": 27.929083,
+   "entry": false,
+   "approximate": false
+  },
+  {
+   "name": "FM835",
+   "lat": 40.943506,
+   "lon": 28.081528,
+   "entry": false,
+   "approximate": false
+  },
+  {
+   "name": "FM836",
+   "lat": 40.959689,
+   "lon": 28.234058,
+   "entry": false,
+   "approximate": false
+  },
+  {
+   "name": "FM852",
+   "lat": 41.692575,
+   "lon": 27.228703,
+   "entry": false,
+   "approximate": false
+  },
+  {
+   "name": "FM853",
+   "lat": 41.574208,
+   "lon": 27.33765,
+   "entry": false,
+   "approximate": false
+  },
+  {
+   "name": "FM854",
+   "lat": 41.659922,
+   "lon": 27.503631,
+   "entry": false,
+   "approximate": false
+  },
+  {
+   "name": "FM855",
+   "lat": 41.745392,
+   "lon": 27.670047,
+   "entry": false,
+   "approximate": false
+  },
+  {
+   "name": "FM856",
+   "lat": 41.794303,
+   "lon": 27.793122,
+   "entry": false,
+   "approximate": false
+  },
+  {
+   "name": "FM857",
+   "lat": 41.760167,
+   "lon": 27.965458,
+   "entry": false,
+   "approximate": false
+  },
+  {
+   "name": "FM906",
+   "lat": 41.585156,
+   "lon": 28.453781,
+   "entry": false,
+   "approximate": false
+  },
+  {
+   "name": "FM907",
+   "lat": 41.538231,
+   "lon": 28.368444,
+   "entry": false,
+   "approximate": false
+  },
+  {
+   "name": "FM908",
+   "lat": 41.449525,
+   "lon": 28.212119,
+   "entry": false,
+   "approximate": false
+  },
+  {
+   "name": "FM910",
+   "lat": 41.831778,
+   "lon": 28.096822,
+   "entry": false,
+   "approximate": false
+  },
+  {
+   "name": "FM911",
+   "lat": 41.753428,
+   "lon": 28.180014,
+   "entry": false,
+   "approximate": false
+  },
+  {
+   "name": "FM912",
+   "lat": 41.834511,
+   "lon": 28.5354,
+   "entry": false,
+   "approximate": false
+  },
+  {
+   "name": "FM913",
+   "lat": 41.879103,
+   "lon": 28.733325,
+   "entry": false,
+   "approximate": false
+  },
+  {
+   "name": "FM914",
+   "lat": 41.808936,
+   "lon": 28.837622,
+   "entry": false,
+   "approximate": false
+  },
+  {
+   "name": "FM916",
+   "lat": 41.844422,
+   "lon": 28.996953,
+   "entry": false,
+   "approximate": false
+  },
+  {
+   "name": "FM917",
+   "lat": 41.744208,
+   "lon": 29.144811,
+   "entry": false,
+   "approximate": false
+  },
+  {
+   "name": "FM918",
+   "lat": 41.771783,
+   "lon": 29.302839,
+   "entry": false,
+   "approximate": false
+  },
+  {
+   "name": "FM920",
+   "lat": 41.635417,
+   "lon": 28.9427,
+   "entry": false,
+   "approximate": false
+  },
+  {
+   "name": "FM921",
+   "lat": 41.457508,
+   "lon": 29.170664,
+   "entry": false,
+   "approximate": false
+  },
+  {
+   "name": "FM955",
+   "lat": 41.918464,
+   "lon": 28.509928,
+   "entry": false,
+   "approximate": false
+  },
+  {
+   "name": "FM956",
+   "lat": 41.890589,
+   "lon": 28.205136,
+   "entry": false,
+   "approximate": false
+  },
+  {
+   "name": "FM966",
+   "lat": 41.935158,
+   "lon": 28.982525,
+   "entry": false,
+   "approximate": false
+  },
+  {
+   "name": "FM967",
+   "lat": 41.906072,
+   "lon": 29.261125,
+   "entry": false,
+   "approximate": false
+  },
+  {
+   "name": "FRUGO",
+   "lat": 41.070139,
+   "lon": 28.731483,
+   "entry": false,
+   "approximate": false
+  },
+  {
+   "name": "FUDDI",
+   "lat": 41.598317,
+   "lon": 28.750325,
+   "entry": false,
+   "approximate": false
+  },
+  {
+   "name": "FUNDE",
+   "lat": 40.975528,
+   "lon": 28.493006,
+   "entry": false,
+   "approximate": false
+  },
+  {
+   "name": "GAZGE",
+   "lat": 41.579619,
+   "lon": 28.951211,
+   "entry": false,
+   "approximate": false
+  },
+  {
+   "name": "GEFME",
+   "lat": 41.194717,
+   "lon": 30.160186,
+   "entry": false,
+   "approximate": false
+  },
+  {
+   "name": "GEZEQ",
+   "lat": 40.921836,
+   "lon": 28.891853,
+   "entry": false,
+   "approximate": false
+  },
+  {
+   "name": "GINLI",
+   "lat": 41.871111,
+   "lon": 28.774444,
+   "entry": false,
+   "approximate": false
+  },
+  {
+   "name": "GITVO",
+   "lat": 41.669872,
+   "lon": 28.608456,
+   "entry": false,
+   "approximate": false
+  },
+  {
+   "name": "GOVGU",
+   "lat": 41.671617,
+   "lon": 28.460722,
+   "entry": false,
+   "approximate": false
+  },
+  {
+   "name": "GUBUL",
+   "lat": 40.738567,
+   "lon": 27.312878,
+   "entry": false,
+   "approximate": false
+  },
+  {
+   "name": "IBLAL",
+   "lat": 41.9875,
+   "lon": 28.3375,
+   "entry": false,
+   "approximate": false
+  },
+  {
+   "name": "IBSIN",
+   "lat": 40.611175,
+   "lon": 29.687258,
+   "entry": false,
+   "approximate": false
+  },
+  {
+   "name": "ILCEH",
+   "lat": 41.667467,
+   "lon": 28.761367,
+   "entry": false,
+   "approximate": false
+  },
+  {
+   "name": "IMREN",
+   "lat": 40.975669,
+   "lon": 28.386656,
+   "entry": false,
+   "approximate": false
+  },
+  {
+   "name": "INBET",
+   "lat": 40.186389,
+   "lon": 27.275,
+   "entry": true,
+   "approximate": false
+  },
+  {
+   "name": "INMIQ",
+   "lat": 40.917803,
+   "lon": 28.690458,
+   "entry": false,
+   "approximate": false
+  },
+  {
+   "name": "INRUV",
+   "lat": 40.768861,
+   "lon": 29.53355,
+   "entry": false,
+   "approximate": false
+  },
+  {
+   "name": "INSTA",
+   "lat": 41.566675,
+   "lon": 28.483336,
+   "entry": false,
+   "approximate": false
+  },
+  {
+   "name": "IPMIL",
+   "lat": 41.897603,
+   "lon": 26.928797,
+   "entry": true,
+   "approximate": false
+  },
+  {
+   "name": "IPUCU",
+   "lat": 40.890339,
+   "lon": 28.584344,
+   "entry": false,
+   "approximate": false
+  },
+  {
+   "name": "IRDED",
+   "lat": 40.965592,
+   "lon": 28.311769,
+   "entry": false,
+   "approximate": false
+  },
+  {
+   "name": "ISSIZ",
+   "lat": 41.432367,
+   "lon": 28.753475,
+   "entry": false,
+   "approximate": false
+  },
+  {
+   "name": "IST",
+   "lat": 40.961389,
+   "lon": 28.810556,
+   "entry": false,
+   "approximate": false
+  },
+  {
+   "name": "IVGUS",
+   "lat": 40.568889,
+   "lon": 27.577778,
+   "entry": false,
+   "approximate": false
+  },
+  {
+   "name": "IZQEP",
+   "lat": 41.652122,
+   "lon": 28.552639,
+   "entry": false,
+   "approximate": false
+  },
+  {
+   "name": "KANQO",
+   "lat": 41.225136,
+   "lon": 30.760083,
+   "entry": true,
+   "approximate": false
+  },
+  {
+   "name": "KESKN",
+   "lat": 41.071508,
+   "lon": 28.760314,
+   "entry": false,
+   "approximate": false
+  },
+  {
+   "name": "LADUX",
+   "lat": 41.442239,
+   "lon": 28.724256,
+   "entry": false,
+   "approximate": false
+  },
+  {
+   "name": "LAQEW",
+   "lat": 40.959358,
+   "lon": 28.594228,
+   "entry": false,
+   "approximate": false
+  },
+  {
+   "name": "LECKI",
+   "lat": 40.628083,
+   "lon": 29.873578,
+   "entry": false,
+   "approximate": false
+  },
+  {
+   "name": "LEKMI",
+   "lat": 40.476964,
+   "lon": 27.294878,
+   "entry": false,
+   "approximate": false
+  },
+  {
+   "name": "LIDMU",
+   "lat": 40.734464,
+   "lon": 29.704364,
+   "entry": false,
+   "approximate": false
+  },
+  {
+   "name": "LIZTA",
+   "lat": 41.473047,
+   "lon": 28.990303,
+   "entry": false,
+   "approximate": false
+  },
+  {
+   "name": "MAKOL",
+   "lat": 42.170556,
+   "lon": 29.142778,
+   "entry": false,
+   "approximate": false
+  },
+  {
+   "name": "MIKOC",
+   "lat": 41.073142,
+   "lon": 28.818675,
+   "entry": false,
+   "approximate": false
+  },
+  {
+   "name": "MIVDI",
+   "lat": 40.795569,
+   "lon": 27.741297,
+   "entry": false,
+   "approximate": false
+  },
+  {
+   "name": "MIVPA",
+   "lat": 41.381983,
+   "lon": 28.705103,
+   "entry": false,
+   "approximate": false
+  },
+  {
+   "name": "MOLQA",
+   "lat": 40.869333,
+   "lon": 28.809028,
+   "entry": false,
+   "approximate": false
+  },
+  {
+   "name": "MUTBE",
+   "lat": 41.733517,
+   "lon": 28.931325,
+   "entry": false,
+   "approximate": false
+  },
+  {
+   "name": "NAHUM",
+   "lat": 40.837231,
+   "lon": 28.163936,
+   "entry": false,
+   "approximate": false
+  },
+  {
+   "name": "NASNA",
+   "lat": 40.562311,
+   "lon": 29.167019,
+   "entry": false,
+   "approximate": false
+  },
+  {
+   "name": "NASVU",
+   "lat": 41.123925,
+   "lon": 28.730442,
+   "entry": false,
+   "approximate": false
+  },
+  {
+   "name": "NEDBA",
+   "lat": 41.442014,
+   "lon": 28.703917,
+   "entry": false,
+   "approximate": false
+  },
+  {
+   "name": "NENVI",
+   "lat": 40.586922,
+   "lon": 29.425828,
+   "entry": false,
+   "approximate": false
+  },
+  {
+   "name": "NEWPE",
+   "lat": 40.858147,
+   "lon": 28.46055,
+   "entry": false,
+   "approximate": false
+  },
+  {
+   "name": "NOQAW",
+   "lat": 41.632617,
+   "lon": 28.687203,
+   "entry": false,
+   "approximate": false
+  },
+  {
+   "name": "NOTVI",
+   "lat": 40.727717,
+   "lon": 30.066114,
+   "entry": false,
+   "approximate": false
+  },
+  {
+   "name": "NUGBA",
+   "lat": 41.591111,
+   "lon": 30.674167,
+   "entry": true,
+   "approximate": false
+  },
+  {
+   "name": "OFNIW",
+   "lat": 40.907447,
+   "lon": 28.564842,
+   "entry": false,
+   "approximate": false
+  },
+  {
+   "name": "OLHIM",
+   "lat": 41.605033,
+   "lon": 28.667367,
+   "entry": false,
+   "approximate": false
+  },
+  {
+   "name": "OLJEQ",
+   "lat": 40.928711,
+   "lon": 28.731872,
+   "entry": false,
+   "approximate": false
+  },
+  {
+   "name": "OMHET",
+   "lat": 41.648717,
+   "lon": 28.787861,
+   "entry": false,
+   "approximate": false
+  },
+  {
+   "name": "ORIAC",
+   "lat": 40.884794,
+   "lon": 27.336672,
+   "entry": false,
+   "approximate": false
+  },
+  {
+   "name": "OZNUQ",
+   "lat": 41.641278,
+   "lon": 28.716158,
+   "entry": false,
+   "approximate": false
+  },
+  {
+   "name": "OZZAW",
+   "lat": 41.9068,
+   "lon": 29.435269,
+   "entry": false,
+   "approximate": false
+  },
+  {
+   "name": "PAFQA",
+   "lat": 40.895711,
+   "lon": 28.765808,
+   "entry": false,
+   "approximate": false
+  },
+  {
+   "name": "PATHO",
+   "lat": 41.090336,
+   "lon": 30.320414,
+   "entry": false,
+   "approximate": false
+  },
+  {
+   "name": "PEPAK",
+   "lat": 40.696,
+   "lon": 29.321656,
+   "entry": false,
+   "approximate": false
+  },
+  {
+   "name": "PUQET",
+   "lat": 40.948378,
+   "lon": 29.510506,
+   "entry": false,
+   "approximate": false
+  },
+  {
+   "name": "RATVU",
+   "lat": 39.906667,
+   "lon": 29.378333,
+   "entry": false,
+   "approximate": false
+  },
+  {
+   "name": "REDGI",
+   "lat": 41.3076,
+   "lon": 28.551675,
+   "entry": false,
+   "approximate": false
+  },
+  {
+   "name": "REZOV",
+   "lat": 41.983333,
+   "lon": 28.110556,
+   "entry": false,
+   "approximate": false
+  },
+  {
+   "name": "RITGU",
+   "lat": 40.794131,
+   "lon": 27.880306,
+   "entry": false,
+   "approximate": false
+  },
+  {
+   "name": "RIXEN",
+   "lat": 42.082222,
+   "lon": 28.766111,
+   "entry": true,
+   "approximate": false
+  },
+  {
+   "name": "ROCHE",
+   "lat": 40.551886,
+   "lon": 28.934783,
+   "entry": false,
+   "approximate": false
+  },
+  {
+   "name": "RUQFE",
+   "lat": 41.672725,
+   "lon": 28.834328,
+   "entry": false,
+   "approximate": false
+  },
+  {
+   "name": "SADIK",
+   "lat": 40.911508,
+   "lon": 29.009544,
+   "entry": false,
+   "approximate": false
+  },
+  {
+   "name": "SAFHU",
+   "lat": 42.062556,
+   "lon": 29.674025,
+   "entry": false,
+   "approximate": false
+  },
+  {
+   "name": "SAMHI",
+   "lat": 41.562083,
+   "lon": 28.70155,
+   "entry": false,
+   "approximate": false
+  },
+  {
+   "name": "SISPI",
+   "lat": 39.914722,
+   "lon": 29.87,
+   "entry": true,
+   "approximate": false
+  },
+  {
+   "name": "TEWAW",
+   "lat": 40.925947,
+   "lon": 28.772769,
+   "entry": false,
+   "approximate": false
+  },
+  {
+   "name": "TUDBU",
+   "lat": 41.966667,
+   "lon": 27.776944,
+   "entry": false,
+   "approximate": false
+  },
+  {
+   "name": "TUSCA",
+   "lat": 40.981311,
+   "lon": 30.486892,
+   "entry": false,
+   "approximate": false
+  },
+  {
+   "name": "ULQAL",
+   "lat": 41.723092,
+   "lon": 28.871858,
+   "entry": false,
+   "approximate": false
+  },
+  {
+   "name": "UNLIR",
+   "lat": 41.794047,
+   "lon": 28.085047,
+   "entry": false,
+   "approximate": false
+  },
+  {
+   "name": "UPNEW",
+   "lat": 41.181461,
+   "lon": 28.709058,
+   "entry": false,
+   "approximate": false
+  },
+  {
+   "name": "USROF",
+   "lat": 41.547975,
+   "lon": 28.722197,
+   "entry": false,
+   "approximate": false
+  },
+  {
+   "name": "UZAZE",
+   "lat": 41.605364,
+   "lon": 28.581731,
+   "entry": false,
+   "approximate": false
+  },
+  {
+   "name": "VADEN",
+   "lat": 42.065556,
+   "lon": 27.216111,
+   "entry": false,
+   "approximate": false
+  },
+  {
+   "name": "VICEN",
+   "lat": 40.665697,
+   "lon": 30.30095,
+   "entry": false,
+   "approximate": false
+  },
+  {
+   "name": "VRACA",
+   "lat": 40.668619,
+   "lon": 28.730975,
+   "entry": false,
+   "approximate": false
+  },
+  {
+   "name": "YENQU",
+   "lat": 40.930161,
+   "lon": 28.795931,
+   "entry": false,
+   "approximate": false
+  },
+  {
+   "name": "YOYOC",
+   "lat": 41.614353,
+   "lon": 28.869208,
+   "entry": false,
+   "approximate": false
+  },
+  {
+   "name": "YUQUF",
+   "lat": 40.860953,
+   "lon": 28.685664,
+   "entry": false,
+   "approximate": false
+  },
+  {
+   "name": "ZOVCE",
+   "lat": 40.973069,
+   "lon": 28.762181,
+   "entry": false,
+   "approximate": false
+  }
+ ],
+ "stars": [
+  {
+   "name": "AYTEK 1R",
+   "runway": "16R",
+   "entry": "FM320",
+   "legs": [
+    {
+     "fix": "FM320",
+     "speedKt": 280
+    },
+    {
+     "fix": "FM321",
+     "crsMag": 165,
+     "distNm": 10.2
+    },
+    {
+     "fix": "FM334",
+     "crsMag": 108,
+     "distNm": 12.2
+    },
+    {
+     "fix": "FM753",
+     "speedKt": 250,
+     "crsMag": 108,
+     "distNm": 13.8
+    },
+    {
+     "fix": "FM754",
+     "crsMag": 123,
+     "distNm": 8.1
+    },
+    {
+     "fix": "FM755",
+     "altFt": 12000,
+     "crsMag": 123,
+     "distNm": 8.1
+    },
+    {
+     "fix": "FM756",
+     "altFt": 12000,
+     "crsMag": 99,
+     "distNm": 7.0
+    },
+    {
+     "fix": "FM757",
+     "crsMag": 85,
+     "distNm": 6.0
+    },
+    {
+     "fix": "FM758",
+     "altFt": 9000,
+     "speedKt": 230,
+     "crsMag": 73,
+     "distNm": 8.0
+    },
+    {
+     "fix": "FM810",
+     "altFt": 9000,
+     "speedKt": 230,
+     "crsMag": 15,
+     "distNm": 9.2
+    },
+    {
+     "fix": "FM811",
+     "crsMag": 309,
+     "distNm": 6.0
+    },
+    {
+     "fix": "FM812",
+     "crsMag": 324,
+     "distNm": 6.0
+    },
+    {
+     "fix": "FM813",
+     "crsMag": 339,
+     "distNm": 6.0
+    },
+    {
+     "fix": "FM814",
+     "altFt": 9000,
+     "crsMag": 353,
+     "distNm": 6.0
+    },
+    {
+     "fix": "FM815",
+     "crsMag": 91,
+     "distNm": 9.0
+    },
+    {
+     "fix": "FM816",
+     "crsMag": 91,
+     "distNm": 7.0
+    },
+    {
+     "fix": "INSTA",
+     "altFt": 4000,
+     "speedKt": 220,
+     "crsMag": 91,
+     "distNm": 7.0
+    }
+   ]
+  },
+  {
+   "name": "DRAMO 1B",
+   "runway": "16R",
+   "entry": "AGBET",
+   "legs": [
+    {
+     "fix": "AGBET",
+     "speedKt": 280
+    },
+    {
+     "fix": "FM751",
+     "crsMag": 78,
+     "distNm": 10.0
+    },
+    {
+     "fix": "FM752",
+     "crsMag": 33,
+     "distNm": 9.0
+    },
+    {
+     "fix": "FM753",
+     "speedKt": 250,
+     "crsMag": 33,
+     "distNm": 9.0
+    },
+    {
+     "fix": "FM754",
+     "crsMag": 123,
+     "distNm": 8.1
+    },
+    {
+     "fix": "FM755",
+     "altFt": 12000,
+     "crsMag": 123,
+     "distNm": 8.1
+    },
+    {
+     "fix": "FM756",
+     "altFt": 12000,
+     "crsMag": 99,
+     "distNm": 7.0
+    },
+    {
+     "fix": "FM757",
+     "crsMag": 85,
+     "distNm": 6.0
+    },
+    {
+     "fix": "FM758",
+     "altFt": 9000,
+     "speedKt": 230,
+     "crsMag": 73,
+     "distNm": 8.0
+    },
+    {
+     "fix": "FM810",
+     "altFt": 9000,
+     "speedKt": 230,
+     "crsMag": 15,
+     "distNm": 9.2
+    },
+    {
+     "fix": "FM811",
+     "crsMag": 309,
+     "distNm": 6.0
+    },
+    {
+     "fix": "FM812",
+     "crsMag": 324,
+     "distNm": 6.0
+    },
+    {
+     "fix": "FM813",
+     "crsMag": 339,
+     "distNm": 6.0
+    },
+    {
+     "fix": "FM814",
+     "altFt": 9000,
+     "crsMag": 353,
+     "distNm": 6.0
+    },
+    {
+     "fix": "FM815",
+     "crsMag": 91,
+     "distNm": 9.0
+    },
+    {
+     "fix": "FM816",
+     "crsMag": 91,
+     "distNm": 7.0
+    },
+    {
+     "fix": "INSTA",
+     "altFt": 4000,
+     "speedKt": 220,
+     "crsMag": 91,
+     "distNm": 7.0
+    }
+   ]
+  },
+  {
+   "name": "INBET 1B",
+   "runway": "16R",
+   "entry": "INBET",
+   "legs": [
+    {
+     "fix": "INBET",
+     "speedKt": 280
+    },
+    {
+     "fix": "LEKMI",
+     "crsMag": 357,
+     "distNm": 17.4
+    },
+    {
+     "fix": "GUBUL",
+     "altFt": 15000,
+     "crsMag": 357,
+     "distNm": 15.7
+    },
+    {
+     "fix": "FM751",
+     "crsMag": 329,
+     "distNm": 21.1
+    },
+    {
+     "fix": "FM752",
+     "crsMag": 33,
+     "distNm": 9.0
+    },
+    {
+     "fix": "FM753",
+     "speedKt": 250,
+     "crsMag": 33,
+     "distNm": 9.0
+    },
+    {
+     "fix": "FM754",
+     "crsMag": 123,
+     "distNm": 8.1
+    },
+    {
+     "fix": "FM755",
+     "altFt": 12000,
+     "crsMag": 123,
+     "distNm": 8.1
+    },
+    {
+     "fix": "FM756",
+     "altFt": 12000,
+     "crsMag": 99,
+     "distNm": 7.0
+    },
+    {
+     "fix": "FM757",
+     "crsMag": 85,
+     "distNm": 6.0
+    },
+    {
+     "fix": "FM758",
+     "altFt": 9000,
+     "speedKt": 230,
+     "crsMag": 73,
+     "distNm": 8.0
+    },
+    {
+     "fix": "FM810",
+     "altFt": 9000,
+     "speedKt": 230,
+     "crsMag": 15,
+     "distNm": 9.2
+    },
+    {
+     "fix": "FM811",
+     "crsMag": 309,
+     "distNm": 6.0
+    },
+    {
+     "fix": "FM812",
+     "crsMag": 324,
+     "distNm": 6.0
+    },
+    {
+     "fix": "FM813",
+     "crsMag": 339,
+     "distNm": 6.0
+    },
+    {
+     "fix": "FM814",
+     "altFt": 9000,
+     "crsMag": 353,
+     "distNm": 6.0
+    },
+    {
+     "fix": "FM815",
+     "crsMag": 91,
+     "distNm": 9.0
+    },
+    {
+     "fix": "FM816",
+     "crsMag": 91,
+     "distNm": 7.0
+    },
+    {
+     "fix": "INSTA",
+     "altFt": 4000,
+     "speedKt": 220,
+     "crsMag": 91,
+     "distNm": 7.0
+    }
+   ]
+  },
+  {
+   "name": "AYTEK 1B",
+   "runway": "16R",
+   "entry": "FM320",
+   "legs": [
+    {
+     "fix": "FM320",
+     "speedKt": 280
+    },
+    {
+     "fix": "FM321",
+     "crsMag": 165,
+     "distNm": 10.2
+    },
+    {
+     "fix": "FM322",
+     "crsMag": 90,
+     "distNm": 11.9
+    },
+    {
+     "fix": "FM853",
+     "speedKt": 250,
+     "crsMag": 48,
+     "distNm": 13.2
+    },
+    {
+     "fix": "FM854",
+     "crsMag": 49,
+     "distNm": 9.1
+    },
+    {
+     "fix": "FM855",
+     "altFt": 12000,
+     "crsMag": 49,
+     "distNm": 9.1
+    },
+    {
+     "fix": "FM856",
+     "crsMag": 56,
+     "distNm": 6.2
+    },
+    {
+     "fix": "FM857",
+     "crsMag": 99,
+     "distNm": 8.0
+    },
+    {
+     "fix": "FM801",
+     "altFt": 10000,
+     "speedKt": 230,
+     "crsMag": 158,
+     "distNm": 9.2
+    },
+    {
+     "fix": "FM802",
+     "crsMag": 173,
+     "distNm": 5.5
+    },
+    {
+     "fix": "FM803",
+     "crsMag": 159,
+     "distNm": 5.4
+    },
+    {
+     "fix": "FM804",
+     "crsMag": 144,
+     "distNm": 5.4
+    },
+    {
+     "fix": "FM805",
+     "altFt": 10000,
+     "crsMag": 129,
+     "distNm": 5.4
+    },
+    {
+     "fix": "FM806",
+     "crsMag": 31,
+     "distNm": 7.0
+    },
+    {
+     "fix": "FM807",
+     "crsMag": 31,
+     "distNm": 7.0
+    },
+    {
+     "fix": "INSTA",
+     "altFt": 4000,
+     "speedKt": 220,
+     "crsMag": 31,
+     "distNm": 7.0
+    }
+   ]
+  },
+  {
+   "name": "RILEX 1B",
+   "runway": "16R",
+   "entry": "IPMIL",
+   "legs": [
+    {
+     "fix": "IPMIL",
+     "speedKt": 280
+    },
+    {
+     "fix": "FM820",
+     "crsMag": 115,
+     "distNm": 10.0
+    },
+    {
+     "fix": "FM852",
+     "crsMag": 139,
+     "distNm": 8.6
+    },
+    {
+     "fix": "FM853",
+     "speedKt": 250,
+     "crsMag": 139,
+     "distNm": 8.6
+    },
+    {
+     "fix": "FM854",
+     "crsMag": 49,
+     "distNm": 9.1
+    },
+    {
+     "fix": "FM855",
+     "altFt": 12000,
+     "crsMag": 49,
+     "distNm": 9.1
+    },
+    {
+     "fix": "FM856",
+     "crsMag": 56,
+     "distNm": 6.2
+    },
+    {
+     "fix": "FM857",
+     "crsMag": 99,
+     "distNm": 8.0
+    },
+    {
+     "fix": "FM801",
+     "altFt": 10000,
+     "speedKt": 230,
+     "crsMag": 158,
+     "distNm": 9.2
+    },
+    {
+     "fix": "FM802",
+     "crsMag": 173,
+     "distNm": 5.5
+    },
+    {
+     "fix": "FM803",
+     "crsMag": 159,
+     "distNm": 5.4
+    },
+    {
+     "fix": "FM804",
+     "crsMag": 144,
+     "distNm": 5.4
+    },
+    {
+     "fix": "FM805",
+     "altFt": 10000,
+     "crsMag": 129,
+     "distNm": 5.4
+    },
+    {
+     "fix": "FM806",
+     "crsMag": 31,
+     "distNm": 7.0
+    },
+    {
+     "fix": "FM807",
+     "crsMag": 31,
+     "distNm": 7.0
+    },
+    {
+     "fix": "INSTA",
+     "altFt": 4000,
+     "speedKt": 220,
+     "crsMag": 31,
+     "distNm": 7.0
+    }
+   ]
+  },
+  {
+   "name": "RIXEN 1B",
+   "runway": "16R",
+   "entry": "RIXEN",
+   "legs": [
+    {
+     "fix": "RIXEN",
+     "speedKt": 280
+    },
+    {
+     "fix": "FM955",
+     "crsMag": 223,
+     "distNm": 15.1
+    },
+    {
+     "fix": "FM956",
+     "crsMag": 257,
+     "distNm": 13.7
+    },
+    {
+     "fix": "FM857",
+     "crsMag": 228,
+     "distNm": 13.3
+    },
+    {
+     "fix": "FM801",
+     "altFt": 10000,
+     "speedKt": 230,
+     "crsMag": 158,
+     "distNm": 9.2
+    },
+    {
+     "fix": "FM802",
+     "crsMag": 173,
+     "distNm": 5.5
+    },
+    {
+     "fix": "FM803",
+     "crsMag": 159,
+     "distNm": 5.4
+    },
+    {
+     "fix": "FM804",
+     "crsMag": 144,
+     "distNm": 5.4
+    },
+    {
+     "fix": "FM805",
+     "altFt": 10000,
+     "crsMag": 129,
+     "distNm": 5.4
+    },
+    {
+     "fix": "FM806",
+     "crsMag": 31,
+     "distNm": 7.0
+    },
+    {
+     "fix": "FM807",
+     "crsMag": 31,
+     "distNm": 7.0
+    },
+    {
+     "fix": "INSTA",
+     "altFt": 4000,
+     "speedKt": 220,
+     "crsMag": 31,
+     "distNm": 7.0
+    }
+   ]
+  },
+  {
+   "name": "ERSEN 1P",
+   "runway": "16R",
+   "entry": "ERSEN",
+   "legs": [
+    {
+     "fix": "ERSEN",
+     "speedKt": 280
+    },
+    {
+     "fix": "FM551",
+     "crsMag": 275,
+     "distNm": 10.9
+    },
+    {
+     "fix": "EPEKI",
+     "crsMag": 269,
+     "distNm": 9.6
+    },
+    {
+     "fix": "FM552",
+     "crsMag": 269,
+     "distNm": 9.6
+    },
+    {
+     "fix": "FM553",
+     "crsMag": 235,
+     "distNm": 13.1
+    },
+    {
+     "fix": "PUQET",
+     "speedKt": 250,
+     "crsMag": 298,
+     "distNm": 13.7
+    },
+    {
+     "fix": "FM555",
+     "crsMag": 261,
+     "distNm": 15.3
+    },
+    {
+     "fix": "FM556",
+     "crsMag": 337,
+     "distNm": 8.3
+    },
+    {
+     "fix": "FM396",
+     "crsMag": 272,
+     "distNm": 9.5
+    },
+    {
+     "fix": "FM395",
+     "altFt": 12000,
+     "crsMag": 286,
+     "distNm": 9.8
+    },
+    {
+     "fix": "ENRAW",
+     "altFt": 9000,
+     "speedKt": 230,
+     "crsMag": 263,
+     "distNm": 15.0
+    },
+    {
+     "fix": "FM375",
+     "altFt": 9000,
+     "speedKt": 230,
+     "crsMag": 263,
+     "distNm": 5.0
+    },
+    {
+     "fix": "FM810",
+     "altFt": 9000,
+     "speedKt": 230,
+     "crsMag": 321,
+     "distNm": 8.2
+    },
+    {
+     "fix": "FM811",
+     "crsMag": 309,
+     "distNm": 6.0
+    },
+    {
+     "fix": "FM812",
+     "crsMag": 324,
+     "distNm": 6.0
+    },
+    {
+     "fix": "FM813",
+     "crsMag": 339,
+     "distNm": 6.0
+    },
+    {
+     "fix": "FM814",
+     "altFt": 9000,
+     "crsMag": 353,
+     "distNm": 6.0
+    },
+    {
+     "fix": "FM815",
+     "crsMag": 91,
+     "distNm": 9.0
+    },
+    {
+     "fix": "FM816",
+     "crsMag": 91,
+     "distNm": 7.0
+    },
+    {
+     "fix": "INSTA",
+     "altFt": 4000,
+     "speedKt": 220,
+     "crsMag": 91,
+     "distNm": 7.0
+    }
+   ]
+  },
+  {
+   "name": "SISPI 1P",
+   "runway": "16R",
+   "entry": "SISPI",
+   "legs": [
+    {
+     "fix": "SISPI",
+     "speedKt": 280
+    },
+    {
+     "fix": "FM650",
+     "crsMag": 345,
+     "distNm": 19.2
+    },
+    {
+     "fix": "FM651",
+     "crsMag": 345,
+     "distNm": 8.2
+    },
+    {
+     "fix": "FM652",
+     "crsMag": 29,
+     "distNm": 9.6
+    },
+    {
+     "fix": "LECKI",
+     "crsMag": 347,
+     "distNm": 8.0
+    },
+    {
+     "fix": "FM553",
+     "crsMag": 330,
+     "distNm": 12.7
+    },
+    {
+     "fix": "PUQET",
+     "speedKt": 250,
+     "crsMag": 298,
+     "distNm": 13.7
+    },
+    {
+     "fix": "FM555",
+     "crsMag": 261,
+     "distNm": 15.3
+    },
+    {
+     "fix": "FM556",
+     "crsMag": 337,
+     "distNm": 8.3
+    },
+    {
+     "fix": "FM396",
+     "crsMag": 272,
+     "distNm": 9.5
+    },
+    {
+     "fix": "FM395",
+     "altFt": 12000,
+     "crsMag": 286,
+     "distNm": 9.8
+    },
+    {
+     "fix": "ENRAW",
+     "altFt": 9000,
+     "speedKt": 230,
+     "crsMag": 263,
+     "distNm": 15.0
+    },
+    {
+     "fix": "FM375",
+     "altFt": 9000,
+     "speedKt": 230,
+     "crsMag": 263,
+     "distNm": 5.0
+    },
+    {
+     "fix": "FM810",
+     "altFt": 9000,
+     "speedKt": 230,
+     "crsMag": 321,
+     "distNm": 8.2
+    },
+    {
+     "fix": "FM811",
+     "crsMag": 309,
+     "distNm": 6.0
+    },
+    {
+     "fix": "FM812",
+     "crsMag": 324,
+     "distNm": 6.0
+    },
+    {
+     "fix": "FM813",
+     "crsMag": 339,
+     "distNm": 6.0
+    },
+    {
+     "fix": "FM814",
+     "altFt": 9000,
+     "crsMag": 353,
+     "distNm": 6.0
+    },
+    {
+     "fix": "FM815",
+     "crsMag": 91,
+     "distNm": 9.0
+    },
+    {
+     "fix": "FM816",
+     "crsMag": 91,
+     "distNm": 7.0
+    },
+    {
+     "fix": "INSTA",
+     "altFt": 4000,
+     "speedKt": 220,
+     "crsMag": 91,
+     "distNm": 7.0
+    }
+   ]
+  },
+  {
+   "name": "RIXEN 1P",
+   "runway": "18",
+   "entry": "RIXEN",
+   "legs": [
+    {
+     "fix": "RIXEN",
+     "speedKt": 280
+    },
+    {
+     "fix": "FM966",
+     "altFt": 14000,
+     "speedKt": 250,
+     "crsMag": 126,
+     "distNm": 13.1
+    },
+    {
+     "fix": "FM967",
+     "crsMag": 92,
+     "distNm": 12.6
+    },
+    {
+     "fix": "FM458",
+     "altFt": 10000,
+     "speedKt": 230,
+     "crsMag": 120,
+     "distNm": 11.0
+    },
+    {
+     "fix": "FM510",
+     "altFt": 10000,
+     "speedKt": 230,
+     "crsMag": 174,
+     "distNm": 9.7
+    },
+    {
+     "fix": "FM511",
+     "crsMag": 173,
+     "distNm": 6.0
+    },
+    {
+     "fix": "FM512",
+     "crsMag": 188,
+     "distNm": 6.0
+    },
+    {
+     "fix": "FM513",
+     "crsMag": 203,
+     "distNm": 6.0
+    },
+    {
+     "fix": "FM514",
+     "altFt": 10000,
+     "crsMag": 218,
+     "distNm": 6.0
+    },
+    {
+     "fix": "FM515",
+     "crsMag": 316,
+     "distNm": 9.0
+    },
+    {
+     "fix": "FM516",
+     "crsMag": 316,
+     "distNm": 7.0
+    },
+    {
+     "fix": "GAZGE",
+     "altFt": 4000,
+     "speedKt": 220,
+     "crsMag": 316,
+     "distNm": 7.0
+    }
+   ]
+  },
+  {
+   "name": "NUGBA 1E",
+   "runway": "18",
+   "entry": "NUGBA",
+   "legs": [
+    {
+     "fix": "NUGBA",
+     "speedKt": 280
+    },
+    {
+     "fix": "FM653",
+     "crsMag": 247,
+     "distNm": 7.4
+    },
+    {
+     "fix": "FM654",
+     "crsMag": 279,
+     "distNm": 8.0
+    },
+    {
+     "fix": "FM655",
+     "speedKt": 250,
+     "crsMag": 324,
+     "distNm": 8.0
+    },
+    {
+     "fix": "FM656",
+     "crsMag": 324,
+     "distNm": 6.0
+    },
+    {
+     "fix": "FM645",
+     "crsMag": 246,
+     "distNm": 15.7
+    },
+    {
+     "fix": "FM456",
+     "altFt": 12000,
+     "crsMag": 326,
+     "distNm": 8.6
+    },
+    {
+     "fix": "FM457",
+     "crsMag": 266,
+     "distNm": 8.6
+    },
+    {
+     "fix": "FM458",
+     "altFt": 10000,
+     "speedKt": 230,
+     "crsMag": 235,
+     "distNm": 6.0
+    },
+    {
+     "fix": "FM510",
+     "altFt": 10000,
+     "speedKt": 230,
+     "crsMag": 174,
+     "distNm": 9.7
+    },
+    {
+     "fix": "FM511",
+     "crsMag": 173,
+     "distNm": 6.0
+    },
+    {
+     "fix": "FM512",
+     "crsMag": 188,
+     "distNm": 6.0
+    },
+    {
+     "fix": "FM513",
+     "crsMag": 203,
+     "distNm": 6.0
+    },
+    {
+     "fix": "FM514",
+     "altFt": 10000,
+     "crsMag": 218,
+     "distNm": 6.0
+    },
+    {
+     "fix": "FM515",
+     "crsMag": 316,
+     "distNm": 9.0
+    },
+    {
+     "fix": "FM516",
+     "crsMag": 316,
+     "distNm": 7.0
+    },
+    {
+     "fix": "GAZGE",
+     "altFt": 4000,
+     "speedKt": 220,
+     "crsMag": 316,
+     "distNm": 7.0
+    }
+   ]
+  },
+  {
+   "name": "KANQO 1B",
+   "runway": "18",
+   "entry": "KANQO",
+   "legs": [
+    {
+     "fix": "KANQO",
+     "speedKt": 280
+    },
+    {
+     "fix": "FM670",
+     "crsMag": 286,
+     "distNm": 11.5
+    },
+    {
+     "fix": "FM671",
+     "crsMag": 286,
+     "distNm": 11.5
+    },
+    {
+     "fix": "FM643",
+     "crsMag": 286,
+     "distNm": 11.5
+    },
+    {
+     "fix": "FM644",
+     "speedKt": 250,
+     "crsMag": 326,
+     "distNm": 9.1
+    },
+    {
+     "fix": "FM645",
+     "crsMag": 326,
+     "distNm": 9.5
+    },
+    {
+     "fix": "FM456",
+     "altFt": 12000,
+     "crsMag": 326,
+     "distNm": 8.6
+    },
+    {
+     "fix": "FM457",
+     "crsMag": 266,
+     "distNm": 8.6
+    },
+    {
+     "fix": "FM458",
+     "altFt": 10000,
+     "speedKt": 230,
+     "crsMag": 235,
+     "distNm": 6.0
+    },
+    {
+     "fix": "FM510",
+     "altFt": 10000,
+     "speedKt": 230,
+     "crsMag": 174,
+     "distNm": 9.7
+    },
+    {
+     "fix": "FM511",
+     "crsMag": 173,
+     "distNm": 6.0
+    },
+    {
+     "fix": "FM512",
+     "crsMag": 188,
+     "distNm": 6.0
+    },
+    {
+     "fix": "FM513",
+     "crsMag": 203,
+     "distNm": 6.0
+    },
+    {
+     "fix": "FM514",
+     "altFt": 10000,
+     "crsMag": 218,
+     "distNm": 6.0
+    },
+    {
+     "fix": "FM515",
+     "crsMag": 316,
+     "distNm": 9.0
+    },
+    {
+     "fix": "FM516",
+     "crsMag": 316,
+     "distNm": 7.0
+    },
+    {
+     "fix": "GAZGE",
+     "altFt": 4000,
+     "speedKt": 220,
+     "crsMag": 316,
+     "distNm": 7.0
+    }
+   ]
+  },
+  {
+   "name": "ERSEN 1R",
+   "runway": "18",
+   "entry": "ERSEN",
+   "legs": [
+    {
+     "fix": "ERSEN",
+     "speedKt": 280
+    },
+    {
+     "fix": "FM551",
+     "crsMag": 275,
+     "distNm": 10.9
+    },
+    {
+     "fix": "EPEKI",
+     "crsMag": 269,
+     "distNm": 9.6
+    },
+    {
+     "fix": "FM641",
+     "crsMag": 345,
+     "distNm": 10.0
+    },
+    {
+     "fix": "FM450",
+     "crsMag": 345,
+     "distNm": 6.9
+    },
+    {
+     "fix": "FM642",
+     "crsMag": 345,
+     "distNm": 8.0
+    },
+    {
+     "fix": "FM643",
+     "crsMag": 326,
+     "distNm": 8.0
+    },
+    {
+     "fix": "FM644",
+     "speedKt": 250,
+     "crsMag": 326,
+     "distNm": 9.1
+    },
+    {
+     "fix": "FM645",
+     "crsMag": 326,
+     "distNm": 9.5
+    },
+    {
+     "fix": "FM456",
+     "altFt": 12000,
+     "crsMag": 326,
+     "distNm": 8.6
+    },
+    {
+     "fix": "FM457",
+     "crsMag": 266,
+     "distNm": 8.6
+    },
+    {
+     "fix": "FM458",
+     "altFt": 10000,
+     "speedKt": 230,
+     "crsMag": 235,
+     "distNm": 6.0
+    },
+    {
+     "fix": "FM510",
+     "altFt": 10000,
+     "speedKt": 230,
+     "crsMag": 174,
+     "distNm": 9.7
+    },
+    {
+     "fix": "FM511",
+     "crsMag": 173,
+     "distNm": 6.0
+    },
+    {
+     "fix": "FM512",
+     "crsMag": 188,
+     "distNm": 6.0
+    },
+    {
+     "fix": "FM513",
+     "crsMag": 203,
+     "distNm": 6.0
+    },
+    {
+     "fix": "FM514",
+     "altFt": 10000,
+     "crsMag": 218,
+     "distNm": 6.0
+    },
+    {
+     "fix": "FM515",
+     "crsMag": 316,
+     "distNm": 9.0
+    },
+    {
+     "fix": "FM516",
+     "crsMag": 316,
+     "distNm": 7.0
+    },
+    {
+     "fix": "GAZGE",
+     "altFt": 4000,
+     "speedKt": 220,
+     "crsMag": 316,
+     "distNm": 7.0
+    }
+   ]
+  },
+  {
+   "name": "ERSEN 1B",
+   "runway": "18",
+   "entry": "ERSEN",
+   "legs": [
+    {
+     "fix": "ERSEN",
+     "speedKt": 280
+    },
+    {
+     "fix": "FM551",
+     "crsMag": 275,
+     "distNm": 10.9
+    },
+    {
+     "fix": "EPEKI",
+     "crsMag": 269,
+     "distNm": 9.6
+    },
+    {
+     "fix": "FM552",
+     "crsMag": 269,
+     "distNm": 9.6
+    },
+    {
+     "fix": "FM553",
+     "crsMag": 235,
+     "distNm": 13.1
+    },
+    {
+     "fix": "PUQET",
+     "speedKt": 250,
+     "crsMag": 298,
+     "distNm": 13.7
+    },
+    {
+     "fix": "FM555",
+     "crsMag": 261,
+     "distNm": 15.3
+    },
+    {
+     "fix": "FM556",
+     "crsMag": 337,
+     "distNm": 8.3
+    },
+    {
+     "fix": "FM400",
+     "crsMag": 15,
+     "distNm": 7.0
+    },
+    {
+     "fix": "FM401",
+     "altFt": 11000,
+     "speedKt": 230,
+     "crsMag": 15,
+     "distNm": 8.1
+    },
+    {
+     "fix": "FM402",
+     "altFt": 11000,
+     "crsMag": 38,
+     "distNm": 5.4
+    },
+    {
+     "fix": "FM403",
+     "crsMag": 23,
+     "distNm": 5.4
+    },
+    {
+     "fix": "FM404",
+     "crsMag": 8,
+     "distNm": 5.4
+    },
+    {
+     "fix": "FM405",
+     "altFt": 11000,
+     "crsMag": 353,
+     "distNm": 5.4
+    },
+    {
+     "fix": "FM406",
+     "crsMag": 256,
+     "distNm": 7.0
+    },
+    {
+     "fix": "FM407",
+     "crsMag": 256,
+     "distNm": 7.0
+    },
+    {
+     "fix": "GAZGE",
+     "altFt": 4000,
+     "speedKt": 220,
+     "crsMag": 256,
+     "distNm": 7.0
+    }
+   ]
+  },
+  {
+   "name": "SISPI 1B",
+   "runway": "18",
+   "entry": "SISPI",
+   "legs": [
+    {
+     "fix": "SISPI",
+     "speedKt": 280
+    },
+    {
+     "fix": "FM650",
+     "crsMag": 345,
+     "distNm": 19.2
+    },
+    {
+     "fix": "FM651",
+     "crsMag": 345,
+     "distNm": 8.2
+    },
+    {
+     "fix": "FM652",
+     "crsMag": 29,
+     "distNm": 9.6
+    },
+    {
+     "fix": "LECKI",
+     "crsMag": 347,
+     "distNm": 8.0
+    },
+    {
+     "fix": "FM553",
+     "crsMag": 330,
+     "distNm": 12.7
+    },
+    {
+     "fix": "PUQET",
+     "speedKt": 250,
+     "crsMag": 298,
+     "distNm": 13.7
+    },
+    {
+     "fix": "FM555",
+     "crsMag": 261,
+     "distNm": 15.3
+    },
+    {
+     "fix": "FM556",
+     "crsMag": 337,
+     "distNm": 8.3
+    },
+    {
+     "fix": "FM400",
+     "crsMag": 15,
+     "distNm": 7.0
+    },
+    {
+     "fix": "FM401",
+     "altFt": 11000,
+     "speedKt": 230,
+     "crsMag": 15,
+     "distNm": 8.1
+    },
+    {
+     "fix": "FM402",
+     "altFt": 11000,
+     "crsMag": 38,
+     "distNm": 5.4
+    },
+    {
+     "fix": "FM403",
+     "crsMag": 23,
+     "distNm": 5.4
+    },
+    {
+     "fix": "FM404",
+     "crsMag": 8,
+     "distNm": 5.4
+    },
+    {
+     "fix": "FM405",
+     "altFt": 11000,
+     "crsMag": 353,
+     "distNm": 5.4
+    },
+    {
+     "fix": "FM406",
+     "crsMag": 256,
+     "distNm": 7.0
+    },
+    {
+     "fix": "FM407",
+     "crsMag": 256,
+     "distNm": 7.0
+    },
+    {
+     "fix": "GAZGE",
+     "altFt": 4000,
+     "speedKt": 220,
+     "crsMag": 256,
+     "distNm": 7.0
+    }
+   ]
+  },
+  {
+   "name": "DRAMO 1P",
+   "runway": "18",
+   "entry": "AGBET",
+   "legs": [
+    {
+     "fix": "AGBET",
+     "speedKt": 280
+    },
+    {
+     "fix": "FM751",
+     "crsMag": 78,
+     "distNm": 10.0
+    },
+    {
+     "fix": "FM752",
+     "crsMag": 33,
+     "distNm": 9.0
+    },
+    {
+     "fix": "FM753",
+     "speedKt": 250,
+     "crsMag": 33,
+     "distNm": 9.0
+    },
+    {
+     "fix": "FM754",
+     "crsMag": 123,
+     "distNm": 8.1
+    },
+    {
+     "fix": "FM755",
+     "altFt": 12000,
+     "crsMag": 123,
+     "distNm": 8.1
+    },
+    {
+     "fix": "FM756",
+     "altFt": 12000,
+     "crsMag": 99,
+     "distNm": 7.0
+    },
+    {
+     "fix": "FM757",
+     "crsMag": 85,
+     "distNm": 6.0
+    },
+    {
+     "fix": "FM758",
+     "altFt": 9000,
+     "speedKt": 230,
+     "crsMag": 73,
+     "distNm": 8.0
+    },
+    {
+     "fix": "FM375",
+     "altFt": 9000,
+     "speedKt": 230,
+     "crsMag": 71,
+     "distNm": 8.0
+    },
+    {
+     "fix": "ENRAW",
+     "altFt": 9000,
+     "speedKt": 230,
+     "crsMag": 84,
+     "distNm": 5.0
+    },
+    {
+     "fix": "FM395",
+     "altFt": 9000,
+     "crsMag": 83,
+     "distNm": 15.0
+    },
+    {
+     "fix": "FM400",
+     "crsMag": 80,
+     "distNm": 21.0
+    },
+    {
+     "fix": "FM401",
+     "altFt": 9000,
+     "speedKt": 230,
+     "crsMag": 15,
+     "distNm": 8.1
+    },
+    {
+     "fix": "FM402",
+     "altFt": 9000,
+     "crsMag": 38,
+     "distNm": 5.4
+    },
+    {
+     "fix": "FM403",
+     "crsMag": 23,
+     "distNm": 5.4
+    },
+    {
+     "fix": "FM404",
+     "crsMag": 8,
+     "distNm": 5.4
+    },
+    {
+     "fix": "FM405",
+     "altFt": 9000,
+     "crsMag": 353,
+     "distNm": 5.4
+    },
+    {
+     "fix": "FM406",
+     "crsMag": 256,
+     "distNm": 7.0
+    },
+    {
+     "fix": "FM407",
+     "crsMag": 256,
+     "distNm": 7.0
+    },
+    {
+     "fix": "GAZGE",
+     "altFt": 4000,
+     "speedKt": 220,
+     "crsMag": 256,
+     "distNm": 7.0
+    }
+   ]
+  },
+  {
+   "name": "INBET 1P",
+   "runway": "18",
+   "entry": "INBET",
+   "legs": [
+    {
+     "fix": "INBET",
+     "speedKt": 280
+    },
+    {
+     "fix": "LEKMI",
+     "crsMag": 357,
+     "distNm": 17.4
+    },
+    {
+     "fix": "GUBUL",
+     "altFt": 15000,
+     "crsMag": 357,
+     "distNm": 15.7
+    },
+    {
+     "fix": "FM751",
+     "crsMag": 329,
+     "distNm": 21.1
+    },
+    {
+     "fix": "FM752",
+     "crsMag": 33,
+     "distNm": 9.0
+    },
+    {
+     "fix": "FM753",
+     "speedKt": 250,
+     "crsMag": 33,
+     "distNm": 9.0
+    },
+    {
+     "fix": "FM754",
+     "crsMag": 123,
+     "distNm": 8.1
+    },
+    {
+     "fix": "FM755",
+     "altFt": 12000,
+     "crsMag": 123,
+     "distNm": 8.1
+    },
+    {
+     "fix": "FM756",
+     "altFt": 12000,
+     "crsMag": 99,
+     "distNm": 7.0
+    },
+    {
+     "fix": "FM757",
+     "crsMag": 85,
+     "distNm": 6.0
+    },
+    {
+     "fix": "FM758",
+     "altFt": 9000,
+     "speedKt": 230,
+     "crsMag": 73,
+     "distNm": 8.0
+    },
+    {
+     "fix": "FM375",
+     "altFt": 9000,
+     "speedKt": 230,
+     "crsMag": 71,
+     "distNm": 8.0
+    },
+    {
+     "fix": "ENRAW",
+     "altFt": 9000,
+     "speedKt": 230,
+     "crsMag": 84,
+     "distNm": 5.0
+    },
+    {
+     "fix": "FM395",
+     "altFt": 9000,
+     "crsMag": 83,
+     "distNm": 15.0
+    },
+    {
+     "fix": "FM400",
+     "crsMag": 80,
+     "distNm": 21.0
+    },
+    {
+     "fix": "FM401",
+     "altFt": 9000,
+     "speedKt": 230,
+     "crsMag": 15,
+     "distNm": 8.1
+    },
+    {
+     "fix": "FM402",
+     "altFt": 9000,
+     "crsMag": 38,
+     "distNm": 5.4
+    },
+    {
+     "fix": "FM403",
+     "crsMag": 23,
+     "distNm": 5.4
+    },
+    {
+     "fix": "FM404",
+     "crsMag": 8,
+     "distNm": 5.4
+    },
+    {
+     "fix": "FM405",
+     "altFt": 9000,
+     "crsMag": 353,
+     "distNm": 5.4
+    },
+    {
+     "fix": "FM406",
+     "crsMag": 256,
+     "distNm": 7.0
+    },
+    {
+     "fix": "FM407",
+     "crsMag": 256,
+     "distNm": 7.0
+    },
+    {
+     "fix": "GAZGE",
+     "altFt": 4000,
+     "speedKt": 220,
+     "crsMag": 256,
+     "distNm": 7.0
+    }
+   ]
+  },
+  {
+   "name": "AYTEK 1M",
+   "runway": "17L",
+   "entry": "FM320",
+   "legs": [
+    {
+     "fix": "FM320",
+     "speedKt": 280
+    },
+    {
+     "fix": "FM321",
+     "crsMag": 165,
+     "distNm": 10.2
+    },
+    {
+     "fix": "FM322",
+     "crsMag": 90,
+     "distNm": 11.9
+    },
+    {
+     "fix": "FM853",
+     "speedKt": 250,
+     "crsMag": 48,
+     "distNm": 13.2
+    },
+    {
+     "fix": "FM854",
+     "crsMag": 49,
+     "distNm": 9.1
+    },
+    {
+     "fix": "FM855",
+     "altFt": 12000,
+     "crsMag": 49,
+     "distNm": 9.1
+    },
+    {
+     "fix": "FM856",
+     "crsMag": 56,
+     "distNm": 6.2
+    },
+    {
+     "fix": "FM857",
+     "crsMag": 99,
+     "distNm": 8.0
+    },
+    {
+     "fix": "FM911",
+     "altFt": 12000,
+     "speedKt": 230,
+     "crsMag": 86,
+     "distNm": 9.6
+    },
+    {
+     "fix": "FM912",
+     "altFt": 8000,
+     "crsMag": 67,
+     "distNm": 16.6
+    },
+    {
+     "fix": "FM913",
+     "altFt": 8000,
+     "crsMag": 67,
+     "distNm": 9.2
+    },
+    {
+     "fix": "FM914",
+     "altFt": 7000,
+     "crsMag": 126,
+     "distNm": 6.2
+    },
+    {
+     "fix": "ULQAL",
+     "altFt": 6000,
+     "speedKt": 220,
+     "crsMag": 157,
+     "distNm": 5.4
+    }
+   ]
+  },
+  {
+   "name": "RILEX 1M",
+   "runway": "17L",
+   "entry": "IPMIL",
+   "legs": [
+    {
+     "fix": "IPMIL",
+     "speedKt": 280
+    },
+    {
+     "fix": "FM820",
+     "crsMag": 115,
+     "distNm": 10.0
+    },
+    {
+     "fix": "FM852",
+     "crsMag": 139,
+     "distNm": 8.6
+    },
+    {
+     "fix": "FM853",
+     "speedKt": 250,
+     "crsMag": 139,
+     "distNm": 8.6
+    },
+    {
+     "fix": "FM854",
+     "crsMag": 49,
+     "distNm": 9.1
+    },
+    {
+     "fix": "FM855",
+     "altFt": 12000,
+     "crsMag": 49,
+     "distNm": 9.1
+    },
+    {
+     "fix": "FM856",
+     "crsMag": 56,
+     "distNm": 6.2
+    },
+    {
+     "fix": "FM857",
+     "crsMag": 99,
+     "distNm": 8.0
+    },
+    {
+     "fix": "FM911",
+     "altFt": 12000,
+     "speedKt": 230,
+     "crsMag": 86,
+     "distNm": 9.6
+    },
+    {
+     "fix": "FM912",
+     "altFt": 8000,
+     "crsMag": 67,
+     "distNm": 16.6
+    },
+    {
+     "fix": "FM913",
+     "altFt": 8000,
+     "crsMag": 67,
+     "distNm": 9.2
+    },
+    {
+     "fix": "FM914",
+     "altFt": 7000,
+     "crsMag": 126,
+     "distNm": 6.2
+    },
+    {
+     "fix": "ULQAL",
+     "altFt": 6000,
+     "speedKt": 220,
+     "crsMag": 157,
+     "distNm": 5.4
+    }
+   ]
+  },
+  {
+   "name": "RIXEN 1M",
+   "runway": "17L",
+   "entry": "RIXEN",
+   "legs": [
+    {
+     "fix": "RIXEN",
+     "speedKt": 280
+    },
+    {
+     "fix": "FM955",
+     "crsMag": 223,
+     "distNm": 15.1
+    },
+    {
+     "fix": "FM956",
+     "crsMag": 257,
+     "distNm": 13.7
+    },
+    {
+     "fix": "FM910",
+     "crsMag": 228,
+     "distNm": 6.0
+    },
+    {
+     "fix": "FM911",
+     "altFt": 12000,
+     "speedKt": 230,
+     "crsMag": 135,
+     "distNm": 6.0
+    },
+    {
+     "fix": "FM912",
+     "altFt": 8000,
+     "crsMag": 67,
+     "distNm": 16.6
+    },
+    {
+     "fix": "FM913",
+     "altFt": 8000,
+     "crsMag": 67,
+     "distNm": 9.2
+    },
+    {
+     "fix": "FM914",
+     "altFt": 7000,
+     "crsMag": 126,
+     "distNm": 6.2
+    },
+    {
+     "fix": "ULQAL",
+     "altFt": 6000,
+     "speedKt": 220,
+     "crsMag": 157,
+     "distNm": 5.4
+    }
+   ]
+  },
+  {
+   "name": "RIXEN 1W",
+   "runway": "17L",
+   "entry": "RIXEN",
+   "legs": [
+    {
+     "fix": "RIXEN",
+     "speedKt": 280
+    },
+    {
+     "fix": "FM966",
+     "altFt": 14000,
+     "speedKt": 250,
+     "crsMag": 126,
+     "distNm": 13.1
+    },
+    {
+     "fix": "FM967",
+     "crsMag": 92,
+     "distNm": 12.6
+    },
+    {
+     "fix": "FM918",
+     "altFt": 12000,
+     "speedKt": 230,
+     "crsMag": 161,
+     "distNm": 8.2
+    },
+    {
+     "fix": "FM917",
+     "altFt": 12000,
+     "crsMag": 251,
+     "distNm": 7.2
+    },
+    {
+     "fix": "FM916",
+     "crsMag": 306,
+     "distNm": 8.9
+    },
+    {
+     "fix": "FM914",
+     "altFt": 7000,
+     "crsMag": 247,
+     "distNm": 7.4
+    },
+    {
+     "fix": "ULQAL",
+     "altFt": 6000,
+     "speedKt": 220,
+     "crsMag": 157,
+     "distNm": 5.4
+    }
+   ]
+  },
+  {
+   "name": "NUGBA 1M",
+   "runway": "17L",
+   "entry": "NUGBA",
+   "legs": [
+    {
+     "fix": "NUGBA",
+     "speedKt": 280
+    },
+    {
+     "fix": "FM653",
+     "crsMag": 247,
+     "distNm": 7.4
+    },
+    {
+     "fix": "FM654",
+     "crsMag": 279,
+     "distNm": 8.0
+    },
+    {
+     "fix": "FM655",
+     "speedKt": 250,
+     "crsMag": 324,
+     "distNm": 8.0
+    },
+    {
+     "fix": "FM656",
+     "crsMag": 324,
+     "distNm": 6.0
+    },
+    {
+     "fix": "FM645",
+     "crsMag": 246,
+     "distNm": 15.7
+    },
+    {
+     "fix": "FM456",
+     "altFt": 12000,
+     "crsMag": 326,
+     "distNm": 8.6
+    },
+    {
+     "fix": "FM457",
+     "crsMag": 266,
+     "distNm": 8.6
+    },
+    {
+     "fix": "FM458",
+     "altFt": 10000,
+     "speedKt": 230,
+     "crsMag": 235,
+     "distNm": 6.0
+    },
+    {
+     "fix": "FM918",
+     "altFt": 10000,
+     "speedKt": 230,
+     "crsMag": 251,
+     "distNm": 7.2
+    },
+    {
+     "fix": "FM917",
+     "altFt": 10000,
+     "crsMag": 251,
+     "distNm": 7.2
+    },
+    {
+     "fix": "FM916",
+     "crsMag": 306,
+     "distNm": 8.9
+    },
+    {
+     "fix": "FM914",
+     "altFt": 7000,
+     "crsMag": 247,
+     "distNm": 7.4
+    },
+    {
+     "fix": "ULQAL",
+     "altFt": 6000,
+     "speedKt": 220,
+     "crsMag": 157,
+     "distNm": 5.4
+    }
+   ]
+  },
+  {
+   "name": "KANQO 1M",
+   "runway": "17L",
+   "entry": "KANQO",
+   "legs": [
+    {
+     "fix": "KANQO",
+     "speedKt": 280
+    },
+    {
+     "fix": "FM670",
+     "crsMag": 286,
+     "distNm": 11.5
+    },
+    {
+     "fix": "FM671",
+     "crsMag": 286,
+     "distNm": 11.5
+    },
+    {
+     "fix": "FM643",
+     "crsMag": 286,
+     "distNm": 11.5
+    },
+    {
+     "fix": "FM644",
+     "speedKt": 250,
+     "crsMag": 326,
+     "distNm": 9.1
+    },
+    {
+     "fix": "FM645",
+     "crsMag": 326,
+     "distNm": 9.5
+    },
+    {
+     "fix": "FM456",
+     "altFt": 12000,
+     "crsMag": 326,
+     "distNm": 8.6
+    },
+    {
+     "fix": "FM457",
+     "crsMag": 266,
+     "distNm": 8.6
+    },
+    {
+     "fix": "FM458",
+     "altFt": 10000,
+     "speedKt": 230,
+     "crsMag": 235,
+     "distNm": 6.0
+    },
+    {
+     "fix": "FM918",
+     "altFt": 10000,
+     "speedKt": 230,
+     "crsMag": 251,
+     "distNm": 7.2
+    },
+    {
+     "fix": "FM917",
+     "altFt": 10000,
+     "crsMag": 251,
+     "distNm": 7.2
+    },
+    {
+     "fix": "FM916",
+     "crsMag": 306,
+     "distNm": 8.9
+    },
+    {
+     "fix": "FM914",
+     "altFt": 7000,
+     "crsMag": 247,
+     "distNm": 7.4
+    },
+    {
+     "fix": "ULQAL",
+     "altFt": 6000,
+     "speedKt": 220,
+     "crsMag": 157,
+     "distNm": 5.4
+    }
+   ]
+  },
+  {
+   "name": "ERSEN 1M",
+   "runway": "17L",
+   "entry": "ERSEN",
+   "legs": [
+    {
+     "fix": "ERSEN",
+     "speedKt": 280
+    },
+    {
+     "fix": "FM551",
+     "crsMag": 275,
+     "distNm": 10.9
+    },
+    {
+     "fix": "EPEKI",
+     "crsMag": 269,
+     "distNm": 9.6
+    },
+    {
+     "fix": "FM641",
+     "crsMag": 345,
+     "distNm": 10.0
+    },
+    {
+     "fix": "FM450",
+     "crsMag": 345,
+     "distNm": 6.9
+    },
+    {
+     "fix": "FM642",
+     "crsMag": 345,
+     "distNm": 8.0
+    },
+    {
+     "fix": "FM643",
+     "crsMag": 326,
+     "distNm": 8.0
+    },
+    {
+     "fix": "FM644",
+     "speedKt": 250,
+     "crsMag": 326,
+     "distNm": 9.1
+    },
+    {
+     "fix": "FM645",
+     "crsMag": 326,
+     "distNm": 9.5
+    },
+    {
+     "fix": "FM456",
+     "altFt": 12000,
+     "crsMag": 326,
+     "distNm": 8.6
+    },
+    {
+     "fix": "FM457",
+     "crsMag": 266,
+     "distNm": 8.6
+    },
+    {
+     "fix": "FM458",
+     "altFt": 10000,
+     "speedKt": 230,
+     "crsMag": 235,
+     "distNm": 6.0
+    },
+    {
+     "fix": "FM918",
+     "altFt": 10000,
+     "speedKt": 230,
+     "crsMag": 251,
+     "distNm": 7.2
+    },
+    {
+     "fix": "FM917",
+     "altFt": 10000,
+     "crsMag": 251,
+     "distNm": 7.2
+    },
+    {
+     "fix": "FM916",
+     "crsMag": 306,
+     "distNm": 8.9
+    },
+    {
+     "fix": "FM914",
+     "altFt": 7000,
+     "crsMag": 247,
+     "distNm": 7.4
+    },
+    {
+     "fix": "ULQAL",
+     "altFt": 6000,
+     "speedKt": 220,
+     "crsMag": 157,
+     "distNm": 5.4
+    }
+   ]
+  },
+  {
+   "name": "AYTEK 1Q",
+   "runway": "34L",
+   "entry": "FM320",
+   "legs": [
+    {
+     "fix": "FM320",
+     "speedKt": 280
+    },
+    {
+     "fix": "FM321",
+     "crsMag": 165,
+     "distNm": 10.2
+    },
+    {
+     "fix": "FM334",
+     "crsMag": 108,
+     "distNm": 12.2
+    },
+    {
+     "fix": "FM721",
+     "speedKt": 250,
+     "crsMag": 143,
+     "distNm": 13.3
+    },
+    {
+     "fix": "FM722",
+     "crsMag": 143,
+     "distNm": 8.1
+    },
+    {
+     "fix": "FM723",
+     "altFt": 12000,
+     "crsMag": 143,
+     "distNm": 8.1
+    },
+    {
+     "fix": "FM724",
+     "altFt": 12000,
+     "crsMag": 105,
+     "distNm": 9.0
+    },
+    {
+     "fix": "FM725",
+     "altFt": 9000,
+     "speedKt": 230,
+     "crsMag": 86,
+     "distNm": 6.7
+    },
+    {
+     "fix": "FM730",
+     "crsMag": 73,
+     "distNm": 6.0
+    },
+    {
+     "fix": "FM731",
+     "crsMag": 353,
+     "distNm": 6.0
+    },
+    {
+     "fix": "FM732",
+     "crsMag": 8,
+     "distNm": 6.0
+    },
+    {
+     "fix": "FM733",
+     "crsMag": 23,
+     "distNm": 6.0
+    },
+    {
+     "fix": "FM734",
+     "altFt": 9000,
+     "crsMag": 38,
+     "distNm": 6.0
+    },
+    {
+     "fix": "FM735",
+     "crsMag": 136,
+     "distNm": 9.0
+    },
+    {
+     "fix": "FM736",
+     "crsMag": 136,
+     "distNm": 7.0
+    },
+    {
+     "fix": "IMREN",
+     "altFt": 4000,
+     "speedKt": 220,
+     "crsMag": 136,
+     "distNm": 7.0
+    }
+   ]
+  },
+  {
+   "name": "DRAMO 1A",
+   "runway": "34L",
+   "entry": "AGBET",
+   "legs": [
+    {
+     "fix": "AGBET",
+     "speedKt": 280
+    },
+    {
+     "fix": "FM720",
+     "crsMag": 53,
+     "distNm": 9.0
+    },
+    {
+     "fix": "FM721",
+     "speedKt": 250,
+     "crsMag": 53,
+     "distNm": 9.0
+    },
+    {
+     "fix": "FM722",
+     "crsMag": 143,
+     "distNm": 8.1
+    },
+    {
+     "fix": "FM723",
+     "altFt": 12000,
+     "crsMag": 143,
+     "distNm": 8.1
+    },
+    {
+     "fix": "FM724",
+     "altFt": 12000,
+     "crsMag": 105,
+     "distNm": 9.0
+    },
+    {
+     "fix": "FM725",
+     "altFt": 9000,
+     "speedKt": 230,
+     "crsMag": 86,
+     "distNm": 6.7
+    },
+    {
+     "fix": "FM730",
+     "crsMag": 73,
+     "distNm": 6.0
+    },
+    {
+     "fix": "FM731",
+     "crsMag": 353,
+     "distNm": 6.0
+    },
+    {
+     "fix": "FM732",
+     "crsMag": 8,
+     "distNm": 6.0
+    },
+    {
+     "fix": "FM733",
+     "crsMag": 23,
+     "distNm": 6.0
+    },
+    {
+     "fix": "FM734",
+     "altFt": 9000,
+     "crsMag": 38,
+     "distNm": 6.0
+    },
+    {
+     "fix": "FM735",
+     "crsMag": 136,
+     "distNm": 9.0
+    },
+    {
+     "fix": "FM736",
+     "crsMag": 136,
+     "distNm": 7.0
+    },
+    {
+     "fix": "IMREN",
+     "altFt": 4000,
+     "speedKt": 220,
+     "crsMag": 136,
+     "distNm": 7.0
+    }
+   ]
+  },
+  {
+   "name": "INBET 1A",
+   "runway": "34L",
+   "entry": "INBET",
+   "legs": [
+    {
+     "fix": "INBET",
+     "speedKt": 280
+    },
+    {
+     "fix": "LEKMI",
+     "crsMag": 357,
+     "distNm": 17.4
+    },
+    {
+     "fix": "GUBUL",
+     "altFt": 15000,
+     "crsMag": 357,
+     "distNm": 15.7
+    },
+    {
+     "fix": "FM723",
+     "altFt": 12000,
+     "crsMag": 14,
+     "distNm": 14.4
+    },
+    {
+     "fix": "FM724",
+     "altFt": 12000,
+     "crsMag": 105,
+     "distNm": 9.0
+    },
+    {
+     "fix": "FM725",
+     "altFt": 9000,
+     "speedKt": 230,
+     "crsMag": 86,
+     "distNm": 6.7
+    },
+    {
+     "fix": "FM730",
+     "crsMag": 73,
+     "distNm": 6.0
+    },
+    {
+     "fix": "FM731",
+     "crsMag": 353,
+     "distNm": 6.0
+    },
+    {
+     "fix": "FM732",
+     "crsMag": 8,
+     "distNm": 6.0
+    },
+    {
+     "fix": "FM733",
+     "crsMag": 23,
+     "distNm": 6.0
+    },
+    {
+     "fix": "FM734",
+     "altFt": 9000,
+     "crsMag": 38,
+     "distNm": 6.0
+    },
+    {
+     "fix": "FM735",
+     "crsMag": 136,
+     "distNm": 9.0
+    },
+    {
+     "fix": "FM736",
+     "crsMag": 136,
+     "distNm": 7.0
+    },
+    {
+     "fix": "IMREN",
+     "altFt": 4000,
+     "speedKt": 220,
+     "crsMag": 136,
+     "distNm": 7.0
+    }
+   ]
+  },
+  {
+   "name": "AYTEK 1A",
+   "runway": "34L",
+   "entry": "FM320",
+   "legs": [
+    {
+     "fix": "FM320",
+     "speedKt": 280
+    },
+    {
+     "fix": "FM321",
+     "crsMag": 165,
+     "distNm": 10.2
+    },
+    {
+     "fix": "FM322",
+     "crsMag": 90,
+     "distNm": 11.9
+    },
+    {
+     "fix": "FM823",
+     "speedKt": 250,
+     "crsMag": 91,
+     "distNm": 15.7
+    },
+    {
+     "fix": "FM824",
+     "crsMag": 69,
+     "distNm": 9.1
+    },
+    {
+     "fix": "FM825",
+     "altFt": 14000,
+     "crsMag": 69,
+     "distNm": 9.1
+    },
+    {
+     "fix": "FM826",
+     "altFt": 14000,
+     "crsMag": 90,
+     "distNm": 7.6
+    },
+    {
+     "fix": "FM827",
+     "crsMag": 136,
+     "distNm": 7.0
+    },
+    {
+     "fix": "FM830",
+     "altFt": 10000,
+     "speedKt": 230,
+     "crsMag": 173,
+     "distNm": 8.0
+    },
+    {
+     "fix": "FM831",
+     "crsMag": 218,
+     "distNm": 5.5
+    },
+    {
+     "fix": "FM832",
+     "crsMag": 203,
+     "distNm": 5.5
+    },
+    {
+     "fix": "FM833",
+     "crsMag": 188,
+     "distNm": 5.5
+    },
+    {
+     "fix": "FM834",
+     "altFt": 10000,
+     "crsMag": 173,
+     "distNm": 5.5
+    },
+    {
+     "fix": "FM835",
+     "crsMag": 76,
+     "distNm": 7.0
+    },
+    {
+     "fix": "FM836",
+     "crsMag": 76,
+     "distNm": 7.0
+    },
+    {
+     "fix": "IMREN",
+     "altFt": 4000,
+     "speedKt": 220,
+     "crsMag": 76,
+     "distNm": 7.0
+    }
+   ]
+  },
+  {
+   "name": "RILEX 1A",
+   "runway": "34L",
+   "entry": "IPMIL",
+   "legs": [
+    {
+     "fix": "IPMIL",
+     "speedKt": 280
+    },
+    {
+     "fix": "FM820",
+     "crsMag": 115,
+     "distNm": 10.0
+    },
+    {
+     "fix": "FM821",
+     "crsMag": 118,
+     "distNm": 12.5
+    },
+    {
+     "fix": "FM822",
+     "crsMag": 159,
+     "distNm": 8.6
+    },
+    {
+     "fix": "FM823",
+     "speedKt": 250,
+     "crsMag": 159,
+     "distNm": 8.6
+    },
+    {
+     "fix": "FM824",
+     "crsMag": 69,
+     "distNm": 9.1
+    },
+    {
+     "fix": "FM825",
+     "altFt": 14000,
+     "crsMag": 69,
+     "distNm": 9.1
+    },
+    {
+     "fix": "FM826",
+     "altFt": 14000,
+     "crsMag": 90,
+     "distNm": 7.6
+    },
+    {
+     "fix": "FM827",
+     "crsMag": 136,
+     "distNm": 7.0
+    },
+    {
+     "fix": "FM830",
+     "altFt": 10000,
+     "speedKt": 230,
+     "crsMag": 173,
+     "distNm": 8.0
+    },
+    {
+     "fix": "FM831",
+     "crsMag": 218,
+     "distNm": 5.5
+    },
+    {
+     "fix": "FM832",
+     "crsMag": 203,
+     "distNm": 5.5
+    },
+    {
+     "fix": "FM833",
+     "crsMag": 188,
+     "distNm": 5.5
+    },
+    {
+     "fix": "FM834",
+     "altFt": 10000,
+     "crsMag": 173,
+     "distNm": 5.5
+    },
+    {
+     "fix": "FM835",
+     "crsMag": 76,
+     "distNm": 7.0
+    },
+    {
+     "fix": "FM836",
+     "crsMag": 76,
+     "distNm": 7.0
+    },
+    {
+     "fix": "IMREN",
+     "altFt": 4000,
+     "speedKt": 220,
+     "crsMag": 76,
+     "distNm": 7.0
+    }
+   ]
+  },
+  {
+   "name": "RIXEN 1A",
+   "runway": "34L",
+   "entry": "RIXEN",
+   "legs": [
+    {
+     "fix": "RIXEN",
+     "speedKt": 280
+    },
+    {
+     "fix": "GINLI",
+     "crsMag": 172,
+     "distNm": 12.7
+    },
+    {
+     "fix": "ATVAS",
+     "speedKt": 250,
+     "crsMag": 172,
+     "distNm": 6.5
+    },
+    {
+     "fix": "GITVO",
+     "crsMag": 228,
+     "distNm": 9.5
+    },
+    {
+     "fix": "FM906",
+     "crsMag": 228,
+     "distNm": 8.6
+    },
+    {
+     "fix": "FM907",
+     "altFt": 14000,
+     "crsMag": 228,
+     "distNm": 4.8
+    },
+    {
+     "fix": "FM908",
+     "crsMag": 227,
+     "distNm": 8.8
+    },
+    {
+     "fix": "FM827",
+     "crsMag": 227,
+     "distNm": 6.4
+    },
+    {
+     "fix": "FM830",
+     "altFt": 10000,
+     "speedKt": 230,
+     "crsMag": 173,
+     "distNm": 8.0
+    },
+    {
+     "fix": "FM831",
+     "crsMag": 218,
+     "distNm": 5.5
+    },
+    {
+     "fix": "FM832",
+     "crsMag": 203,
+     "distNm": 5.5
+    },
+    {
+     "fix": "FM833",
+     "crsMag": 188,
+     "distNm": 5.5
+    },
+    {
+     "fix": "FM834",
+     "altFt": 10000,
+     "crsMag": 173,
+     "distNm": 5.5
+    },
+    {
+     "fix": "FM835",
+     "crsMag": 76,
+     "distNm": 7.0
+    },
+    {
+     "fix": "FM836",
+     "crsMag": 76,
+     "distNm": 7.0
+    },
+    {
+     "fix": "IMREN",
+     "altFt": 4000,
+     "speedKt": 220,
+     "crsMag": 76,
+     "distNm": 7.0
+    }
+   ]
+  },
+  {
+   "name": "NUGBA 1N",
+   "runway": "34L",
+   "entry": "NUGBA",
+   "legs": [
+    {
+     "fix": "NUGBA",
+     "speedKt": 280
+    },
+    {
+     "fix": "FM470",
+     "crsMag": 267,
+     "distNm": 17.7
+    },
+    {
+     "fix": "FM471",
+     "crsMag": 308,
+     "distNm": 7.0
+    },
+    {
+     "fix": "FM472",
+     "crsMag": 308,
+     "distNm": 7.0
+    },
+    {
+     "fix": "FM473",
+     "crsMag": 224,
+     "distNm": 7.0
+    },
+    {
+     "fix": "FM443",
+     "speedKt": 250,
+     "crsMag": 224,
+     "distNm": 7.0
+    },
+    {
+     "fix": "FM444",
+     "altFt": 12000,
+     "crsMag": 261,
+     "distNm": 11.2
+    },
+    {
+     "fix": "FM425",
+     "crsMag": 214,
+     "distNm": 13.5
+    },
+    {
+     "fix": "FM921",
+     "crsMag": 271,
+     "distNm": 9.3
+    },
+    {
+     "fix": "LIZTA",
+     "crsMag": 271,
+     "distNm": 8.2
+    },
+    {
+     "fix": "FM035",
+     "altFt": 12000,
+     "crsMag": 262,
+     "distNm": 11.9
+    },
+    {
+     "fix": "FM908",
+     "crsMag": 262,
+     "distNm": 23.2
+    },
+    {
+     "fix": "FM827",
+     "crsMag": 227,
+     "distNm": 6.4
+    },
+    {
+     "fix": "FM830",
+     "altFt": 10000,
+     "speedKt": 230,
+     "crsMag": 173,
+     "distNm": 8.0
+    },
+    {
+     "fix": "FM831",
+     "crsMag": 218,
+     "distNm": 5.5
+    },
+    {
+     "fix": "FM832",
+     "crsMag": 203,
+     "distNm": 5.5
+    },
+    {
+     "fix": "FM833",
+     "crsMag": 188,
+     "distNm": 5.5
+    },
+    {
+     "fix": "FM834",
+     "altFt": 10000,
+     "crsMag": 173,
+     "distNm": 5.5
+    },
+    {
+     "fix": "FM835",
+     "crsMag": 76,
+     "distNm": 7.0
+    },
+    {
+     "fix": "FM836",
+     "crsMag": 76,
+     "distNm": 7.0
+    },
+    {
+     "fix": "IMREN",
+     "altFt": 4000,
+     "speedKt": 220,
+     "crsMag": 76,
+     "distNm": 7.0
+    }
+   ]
+  },
+  {
+   "name": "KANQO 1N",
+   "runway": "34L",
+   "entry": "KANQO",
+   "legs": [
+    {
+     "fix": "KANQO",
+     "speedKt": 280
+    },
+    {
+     "fix": "FM440",
+     "crsMag": 286,
+     "distNm": 10.0
+    },
+    {
+     "fix": "FM441",
+     "crsMag": 280,
+     "distNm": 13.0
+    },
+    {
+     "fix": "FM442",
+     "crsMag": 280,
+     "distNm": 13.0
+    },
+    {
+     "fix": "FM443",
+     "speedKt": 250,
+     "crsMag": 320,
+     "distNm": 15.3
+    },
+    {
+     "fix": "FM444",
+     "altFt": 12000,
+     "crsMag": 261,
+     "distNm": 11.2
+    },
+    {
+     "fix": "FM425",
+     "crsMag": 214,
+     "distNm": 13.5
+    },
+    {
+     "fix": "FM921",
+     "crsMag": 271,
+     "distNm": 9.3
+    },
+    {
+     "fix": "LIZTA",
+     "crsMag": 271,
+     "distNm": 8.2
+    },
+    {
+     "fix": "FM035",
+     "altFt": 12000,
+     "crsMag": 262,
+     "distNm": 11.9
+    },
+    {
+     "fix": "FM908",
+     "crsMag": 262,
+     "distNm": 23.2
+    },
+    {
+     "fix": "FM827",
+     "crsMag": 227,
+     "distNm": 6.4
+    },
+    {
+     "fix": "FM830",
+     "altFt": 10000,
+     "speedKt": 230,
+     "crsMag": 173,
+     "distNm": 8.0
+    },
+    {
+     "fix": "FM831",
+     "crsMag": 218,
+     "distNm": 5.5
+    },
+    {
+     "fix": "FM832",
+     "crsMag": 203,
+     "distNm": 5.5
+    },
+    {
+     "fix": "FM833",
+     "crsMag": 188,
+     "distNm": 5.5
+    },
+    {
+     "fix": "FM834",
+     "altFt": 10000,
+     "crsMag": 173,
+     "distNm": 5.5
+    },
+    {
+     "fix": "FM835",
+     "crsMag": 76,
+     "distNm": 7.0
+    },
+    {
+     "fix": "FM836",
+     "crsMag": 76,
+     "distNm": 7.0
+    },
+    {
+     "fix": "IMREN",
+     "altFt": 4000,
+     "speedKt": 220,
+     "crsMag": 76,
+     "distNm": 7.0
+    }
+   ]
+  },
+  {
+   "name": "AYTEK 1C",
+   "runway": "35R",
+   "entry": "FM320",
+   "legs": [
+    {
+     "fix": "FM320",
+     "speedKt": 280
+    },
+    {
+     "fix": "FM321",
+     "crsMag": 165,
+     "distNm": 10.2
+    },
+    {
+     "fix": "FM334",
+     "crsMag": 108,
+     "distNm": 12.2
+    },
+    {
+     "fix": "FM721",
+     "speedKt": 250,
+     "crsMag": 143,
+     "distNm": 13.3
+    },
+    {
+     "fix": "FM722",
+     "crsMag": 143,
+     "distNm": 8.1
+    },
+    {
+     "fix": "FM723",
+     "altFt": 12000,
+     "crsMag": 143,
+     "distNm": 8.1
+    },
+    {
+     "fix": "FM724",
+     "altFt": 12000,
+     "crsMag": 105,
+     "distNm": 9.0
+    },
+    {
+     "fix": "FM100",
+     "altFt": 11000,
+     "crsMag": 108,
+     "distNm": 13.0
+    },
+    {
+     "fix": "FM101",
+     "altFt": 10000,
+     "crsMag": 79,
+     "distNm": 12.7
+    },
+    {
+     "fix": "NEWPE",
+     "altFt": 7000,
+     "speedKt": 220,
+     "crsMag": 79,
+     "distNm": 14.4
+    }
+   ]
+  },
+  {
+   "name": "DRAMO 1C",
+   "runway": "35R",
+   "entry": "AGBET",
+   "legs": [
+    {
+     "fix": "AGBET",
+     "speedKt": 280
+    },
+    {
+     "fix": "FM720",
+     "crsMag": 53,
+     "distNm": 9.0
+    },
+    {
+     "fix": "FM721",
+     "speedKt": 250,
+     "crsMag": 53,
+     "distNm": 9.0
+    },
+    {
+     "fix": "FM722",
+     "crsMag": 143,
+     "distNm": 8.1
+    },
+    {
+     "fix": "FM723",
+     "altFt": 12000,
+     "crsMag": 143,
+     "distNm": 8.1
+    },
+    {
+     "fix": "FM724",
+     "altFt": 12000,
+     "crsMag": 105,
+     "distNm": 9.0
+    },
+    {
+     "fix": "FM100",
+     "altFt": 11000,
+     "crsMag": 108,
+     "distNm": 13.0
+    },
+    {
+     "fix": "FM101",
+     "altFt": 10000,
+     "crsMag": 79,
+     "distNm": 12.7
+    },
+    {
+     "fix": "NEWPE",
+     "altFt": 7000,
+     "speedKt": 220,
+     "crsMag": 79,
+     "distNm": 14.4
+    }
+   ]
+  },
+  {
+   "name": "INBET 1C",
+   "runway": "35R",
+   "entry": "INBET",
+   "legs": [
+    {
+     "fix": "INBET",
+     "speedKt": 280
+    },
+    {
+     "fix": "LEKMI",
+     "crsMag": 357,
+     "distNm": 17.4
+    },
+    {
+     "fix": "GUBUL",
+     "altFt": 15000,
+     "crsMag": 357,
+     "distNm": 15.7
+    },
+    {
+     "fix": "FM723",
+     "altFt": 12000,
+     "crsMag": 14,
+     "distNm": 14.4
+    },
+    {
+     "fix": "FM724",
+     "altFt": 12000,
+     "crsMag": 105,
+     "distNm": 9.0
+    },
+    {
+     "fix": "FM100",
+     "altFt": 11000,
+     "crsMag": 108,
+     "distNm": 13.0
+    },
+    {
+     "fix": "FM101",
+     "altFt": 10000,
+     "crsMag": 79,
+     "distNm": 12.7
+    },
+    {
+     "fix": "NEWPE",
+     "altFt": 7000,
+     "speedKt": 220,
+     "crsMag": 79,
+     "distNm": 14.4
+    }
+   ]
+  },
+  {
+   "name": "ERSEN 1C",
+   "runway": "35R",
+   "entry": "ERSEN",
+   "legs": [
+    {
+     "fix": "ERSEN",
+     "speedKt": 280
+    },
+    {
+     "fix": "FM520",
+     "crsMag": 271,
+     "distNm": 9.7
+    },
+    {
+     "fix": "FM521",
+     "crsMag": 306,
+     "distNm": 9.5
+    },
+    {
+     "fix": "FM522",
+     "speedKt": 250,
+     "crsMag": 306,
+     "distNm": 9.5
+    },
+    {
+     "fix": "FM523",
+     "crsMag": 215,
+     "distNm": 9.1
+    },
+    {
+     "fix": "FM524",
+     "altFt": 15000,
+     "crsMag": 215,
+     "distNm": 9.1
+    },
+    {
+     "fix": "FM525",
+     "crsMag": 263,
+     "distNm": 6.1
+    },
+    {
+     "fix": "FM526",
+     "altFt": 11000,
+     "speedKt": 230,
+     "crsMag": 263,
+     "distNm": 4.6
+    },
+    {
+     "fix": "FM120",
+     "crsMag": 252,
+     "distNm": 6.0
+    },
+    {
+     "fix": "FM121",
+     "altFt": 11000,
+     "crsMag": 261,
+     "distNm": 9.1
+    },
+    {
+     "fix": "FM122",
+     "altFt": 10000,
+     "crsMag": 261,
+     "distNm": 9.5
+    },
+    {
+     "fix": "FM123",
+     "crsMag": 273,
+     "distNm": 10.7
+    },
+    {
+     "fix": "FM124",
+     "altFt": 8000,
+     "crsMag": 245,
+     "distNm": 3.9
+    },
+    {
+     "fix": "FM125",
+     "crsMag": 245,
+     "distNm": 14.0
+    },
+    {
+     "fix": "NEWPE",
+     "altFt": 7000,
+     "speedKt": 220,
+     "crsMag": 335,
+     "distNm": 6.0
+    }
+   ]
+  },
+  {
+   "name": "SISPI 1C",
+   "runway": "35R",
+   "entry": "SISPI",
+   "legs": [
+    {
+     "fix": "SISPI",
+     "speedKt": 280
+    },
+    {
+     "fix": "FM620",
+     "crsMag": 354,
+     "distNm": 16.7
+    },
+    {
+     "fix": "FM621",
+     "crsMag": 354,
+     "distNm": 13.1
+    },
+    {
+     "fix": "FM622",
+     "speedKt": 250,
+     "crsMag": 29,
+     "distNm": 8.0
+    },
+    {
+     "fix": "FM623",
+     "crsMag": 354,
+     "distNm": 9.2
+    },
+    {
+     "fix": "FM524",
+     "altFt": 15000,
+     "crsMag": 335,
+     "distNm": 12.3
+    },
+    {
+     "fix": "FM525",
+     "crsMag": 263,
+     "distNm": 6.1
+    },
+    {
+     "fix": "FM526",
+     "altFt": 11000,
+     "speedKt": 230,
+     "crsMag": 263,
+     "distNm": 4.6
+    },
+    {
+     "fix": "FM120",
+     "crsMag": 252,
+     "distNm": 6.0
+    },
+    {
+     "fix": "FM121",
+     "altFt": 11000,
+     "crsMag": 261,
+     "distNm": 9.1
+    },
+    {
+     "fix": "FM122",
+     "altFt": 10000,
+     "crsMag": 261,
+     "distNm": 9.5
+    },
+    {
+     "fix": "FM123",
+     "crsMag": 273,
+     "distNm": 10.7
+    },
+    {
+     "fix": "FM124",
+     "altFt": 8000,
+     "crsMag": 245,
+     "distNm": 3.9
+    },
+    {
+     "fix": "FM125",
+     "crsMag": 245,
+     "distNm": 14.0
+    },
+    {
+     "fix": "NEWPE",
+     "altFt": 7000,
+     "speedKt": 220,
+     "crsMag": 335,
+     "distNm": 6.0
+    }
+   ]
+  },
+  {
+   "name": "RIXEN 1N",
+   "runway": "36",
+   "entry": "RIXEN",
+   "legs": [
+    {
+     "fix": "RIXEN",
+     "speedKt": 280
+    },
+    {
+     "fix": "GINLI",
+     "crsMag": 172,
+     "distNm": 12.7
+    },
+    {
+     "fix": "ATVAS",
+     "speedKt": 250,
+     "crsMag": 172,
+     "distNm": 6.5
+    },
+    {
+     "fix": "FM920",
+     "altFt": 15000,
+     "speedKt": 250,
+     "crsMag": 130,
+     "distNm": 10.6
+    },
+    {
+     "fix": "FM921",
+     "crsMag": 130,
+     "distNm": 14.8
+    },
+    {
+     "fix": "FM426",
+     "altFt": 10000,
+     "speedKt": 230,
+     "crsMag": 130,
+     "distNm": 8.2
+    },
+    {
+     "fix": "FM430",
+     "altFt": 10000,
+     "speedKt": 230,
+     "crsMag": 174,
+     "distNm": 7.9
+    },
+    {
+     "fix": "FM431",
+     "crsMag": 126,
+     "distNm": 6.0
+    },
+    {
+     "fix": "FM432",
+     "crsMag": 141,
+     "distNm": 6.0
+    },
+    {
+     "fix": "FM433",
+     "crsMag": 156,
+     "distNm": 6.0
+    },
+    {
+     "fix": "FM434",
+     "altFt": 10000,
+     "crsMag": 171,
+     "distNm": 6.0
+    },
+    {
+     "fix": "FM435",
+     "crsMag": 269,
+     "distNm": 9.0
+    },
+    {
+     "fix": "FM436",
+     "crsMag": 268,
+     "distNm": 7.0
+    },
+    {
+     "fix": "SADIK",
+     "altFt": 5000,
+     "speedKt": 220,
+     "crsMag": 268,
+     "distNm": 7.0
+    }
+   ]
+  },
+  {
+   "name": "NUGBA 1D",
+   "runway": "36",
+   "entry": "NUGBA",
+   "legs": [
+    {
+     "fix": "NUGBA",
+     "speedKt": 280
+    },
+    {
+     "fix": "FM470",
+     "crsMag": 267,
+     "distNm": 17.7
+    },
+    {
+     "fix": "FM471",
+     "crsMag": 308,
+     "distNm": 7.0
+    },
+    {
+     "fix": "FM472",
+     "crsMag": 308,
+     "distNm": 7.0
+    },
+    {
+     "fix": "FM473",
+     "crsMag": 224,
+     "distNm": 7.0
+    },
+    {
+     "fix": "FM443",
+     "speedKt": 250,
+     "crsMag": 224,
+     "distNm": 7.0
+    },
+    {
+     "fix": "FM444",
+     "altFt": 12000,
+     "crsMag": 261,
+     "distNm": 11.2
+    },
+    {
+     "fix": "FM425",
+     "crsMag": 214,
+     "distNm": 13.5
+    },
+    {
+     "fix": "FM426",
+     "altFt": 10000,
+     "speedKt": 230,
+     "crsMag": 210,
+     "distNm": 6.0
+    },
+    {
+     "fix": "FM430",
+     "altFt": 10000,
+     "speedKt": 230,
+     "crsMag": 174,
+     "distNm": 7.9
+    },
+    {
+     "fix": "FM431",
+     "crsMag": 126,
+     "distNm": 6.0
+    },
+    {
+     "fix": "FM432",
+     "crsMag": 141,
+     "distNm": 6.0
+    },
+    {
+     "fix": "FM433",
+     "crsMag": 156,
+     "distNm": 6.0
+    },
+    {
+     "fix": "FM434",
+     "altFt": 10000,
+     "crsMag": 171,
+     "distNm": 6.0
+    },
+    {
+     "fix": "FM435",
+     "crsMag": 269,
+     "distNm": 9.0
+    },
+    {
+     "fix": "FM436",
+     "crsMag": 268,
+     "distNm": 7.0
+    },
+    {
+     "fix": "SADIK",
+     "altFt": 5000,
+     "speedKt": 220,
+     "crsMag": 268,
+     "distNm": 7.0
+    }
+   ]
+  },
+  {
+   "name": "ERSEN 1Q",
+   "runway": "36",
+   "entry": "ERSEN",
+   "legs": [
+    {
+     "fix": "ERSEN",
+     "speedKt": 280
+    },
+    {
+     "fix": "TUSCA",
+     "crsMag": 304,
+     "distNm": 10.7
+    },
+    {
+     "fix": "PATHO",
+     "crsMag": 305,
+     "distNm": 10.0
+    },
+    {
+     "fix": "GEFME",
+     "crsMag": 305,
+     "distNm": 9.6
+    },
+    {
+     "fix": "FM442",
+     "crsMag": 325,
+     "distNm": 14.6
+    },
+    {
+     "fix": "FM443",
+     "speedKt": 250,
+     "crsMag": 320,
+     "distNm": 15.3
+    },
+    {
+     "fix": "FM444",
+     "altFt": 12000,
+     "crsMag": 261,
+     "distNm": 11.2
+    },
+    {
+     "fix": "FM425",
+     "crsMag": 214,
+     "distNm": 13.5
+    },
+    {
+     "fix": "FM426",
+     "altFt": 10000,
+     "speedKt": 230,
+     "crsMag": 210,
+     "distNm": 6.0
+    },
+    {
+     "fix": "FM430",
+     "altFt": 10000,
+     "speedKt": 230,
+     "crsMag": 174,
+     "distNm": 7.9
+    },
+    {
+     "fix": "FM431",
+     "crsMag": 126,
+     "distNm": 6.0
+    },
+    {
+     "fix": "FM432",
+     "crsMag": 141,
+     "distNm": 6.0
+    },
+    {
+     "fix": "FM433",
+     "crsMag": 156,
+     "distNm": 6.0
+    },
+    {
+     "fix": "FM434",
+     "altFt": 10000,
+     "crsMag": 171,
+     "distNm": 6.0
+    },
+    {
+     "fix": "FM435",
+     "crsMag": 269,
+     "distNm": 9.0
+    },
+    {
+     "fix": "FM436",
+     "crsMag": 268,
+     "distNm": 7.0
+    },
+    {
+     "fix": "SADIK",
+     "altFt": 5000,
+     "speedKt": 220,
+     "crsMag": 268,
+     "distNm": 7.0
+    }
+   ]
+  },
+  {
+   "name": "KANQO 1A",
+   "runway": "36",
+   "entry": "KANQO",
+   "legs": [
+    {
+     "fix": "KANQO",
+     "speedKt": 280
+    },
+    {
+     "fix": "FM440",
+     "crsMag": 286,
+     "distNm": 10.0
+    },
+    {
+     "fix": "FM441",
+     "crsMag": 280,
+     "distNm": 13.0
+    },
+    {
+     "fix": "FM442",
+     "crsMag": 280,
+     "distNm": 13.0
+    },
+    {
+     "fix": "FM443",
+     "speedKt": 250,
+     "crsMag": 320,
+     "distNm": 15.3
+    },
+    {
+     "fix": "FM444",
+     "altFt": 12000,
+     "crsMag": 261,
+     "distNm": 11.2
+    },
+    {
+     "fix": "FM425",
+     "crsMag": 214,
+     "distNm": 13.5
+    },
+    {
+     "fix": "FM426",
+     "altFt": 10000,
+     "speedKt": 230,
+     "crsMag": 210,
+     "distNm": 6.0
+    },
+    {
+     "fix": "FM430",
+     "altFt": 10000,
+     "speedKt": 230,
+     "crsMag": 174,
+     "distNm": 7.9
+    },
+    {
+     "fix": "FM431",
+     "crsMag": 126,
+     "distNm": 6.0
+    },
+    {
+     "fix": "FM432",
+     "crsMag": 141,
+     "distNm": 6.0
+    },
+    {
+     "fix": "FM433",
+     "crsMag": 156,
+     "distNm": 6.0
+    },
+    {
+     "fix": "FM434",
+     "altFt": 10000,
+     "crsMag": 171,
+     "distNm": 6.0
+    },
+    {
+     "fix": "FM435",
+     "crsMag": 269,
+     "distNm": 9.0
+    },
+    {
+     "fix": "FM436",
+     "crsMag": 268,
+     "distNm": 7.0
+    },
+    {
+     "fix": "SADIK",
+     "altFt": 5000,
+     "speedKt": 220,
+     "crsMag": 268,
+     "distNm": 7.0
+    }
+   ]
+  },
+  {
+   "name": "ERSEN 1A",
+   "runway": "36",
+   "entry": "ERSEN",
+   "legs": [
+    {
+     "fix": "ERSEN",
+     "speedKt": 280
+    },
+    {
+     "fix": "FM520",
+     "crsMag": 271,
+     "distNm": 9.7
+    },
+    {
+     "fix": "FM521",
+     "crsMag": 306,
+     "distNm": 9.5
+    },
+    {
+     "fix": "FM522",
+     "speedKt": 250,
+     "crsMag": 306,
+     "distNm": 9.5
+    },
+    {
+     "fix": "FM523",
+     "crsMag": 215,
+     "distNm": 9.1
+    },
+    {
+     "fix": "FM524",
+     "altFt": 15000,
+     "crsMag": 215,
+     "distNm": 9.1
+    },
+    {
+     "fix": "FM525",
+     "crsMag": 263,
+     "distNm": 6.1
+    },
+    {
+     "fix": "FM526",
+     "altFt": 11000,
+     "speedKt": 230,
+     "crsMag": 263,
+     "distNm": 4.6
+    },
+    {
+     "fix": "FM530",
+     "altFt": 11000,
+     "speedKt": 230,
+     "crsMag": 271,
+     "distNm": 8.0
+    },
+    {
+     "fix": "FM531",
+     "altFt": 11000,
+     "crsMag": 351,
+     "distNm": 5.5
+    },
+    {
+     "fix": "FM532",
+     "crsMag": 336,
+     "distNm": 5.5
+    },
+    {
+     "fix": "FM533",
+     "crsMag": 321,
+     "distNm": 5.5
+    },
+    {
+     "fix": "FM534",
+     "altFt": 11000,
+     "crsMag": 306,
+     "distNm": 5.5
+    },
+    {
+     "fix": "FM535",
+     "crsMag": 208,
+     "distNm": 7.0
+    },
+    {
+     "fix": "FM536",
+     "crsMag": 208,
+     "distNm": 7.0
+    },
+    {
+     "fix": "SADIK",
+     "altFt": 5000,
+     "speedKt": 220,
+     "crsMag": 208,
+     "distNm": 7.0
+    }
+   ]
+  },
+  {
+   "name": "SISPI 1A",
+   "runway": "36",
+   "entry": "SISPI",
+   "legs": [
+    {
+     "fix": "SISPI",
+     "speedKt": 280
+    },
+    {
+     "fix": "FM620",
+     "crsMag": 354,
+     "distNm": 16.7
+    },
+    {
+     "fix": "FM621",
+     "crsMag": 354,
+     "distNm": 13.1
+    },
+    {
+     "fix": "FM622",
+     "speedKt": 250,
+     "crsMag": 29,
+     "distNm": 8.0
+    },
+    {
+     "fix": "FM623",
+     "crsMag": 354,
+     "distNm": 9.2
+    },
+    {
+     "fix": "FM524",
+     "altFt": 15000,
+     "crsMag": 335,
+     "distNm": 12.3
+    },
+    {
+     "fix": "FM525",
+     "crsMag": 263,
+     "distNm": 6.1
+    },
+    {
+     "fix": "FM526",
+     "altFt": 11000,
+     "speedKt": 230,
+     "crsMag": 263,
+     "distNm": 4.6
+    },
+    {
+     "fix": "FM530",
+     "altFt": 11000,
+     "speedKt": 230,
+     "crsMag": 271,
+     "distNm": 8.0
+    },
+    {
+     "fix": "FM531",
+     "altFt": 11000,
+     "crsMag": 351,
+     "distNm": 5.5
+    },
+    {
+     "fix": "FM532",
+     "crsMag": 336,
+     "distNm": 5.5
+    },
+    {
+     "fix": "FM533",
+     "crsMag": 321,
+     "distNm": 5.5
+    },
+    {
+     "fix": "FM534",
+     "altFt": 11000,
+     "crsMag": 306,
+     "distNm": 5.5
+    },
+    {
+     "fix": "FM535",
+     "crsMag": 208,
+     "distNm": 7.0
+    },
+    {
+     "fix": "FM536",
+     "crsMag": 208,
+     "distNm": 7.0
+    },
+    {
+     "fix": "SADIK",
+     "altFt": 5000,
+     "speedKt": 220,
+     "crsMag": 208,
+     "distNm": 7.0
+    }
+   ]
+  },
+  {
+   "name": "AYTEK 1N",
+   "runway": "36",
+   "entry": "FM320",
+   "legs": [
+    {
+     "fix": "FM320",
+     "speedKt": 280
+    },
+    {
+     "fix": "FM321",
+     "crsMag": 165,
+     "distNm": 10.2
+    },
+    {
+     "fix": "FM322",
+     "crsMag": 90,
+     "distNm": 11.9
+    },
+    {
+     "fix": "FM823",
+     "speedKt": 250,
+     "crsMag": 91,
+     "distNm": 15.7
+    },
+    {
+     "fix": "FM824",
+     "crsMag": 69,
+     "distNm": 9.1
+    },
+    {
+     "fix": "FM825",
+     "altFt": 14000,
+     "crsMag": 69,
+     "distNm": 9.1
+    },
+    {
+     "fix": "FM826",
+     "altFt": 14000,
+     "crsMag": 90,
+     "distNm": 7.6
+    },
+    {
+     "fix": "FM908",
+     "crsMag": 94,
+     "distNm": 9.6
+    },
+    {
+     "fix": "FM035",
+     "altFt": 12000,
+     "crsMag": 81,
+     "distNm": 23.2
+    },
+    {
+     "fix": "LIZTA",
+     "crsMag": 82,
+     "distNm": 11.9
+    },
+    {
+     "fix": "FM921",
+     "crsMag": 90,
+     "distNm": 8.2
+    },
+    {
+     "fix": "FM426",
+     "altFt": 10000,
+     "speedKt": 230,
+     "crsMag": 130,
+     "distNm": 8.2
+    },
+    {
+     "fix": "FM430",
+     "altFt": 10000,
+     "speedKt": 230,
+     "crsMag": 174,
+     "distNm": 7.9
+    },
+    {
+     "fix": "FM431",
+     "crsMag": 126,
+     "distNm": 6.0
+    },
+    {
+     "fix": "FM432",
+     "crsMag": 141,
+     "distNm": 6.0
+    },
+    {
+     "fix": "FM433",
+     "crsMag": 156,
+     "distNm": 6.0
+    },
+    {
+     "fix": "FM434",
+     "altFt": 10000,
+     "crsMag": 171,
+     "distNm": 6.0
+    },
+    {
+     "fix": "FM435",
+     "crsMag": 269,
+     "distNm": 9.0
+    },
+    {
+     "fix": "FM436",
+     "crsMag": 268,
+     "distNm": 7.0
+    },
+    {
+     "fix": "SADIK",
+     "altFt": 5000,
+     "speedKt": 220,
+     "crsMag": 268,
+     "distNm": 7.0
+    }
+   ]
+  },
+  {
+   "name": "RILEX 1N",
+   "runway": "36",
+   "entry": "IPMIL",
+   "legs": [
+    {
+     "fix": "IPMIL",
+     "speedKt": 280
+    },
+    {
+     "fix": "FM820",
+     "crsMag": 115,
+     "distNm": 10.0
+    },
+    {
+     "fix": "FM821",
+     "crsMag": 118,
+     "distNm": 12.5
+    },
+    {
+     "fix": "FM822",
+     "crsMag": 159,
+     "distNm": 8.6
+    },
+    {
+     "fix": "FM823",
+     "speedKt": 250,
+     "crsMag": 159,
+     "distNm": 8.6
+    },
+    {
+     "fix": "FM824",
+     "crsMag": 69,
+     "distNm": 9.1
+    },
+    {
+     "fix": "FM825",
+     "altFt": 14000,
+     "crsMag": 69,
+     "distNm": 9.1
+    },
+    {
+     "fix": "FM826",
+     "altFt": 14000,
+     "crsMag": 90,
+     "distNm": 7.6
+    },
+    {
+     "fix": "FM908",
+     "crsMag": 94,
+     "distNm": 9.6
+    },
+    {
+     "fix": "FM035",
+     "altFt": 12000,
+     "crsMag": 81,
+     "distNm": 23.2
+    },
+    {
+     "fix": "LIZTA",
+     "crsMag": 82,
+     "distNm": 11.9
+    },
+    {
+     "fix": "FM921",
+     "crsMag": 90,
+     "distNm": 8.2
+    },
+    {
+     "fix": "FM426",
+     "altFt": 10000,
+     "speedKt": 230,
+     "crsMag": 130,
+     "distNm": 8.2
+    },
+    {
+     "fix": "FM430",
+     "altFt": 10000,
+     "speedKt": 230,
+     "crsMag": 174,
+     "distNm": 7.9
+    },
+    {
+     "fix": "FM431",
+     "crsMag": 126,
+     "distNm": 6.0
+    },
+    {
+     "fix": "FM432",
+     "crsMag": 141,
+     "distNm": 6.0
+    },
+    {
+     "fix": "FM433",
+     "crsMag": 156,
+     "distNm": 6.0
+    },
+    {
+     "fix": "FM434",
+     "altFt": 10000,
+     "crsMag": 171,
+     "distNm": 6.0
+    },
+    {
+     "fix": "FM435",
+     "crsMag": 269,
+     "distNm": 9.0
+    },
+    {
+     "fix": "FM436",
+     "crsMag": 268,
+     "distNm": 7.0
+    },
+    {
+     "fix": "SADIK",
+     "altFt": 5000,
+     "speedKt": 220,
+     "crsMag": 268,
+     "distNm": 7.0
+    }
+   ]
+  }
+ ],
+ "sids": [
+  {
+   "name": "VADEN 1F",
+   "runway": "16L",
+   "legs": [
+    {
+     "fix": "FM047",
+     "altFt": 2100,
+     "speedKt": 250
+    },
+    {
+     "fix": "FM048",
+     "crsMag": 263,
+     "distNm": 5.7
+    },
+    {
+     "fix": "FM049",
+     "crsMag": 353,
+     "distNm": 7.0
+    },
+    {
+     "fix": "FM061",
+     "crsMag": 10,
+     "distNm": 8.9
+    },
+    {
+     "fix": "FM062",
+     "crsMag": 353,
+     "distNm": 19.4
+    },
+    {
+     "fix": "FM063",
+     "crsMag": 268,
+     "distNm": 8.3
+    },
+    {
+     "fix": "FM064",
+     "crsMag": 268,
+     "distNm": 8.3
+    },
+    {
+     "fix": "FM065",
+     "crsMag": 295,
+     "distNm": 9.1
+    },
+    {
+     "fix": "FM066",
+     "crsMag": 266,
+     "distNm": 23.7
+    },
+    {
+     "fix": "VADEN",
+     "crsMag": 307,
+     "distNm": 16.7
+    }
+   ]
+  },
+  {
+   "name": "TUDBU 1F",
+   "runway": "16L",
+   "legs": [
+    {
+     "fix": "FM047",
+     "altFt": 2100,
+     "speedKt": 250
+    },
+    {
+     "fix": "FM048",
+     "crsMag": 263,
+     "distNm": 5.7
+    },
+    {
+     "fix": "FM049",
+     "crsMag": 353,
+     "distNm": 7.0
+    },
+    {
+     "fix": "FM061",
+     "crsMag": 10,
+     "distNm": 8.9
+    },
+    {
+     "fix": "FM062",
+     "crsMag": 353,
+     "distNm": 19.4
+    },
+    {
+     "fix": "FM063",
+     "crsMag": 268,
+     "distNm": 8.3
+    },
+    {
+     "fix": "FM064",
+     "crsMag": 268,
+     "distNm": 8.3
+    },
+    {
+     "fix": "FM065",
+     "crsMag": 295,
+     "distNm": 9.1
+    },
+    {
+     "fix": "TUDBU",
+     "crsMag": 295,
+     "distNm": 12.6
+    }
+   ]
+  },
+  {
+   "name": "IBLAL 1F",
+   "runway": "16L",
+   "legs": [
+    {
+     "fix": "FM047",
+     "altFt": 2100,
+     "speedKt": 250
+    },
+    {
+     "fix": "FM048",
+     "crsMag": 263,
+     "distNm": 5.7
+    },
+    {
+     "fix": "FM049",
+     "crsMag": 353,
+     "distNm": 7.0
+    },
+    {
+     "fix": "FM061",
+     "crsMag": 10,
+     "distNm": 8.9
+    },
+    {
+     "fix": "FM062",
+     "crsMag": 353,
+     "distNm": 19.4
+    },
+    {
+     "fix": "FM063",
+     "crsMag": 268,
+     "distNm": 8.3
+    },
+    {
+     "fix": "IBLAL",
+     "crsMag": 346,
+     "distNm": 13.1
+    }
+   ]
+  },
+  {
+   "name": "REZOV 1F",
+   "runway": "16L",
+   "legs": [
+    {
+     "fix": "FM047",
+     "altFt": 2100,
+     "speedKt": 250
+    },
+    {
+     "fix": "FM048",
+     "crsMag": 263,
+     "distNm": 5.7
+    },
+    {
+     "fix": "FM049",
+     "crsMag": 353,
+     "distNm": 7.0
+    },
+    {
+     "fix": "FM061",
+     "crsMag": 10,
+     "distNm": 8.9
+    },
+    {
+     "fix": "FM062",
+     "crsMag": 353,
+     "distNm": 19.4
+    },
+    {
+     "fix": "FM063",
+     "crsMag": 268,
+     "distNm": 8.3
+    },
+    {
+     "fix": "REZOV",
+     "crsMag": 311,
+     "distNm": 17.5
+    }
+   ]
+  },
+  {
+   "name": "BARPE 1F",
+   "runway": "16L",
+   "legs": [
+    {
+     "fix": "FM047",
+     "altFt": 2100,
+     "speedKt": 250
+    },
+    {
+     "fix": "FM056",
+     "crsMag": 235,
+     "distNm": 13.1
+    },
+    {
+     "fix": "FM057",
+     "crsMag": 251,
+     "distNm": 26.1
+    },
+    {
+     "fix": "ORIAC",
+     "crsMag": 250,
+     "distNm": 23.2
+    },
+    {
+     "fix": "BARPE",
+     "crsMag": 273,
+     "distNm": 16.5
+    }
+   ]
+  },
+  {
+   "name": "IVGUS 1F",
+   "runway": "16L",
+   "legs": [
+    {
+     "fix": "FM047",
+     "altFt": 2100,
+     "speedKt": 250
+    },
+    {
+     "fix": "FM056",
+     "crsMag": 235,
+     "distNm": 13.1
+    },
+    {
+     "fix": "FM057",
+     "crsMag": 251,
+     "distNm": 26.1
+    },
+    {
+     "fix": "ADMIV",
+     "crsMag": 199,
+     "distNm": 13.5
+    },
+    {
+     "fix": "IVGUS",
+     "crsMag": 199,
+     "distNm": 13.5
+    }
+   ]
+  },
+  {
+   "name": "MAKOL 1F",
+   "runway": "16L",
+   "legs": [
+    {
+     "fix": "FM047",
+     "altFt": 2100,
+     "speedKt": 250
+    },
+    {
+     "fix": "FM048",
+     "crsMag": 263,
+     "distNm": 5.7
+    },
+    {
+     "fix": "FM049",
+     "crsMag": 353,
+     "distNm": 7.0
+    },
+    {
+     "fix": "FM061",
+     "crsMag": 10,
+     "distNm": 8.9
+    },
+    {
+     "fix": "FM082",
+     "crsMag": 27,
+     "distNm": 23.3
+    },
+    {
+     "fix": "FM083",
+     "crsMag": 79,
+     "distNm": 9.1
+    },
+    {
+     "fix": "FM084",
+     "crsMag": 79,
+     "distNm": 9.1
+    },
+    {
+     "fix": "OZZAW",
+     "crsMag": 43,
+     "distNm": 10.8
+    },
+    {
+     "fix": "MAKOL",
+     "crsMag": 314,
+     "distNm": 20.5
+    }
+   ]
+  },
+  {
+   "name": "EKAWE 1F",
+   "runway": "16L",
+   "legs": [
+    {
+     "fix": "FM047",
+     "altFt": 2100,
+     "speedKt": 250
+    },
+    {
+     "fix": "FM048",
+     "crsMag": 263,
+     "distNm": 5.7
+    },
+    {
+     "fix": "FM049",
+     "crsMag": 353,
+     "distNm": 7.0
+    },
+    {
+     "fix": "FM061",
+     "crsMag": 10,
+     "distNm": 8.9
+    },
+    {
+     "fix": "FM082",
+     "crsMag": 27,
+     "distNm": 23.3
+    },
+    {
+     "fix": "FM083",
+     "crsMag": 79,
+     "distNm": 9.1
+    },
+    {
+     "fix": "FM084",
+     "crsMag": 79,
+     "distNm": 9.1
+    },
+    {
+     "fix": "OZZAW",
+     "crsMag": 43,
+     "distNm": 10.8
+    },
+    {
+     "fix": "SAFHU",
+     "crsMag": 43,
+     "distNm": 14.2
+    },
+    {
+     "fix": "EKAWE",
+     "crsMag": 89,
+     "distNm": 20.2
+    }
+   ]
+  },
+  {
+   "name": "VICEN 1F",
+   "runway": "16L",
+   "legs": [
+    {
+     "fix": "FM047",
+     "altFt": 2100,
+     "speedKt": 250
+    },
+    {
+     "fix": "FM054",
+     "crsMag": 166,
+     "distNm": 3.6
+    },
+    {
+     "fix": "ASGAX",
+     "crsMag": 166,
+     "distNm": 12.7
+    },
+    {
+     "fix": "VRACA",
+     "crsMag": 167,
+     "distNm": 14.6
+    },
+    {
+     "fix": "ROCHE",
+     "crsMag": 121,
+     "distNm": 11.6
+    },
+    {
+     "fix": "NASNA",
+     "crsMag": 80,
+     "distNm": 10.6
+    },
+    {
+     "fix": "NENVI",
+     "crsMag": 77,
+     "distNm": 12.0
+    },
+    {
+     "fix": "IBSIN",
+     "crsMag": 77,
+     "distNm": 12.0
+    },
+    {
+     "fix": "LECKI",
+     "crsMag": 77,
+     "distNm": 8.6
+    },
+    {
+     "fix": "VICEN",
+     "crsMag": 77,
+     "distNm": 19.6
+    }
+   ]
+  },
+  {
+   "name": "RATVU 1T",
+   "runway": "16L",
+   "legs": [
+    {
+     "fix": "FM047",
+     "altFt": 2100,
+     "speedKt": 250
+    },
+    {
+     "fix": "FM054",
+     "crsMag": 166,
+     "distNm": 3.6
+    },
+    {
+     "fix": "ASGAX",
+     "crsMag": 166,
+     "distNm": 12.7
+    },
+    {
+     "fix": "FM077",
+     "crsMag": 85,
+     "distNm": 7.6
+    },
+    {
+     "fix": "FM078",
+     "crsMag": 101,
+     "distNm": 19.7
+    },
+    {
+     "fix": "PEPAK",
+     "crsMag": 155,
+     "distNm": 7.2
+    },
+    {
+     "fix": "FM079",
+     "crsMag": 193,
+     "distNm": 22.0
+    },
+    {
+     "fix": "RATVU",
+     "crsMag": 153,
+     "distNm": 28.3
+    }
+   ]
+  },
+  {
+   "name": "VADEN 1G",
+   "runway": "17R",
+   "legs": [
+    {
+     "fix": "FM051",
+     "altFt": 1800,
+     "speedKt": 250
+    },
+    {
+     "fix": "FM060",
+     "crsMag": 263,
+     "distNm": 7.9
+    },
+    {
+     "fix": "REDGI",
+     "crsMag": 353,
+     "distNm": 7.7
+    },
+    {
+     "fix": "FM061",
+     "crsMag": 0,
+     "distNm": 7.9
+    },
+    {
+     "fix": "FM062",
+     "crsMag": 353,
+     "distNm": 19.4
+    },
+    {
+     "fix": "FM063",
+     "crsMag": 268,
+     "distNm": 8.3
+    },
+    {
+     "fix": "FM064",
+     "crsMag": 268,
+     "distNm": 8.3
+    },
+    {
+     "fix": "FM065",
+     "crsMag": 295,
+     "distNm": 9.1
+    },
+    {
+     "fix": "FM066",
+     "crsMag": 266,
+     "distNm": 23.7
+    },
+    {
+     "fix": "VADEN",
+     "crsMag": 307,
+     "distNm": 16.7
+    }
+   ]
+  },
+  {
+   "name": "TUDBU 1G",
+   "runway": "17R",
+   "legs": [
+    {
+     "fix": "FM051",
+     "altFt": 1800,
+     "speedKt": 250
+    },
+    {
+     "fix": "FM060",
+     "crsMag": 263,
+     "distNm": 7.9
+    },
+    {
+     "fix": "REDGI",
+     "crsMag": 353,
+     "distNm": 7.7
+    },
+    {
+     "fix": "FM061",
+     "crsMag": 0,
+     "distNm": 7.9
+    },
+    {
+     "fix": "FM062",
+     "crsMag": 353,
+     "distNm": 19.4
+    },
+    {
+     "fix": "FM063",
+     "crsMag": 268,
+     "distNm": 8.3
+    },
+    {
+     "fix": "FM064",
+     "crsMag": 268,
+     "distNm": 8.3
+    },
+    {
+     "fix": "FM065",
+     "crsMag": 295,
+     "distNm": 9.1
+    },
+    {
+     "fix": "TUDBU",
+     "crsMag": 295,
+     "distNm": 12.6
+    }
+   ]
+  },
+  {
+   "name": "IBLAL 1G",
+   "runway": "17R",
+   "legs": [
+    {
+     "fix": "FM051",
+     "altFt": 1800,
+     "speedKt": 250
+    },
+    {
+     "fix": "FM060",
+     "crsMag": 263,
+     "distNm": 7.9
+    },
+    {
+     "fix": "REDGI",
+     "crsMag": 353,
+     "distNm": 7.7
+    },
+    {
+     "fix": "FM061",
+     "crsMag": 0,
+     "distNm": 7.9
+    },
+    {
+     "fix": "FM062",
+     "crsMag": 353,
+     "distNm": 19.4
+    },
+    {
+     "fix": "FM063",
+     "crsMag": 268,
+     "distNm": 8.3
+    },
+    {
+     "fix": "IBLAL",
+     "crsMag": 346,
+     "distNm": 13.1
+    }
+   ]
+  },
+  {
+   "name": "REZOV 1G",
+   "runway": "17R",
+   "legs": [
+    {
+     "fix": "FM051",
+     "altFt": 1800,
+     "speedKt": 250
+    },
+    {
+     "fix": "FM060",
+     "crsMag": 263,
+     "distNm": 7.9
+    },
+    {
+     "fix": "REDGI",
+     "crsMag": 353,
+     "distNm": 7.7
+    },
+    {
+     "fix": "FM061",
+     "crsMag": 0,
+     "distNm": 7.9
+    },
+    {
+     "fix": "FM062",
+     "crsMag": 353,
+     "distNm": 19.4
+    },
+    {
+     "fix": "FM063",
+     "crsMag": 268,
+     "distNm": 8.3
+    },
+    {
+     "fix": "REZOV",
+     "crsMag": 311,
+     "distNm": 17.5
+    }
+   ]
+  },
+  {
+   "name": "BARPE 1G",
+   "runway": "17R",
+   "legs": [
+    {
+     "fix": "FM051",
+     "altFt": 1800,
+     "speedKt": 250
+    },
+    {
+     "fix": "FM054",
+     "crsMag": 216,
+     "distNm": 4.9
+    },
+    {
+     "fix": "FM056",
+     "crsMag": 251,
+     "distNm": 12.2
+    },
+    {
+     "fix": "FM057",
+     "crsMag": 251,
+     "distNm": 26.1
+    },
+    {
+     "fix": "ORIAC",
+     "crsMag": 250,
+     "distNm": 23.2
+    },
+    {
+     "fix": "BARPE",
+     "crsMag": 273,
+     "distNm": 16.5
+    }
+   ]
+  },
+  {
+   "name": "IVGUS 1G",
+   "runway": "17R",
+   "legs": [
+    {
+     "fix": "FM051",
+     "altFt": 1800,
+     "speedKt": 250
+    },
+    {
+     "fix": "FM054",
+     "crsMag": 216,
+     "distNm": 4.9
+    },
+    {
+     "fix": "FM056",
+     "crsMag": 251,
+     "distNm": 12.2
+    },
+    {
+     "fix": "FM057",
+     "crsMag": 251,
+     "distNm": 26.1
+    },
+    {
+     "fix": "ADMIV",
+     "crsMag": 199,
+     "distNm": 13.5
+    },
+    {
+     "fix": "IVGUS",
+     "crsMag": 199,
+     "distNm": 13.5
+    }
+   ]
+  },
+  {
+   "name": "MAKOL 1G",
+   "runway": "17R",
+   "legs": [
+    {
+     "fix": "FM051",
+     "altFt": 1800,
+     "speedKt": 250
+    },
+    {
+     "fix": "FM060",
+     "crsMag": 263,
+     "distNm": 7.9
+    },
+    {
+     "fix": "REDGI",
+     "crsMag": 353,
+     "distNm": 7.7
+    },
+    {
+     "fix": "FM061",
+     "crsMag": 0,
+     "distNm": 7.9
+    },
+    {
+     "fix": "FM082",
+     "crsMag": 27,
+     "distNm": 23.3
+    },
+    {
+     "fix": "FM083",
+     "crsMag": 79,
+     "distNm": 9.1
+    },
+    {
+     "fix": "FM084",
+     "crsMag": 79,
+     "distNm": 9.1
+    },
+    {
+     "fix": "OZZAW",
+     "crsMag": 43,
+     "distNm": 10.8
+    },
+    {
+     "fix": "MAKOL",
+     "crsMag": 314,
+     "distNm": 20.5
+    }
+   ]
+  },
+  {
+   "name": "EKAWE 1G",
+   "runway": "17R",
+   "legs": [
+    {
+     "fix": "FM051",
+     "altFt": 1800,
+     "speedKt": 250
+    },
+    {
+     "fix": "FM060",
+     "crsMag": 263,
+     "distNm": 7.9
+    },
+    {
+     "fix": "REDGI",
+     "crsMag": 353,
+     "distNm": 7.7
+    },
+    {
+     "fix": "FM061",
+     "crsMag": 0,
+     "distNm": 7.9
+    },
+    {
+     "fix": "FM082",
+     "crsMag": 27,
+     "distNm": 23.3
+    },
+    {
+     "fix": "FM083",
+     "crsMag": 79,
+     "distNm": 9.1
+    },
+    {
+     "fix": "FM084",
+     "crsMag": 79,
+     "distNm": 9.1
+    },
+    {
+     "fix": "OZZAW",
+     "crsMag": 43,
+     "distNm": 10.8
+    },
+    {
+     "fix": "SAFHU",
+     "crsMag": 43,
+     "distNm": 14.2
+    },
+    {
+     "fix": "EKAWE",
+     "crsMag": 89,
+     "distNm": 20.2
+    }
+   ]
+  },
+  {
+   "name": "VICEN 1G",
+   "runway": "17R",
+   "legs": [
+    {
+     "fix": "FM051",
+     "altFt": 1800,
+     "speedKt": 250
+    },
+    {
+     "fix": "FM054",
+     "crsMag": 216,
+     "distNm": 4.9
+    },
+    {
+     "fix": "ASGAX",
+     "crsMag": 166,
+     "distNm": 12.7
+    },
+    {
+     "fix": "VRACA",
+     "crsMag": 167,
+     "distNm": 14.6
+    },
+    {
+     "fix": "ROCHE",
+     "crsMag": 121,
+     "distNm": 11.6
+    },
+    {
+     "fix": "NASNA",
+     "crsMag": 80,
+     "distNm": 10.6
+    },
+    {
+     "fix": "NENVI",
+     "crsMag": 77,
+     "distNm": 12.0
+    },
+    {
+     "fix": "IBSIN",
+     "crsMag": 77,
+     "distNm": 12.0
+    },
+    {
+     "fix": "LECKI",
+     "crsMag": 77,
+     "distNm": 8.6
+    },
+    {
+     "fix": "VICEN",
+     "crsMag": 77,
+     "distNm": 19.6
+    }
+   ]
+  },
+  {
+   "name": "RATVU 1U",
+   "runway": "17R",
+   "legs": [
+    {
+     "fix": "FM051",
+     "altFt": 1800,
+     "speedKt": 250
+    },
+    {
+     "fix": "FM054",
+     "crsMag": 216,
+     "distNm": 4.9
+    },
+    {
+     "fix": "ASGAX",
+     "crsMag": 166,
+     "distNm": 12.7
+    },
+    {
+     "fix": "FM077",
+     "crsMag": 85,
+     "distNm": 7.6
+    },
+    {
+     "fix": "FM078",
+     "crsMag": 101,
+     "distNm": 19.7
+    },
+    {
+     "fix": "PEPAK",
+     "crsMag": 155,
+     "distNm": 7.2
+    },
+    {
+     "fix": "FM079",
+     "crsMag": 193,
+     "distNm": 22.0
+    },
+    {
+     "fix": "RATVU",
+     "crsMag": 153,
+     "distNm": 28.3
+    }
+   ]
+  },
+  {
+   "name": "VADEN 1C",
+   "runway": "34R",
+   "legs": [
+    {
+     "fix": "FM017",
+     "altFt": 2000,
+     "speedKt": 250
+    },
+    {
+     "fix": "FM011",
+     "crsMag": 301,
+     "distNm": 19.7
+    },
+    {
+     "fix": "ACCUA",
+     "crsMag": 291,
+     "distNm": 13.0
+    },
+    {
+     "fix": "VADEN",
+     "crsMag": 297,
+     "distNm": 43.4
+    }
+   ]
+  },
+  {
+   "name": "TUDBU 1C",
+   "runway": "34R",
+   "legs": [
+    {
+     "fix": "FM017",
+     "altFt": 2000,
+     "speedKt": 250
+    },
+    {
+     "fix": "FM090",
+     "crsMag": 345,
+     "distNm": 11.7
+    },
+    {
+     "fix": "GOVGU",
+     "crsMag": 306,
+     "distNm": 8.6
+    },
+    {
+     "fix": "UNLIR",
+     "crsMag": 287,
+     "distNm": 18.4
+    },
+    {
+     "fix": "TUDBU",
+     "crsMag": 301,
+     "distNm": 17.2
+    }
+   ]
+  },
+  {
+   "name": "IBLAL 1C",
+   "runway": "34R",
+   "legs": [
+    {
+     "fix": "FM017",
+     "altFt": 2000,
+     "speedKt": 250
+    },
+    {
+     "fix": "FM090",
+     "crsMag": 345,
+     "distNm": 11.7
+    },
+    {
+     "fix": "GOVGU",
+     "crsMag": 306,
+     "distNm": 8.6
+    },
+    {
+     "fix": "IBLAL",
+     "crsMag": 338,
+     "distNm": 19.7
+    }
+   ]
+  },
+  {
+   "name": "REZOV 1C",
+   "runway": "34R",
+   "legs": [
+    {
+     "fix": "FM017",
+     "altFt": 2000,
+     "speedKt": 250
+    },
+    {
+     "fix": "FM090",
+     "crsMag": 345,
+     "distNm": 11.7
+    },
+    {
+     "fix": "GOVGU",
+     "crsMag": 306,
+     "distNm": 8.6
+    },
+    {
+     "fix": "REZOV",
+     "crsMag": 314,
+     "distNm": 24.4
+    }
+   ]
+  },
+  {
+   "name": "MAKOL 1C",
+   "runway": "34R",
+   "legs": [
+    {
+     "fix": "FM017",
+     "altFt": 2000,
+     "speedKt": 250
+    },
+    {
+     "fix": "FM090",
+     "crsMag": 345,
+     "distNm": 11.7
+    },
+    {
+     "fix": "MUTBE",
+     "crsMag": 51,
+     "distNm": 17.6
+    },
+    {
+     "fix": "MAKOL",
+     "crsMag": 14,
+     "distNm": 27.9
+    }
+   ]
+  },
+  {
+   "name": "EKAWE 1C",
+   "runway": "34R",
+   "legs": [
+    {
+     "fix": "FM017",
+     "altFt": 2000,
+     "speedKt": 250
+    },
+    {
+     "fix": "FM090",
+     "crsMag": 345,
+     "distNm": 11.7
+    },
+    {
+     "fix": "MUTBE",
+     "crsMag": 51,
+     "distNm": 17.6
+    },
+    {
+     "fix": "OZZAW",
+     "crsMag": 59,
+     "distNm": 24.9
+    },
+    {
+     "fix": "SAFHU",
+     "crsMag": 43,
+     "distNm": 14.2
+    },
+    {
+     "fix": "EKAWE",
+     "crsMag": 89,
+     "distNm": 20.2
+    }
+   ]
+  },
+  {
+   "name": "VICEN 1C",
+   "runway": "34R",
+   "legs": [
+    {
+     "fix": "FM017",
+     "altFt": 2000,
+     "speedKt": 250
+    },
+    {
+     "fix": "FM018",
+     "crsMag": 263,
+     "distNm": 5.7
+    },
+    {
+     "fix": "FM019",
+     "crsMag": 173,
+     "distNm": 7.8
+    },
+    {
+     "fix": "ELNUG",
+     "crsMag": 124,
+     "distNm": 11.4
+    },
+    {
+     "fix": "MIKOC",
+     "crsMag": 117,
+     "distNm": 5.9
+    },
+    {
+     "fix": "FILFU",
+     "crsMag": 117,
+     "distNm": 5.9
+    },
+    {
+     "fix": "FM044",
+     "crsMag": 130,
+     "distNm": 14.8
+    },
+    {
+     "fix": "FM046",
+     "crsMag": 98,
+     "distNm": 7.0
+    },
+    {
+     "fix": "INRUV",
+     "crsMag": 98,
+     "distNm": 10.7
+    },
+    {
+     "fix": "LIDMU",
+     "crsMag": 99,
+     "distNm": 8.0
+    },
+    {
+     "fix": "NOTVI",
+     "crsMag": 85,
+     "distNm": 16.5
+    },
+    {
+     "fix": "VICEN",
+     "crsMag": 103,
+     "distNm": 11.3
+    }
+   ]
+  },
+  {
+   "name": "RATVU 1C",
+   "runway": "34R",
+   "legs": [
+    {
+     "fix": "FM017",
+     "altFt": 2000,
+     "speedKt": 250
+    },
+    {
+     "fix": "FM018",
+     "crsMag": 263,
+     "distNm": 5.7
+    },
+    {
+     "fix": "FM019",
+     "crsMag": 173,
+     "distNm": 7.8
+    },
+    {
+     "fix": "ELNUG",
+     "crsMag": 124,
+     "distNm": 11.4
+    },
+    {
+     "fix": "MIKOC",
+     "crsMag": 117,
+     "distNm": 5.9
+    },
+    {
+     "fix": "FILFU",
+     "crsMag": 117,
+     "distNm": 5.9
+    },
+    {
+     "fix": "FM043",
+     "crsMag": 179,
+     "distNm": 8.7
+    },
+    {
+     "fix": "ROCHE",
+     "crsMag": 170,
+     "distNm": 19.4
+    },
+    {
+     "fix": "FM045",
+     "crsMag": 141,
+     "distNm": 26.2
+    },
+    {
+     "fix": "RATVU",
+     "crsMag": 154,
+     "distNm": 17.8
+    }
+   ]
+  },
+  {
+   "name": "BARPE 1C",
+   "runway": "34R",
+   "legs": [
+    {
+     "fix": "FM017",
+     "altFt": 2000,
+     "speedKt": 250
+    },
+    {
+     "fix": "FM018",
+     "crsMag": 263,
+     "distNm": 5.7
+    },
+    {
+     "fix": "FM019",
+     "crsMag": 173,
+     "distNm": 7.8
+    },
+    {
+     "fix": "FM025",
+     "crsMag": 187,
+     "distNm": 11.4
+    },
+    {
+     "fix": "BIBAM",
+     "altFt": 12000,
+     "crsMag": 187,
+     "distNm": 11.8
+    },
+    {
+     "fix": "NAHUM",
+     "crsMag": 253,
+     "distNm": 11.0
+    },
+    {
+     "fix": "RITGU",
+     "crsMag": 253,
+     "distNm": 13.2
+    },
+    {
+     "fix": "MIVDI",
+     "crsMag": 265,
+     "distNm": 6.3
+    },
+    {
+     "fix": "APSID",
+     "crsMag": 265,
+     "distNm": 6.3
+    },
+    {
+     "fix": "BARPE",
+     "crsMag": 279,
+     "distNm": 29.4
+    }
+   ]
+  },
+  {
+   "name": "IVGUS 1C",
+   "runway": "34R",
+   "legs": [
+    {
+     "fix": "FM017",
+     "altFt": 2000,
+     "speedKt": 250
+    },
+    {
+     "fix": "FM018",
+     "crsMag": 263,
+     "distNm": 5.7
+    },
+    {
+     "fix": "FM019",
+     "crsMag": 173,
+     "distNm": 7.8
+    },
+    {
+     "fix": "FM025",
+     "crsMag": 187,
+     "distNm": 11.4
+    },
+    {
+     "fix": "BIBAM",
+     "altFt": 12000,
+     "crsMag": 187,
+     "distNm": 11.8
+    },
+    {
+     "fix": "NAHUM",
+     "crsMag": 253,
+     "distNm": 11.0
+    },
+    {
+     "fix": "RITGU",
+     "crsMag": 253,
+     "distNm": 13.2
+    },
+    {
+     "fix": "MIVDI",
+     "crsMag": 265,
+     "distNm": 6.3
+    },
+    {
+     "fix": "IVGUS",
+     "crsMag": 203,
+     "distNm": 15.5
+    }
+   ]
+  },
+  {
+   "name": "VADEN 1D",
+   "runway": "35L",
+   "legs": [
+    {
+     "fix": "FM026",
+     "altFt": 1800,
+     "speedKt": 250
+    },
+    {
+     "fix": "FM011",
+     "crsMag": 295,
+     "distNm": 22.9
+    },
+    {
+     "fix": "ACCUA",
+     "crsMag": 291,
+     "distNm": 13.0
+    },
+    {
+     "fix": "VADEN",
+     "crsMag": 297,
+     "distNm": 43.4
+    }
+   ]
+  },
+  {
+   "name": "TUDBU 1D",
+   "runway": "35L",
+   "legs": [
+    {
+     "fix": "FM026",
+     "altFt": 1800,
+     "speedKt": 250
+    },
+    {
+     "fix": "FM090",
+     "crsMag": 328,
+     "distNm": 12.8
+    },
+    {
+     "fix": "GOVGU",
+     "crsMag": 306,
+     "distNm": 8.6
+    },
+    {
+     "fix": "UNLIR",
+     "crsMag": 287,
+     "distNm": 18.4
+    },
+    {
+     "fix": "TUDBU",
+     "crsMag": 301,
+     "distNm": 17.2
+    }
+   ]
+  },
+  {
+   "name": "IBLAL 1D",
+   "runway": "35L",
+   "legs": [
+    {
+     "fix": "FM026",
+     "altFt": 1800,
+     "speedKt": 250
+    },
+    {
+     "fix": "FM090",
+     "crsMag": 328,
+     "distNm": 12.8
+    },
+    {
+     "fix": "GOVGU",
+     "crsMag": 306,
+     "distNm": 8.6
+    },
+    {
+     "fix": "IBLAL",
+     "crsMag": 338,
+     "distNm": 19.7
+    }
+   ]
+  },
+  {
+   "name": "REZOV 1D",
+   "runway": "35L",
+   "legs": [
+    {
+     "fix": "FM026",
+     "altFt": 1800,
+     "speedKt": 250
+    },
+    {
+     "fix": "FM090",
+     "crsMag": 328,
+     "distNm": 12.8
+    },
+    {
+     "fix": "GOVGU",
+     "crsMag": 306,
+     "distNm": 8.6
+    },
+    {
+     "fix": "REZOV",
+     "crsMag": 314,
+     "distNm": 24.4
+    }
+   ]
+  },
+  {
+   "name": "MAKOL 1D",
+   "runway": "35L",
+   "legs": [
+    {
+     "fix": "FM026",
+     "altFt": 1800,
+     "speedKt": 250
+    },
+    {
+     "fix": "FM090",
+     "crsMag": 328,
+     "distNm": 12.8
+    },
+    {
+     "fix": "MUTBE",
+     "crsMag": 51,
+     "distNm": 17.6
+    },
+    {
+     "fix": "MAKOL",
+     "crsMag": 14,
+     "distNm": 27.9
+    }
+   ]
+  },
+  {
+   "name": "EKAWE 1D",
+   "runway": "35L",
+   "legs": [
+    {
+     "fix": "FM026",
+     "altFt": 1800,
+     "speedKt": 250
+    },
+    {
+     "fix": "FM090",
+     "crsMag": 328,
+     "distNm": 12.8
+    },
+    {
+     "fix": "MUTBE",
+     "crsMag": 51,
+     "distNm": 17.6
+    },
+    {
+     "fix": "OZZAW",
+     "crsMag": 59,
+     "distNm": 24.9
+    },
+    {
+     "fix": "SAFHU",
+     "crsMag": 43,
+     "distNm": 14.2
+    },
+    {
+     "fix": "EKAWE",
+     "crsMag": 89,
+     "distNm": 20.2
+    }
+   ]
+  },
+  {
+   "name": "VICEN 1D",
+   "runway": "35L",
+   "legs": [
+    {
+     "fix": "FM026",
+     "altFt": 1800,
+     "speedKt": 250
+    },
+    {
+     "fix": "FM020",
+     "crsMag": 263,
+     "distNm": 7.9
+    },
+    {
+     "fix": "FM021",
+     "crsMag": 173,
+     "distNm": 7.8
+    },
+    {
+     "fix": "ELNUG",
+     "crsMag": 130,
+     "distNm": 10.2
+    },
+    {
+     "fix": "MIKOC",
+     "crsMag": 117,
+     "distNm": 5.9
+    },
+    {
+     "fix": "FILFU",
+     "crsMag": 117,
+     "distNm": 5.9
+    },
+    {
+     "fix": "FM044",
+     "crsMag": 130,
+     "distNm": 14.8
+    },
+    {
+     "fix": "FM046",
+     "crsMag": 98,
+     "distNm": 7.0
+    },
+    {
+     "fix": "INRUV",
+     "crsMag": 98,
+     "distNm": 10.7
+    },
+    {
+     "fix": "LIDMU",
+     "crsMag": 99,
+     "distNm": 8.0
+    },
+    {
+     "fix": "NOTVI",
+     "crsMag": 85,
+     "distNm": 16.5
+    },
+    {
+     "fix": "VICEN",
+     "crsMag": 103,
+     "distNm": 11.3
+    }
+   ]
+  },
+  {
+   "name": "RATVU 1D",
+   "runway": "35L",
+   "legs": [
+    {
+     "fix": "FM026",
+     "altFt": 1800,
+     "speedKt": 250
+    },
+    {
+     "fix": "FM020",
+     "crsMag": 263,
+     "distNm": 7.9
+    },
+    {
+     "fix": "FM021",
+     "crsMag": 173,
+     "distNm": 7.8
+    },
+    {
+     "fix": "ELNUG",
+     "crsMag": 130,
+     "distNm": 10.2
+    },
+    {
+     "fix": "MIKOC",
+     "crsMag": 117,
+     "distNm": 5.9
+    },
+    {
+     "fix": "FILFU",
+     "crsMag": 117,
+     "distNm": 5.9
+    },
+    {
+     "fix": "FM043",
+     "crsMag": 179,
+     "distNm": 8.7
+    },
+    {
+     "fix": "ROCHE",
+     "crsMag": 170,
+     "distNm": 19.4
+    },
+    {
+     "fix": "FM045",
+     "crsMag": 141,
+     "distNm": 26.2
+    },
+    {
+     "fix": "RATVU",
+     "crsMag": 154,
+     "distNm": 17.8
+    }
+   ]
+  },
+  {
+   "name": "BARPE 1D",
+   "runway": "35L",
+   "legs": [
+    {
+     "fix": "FM026",
+     "altFt": 1800,
+     "speedKt": 250
+    },
+    {
+     "fix": "FM020",
+     "crsMag": 263,
+     "distNm": 7.9
+    },
+    {
+     "fix": "FM021",
+     "crsMag": 173,
+     "distNm": 7.8
+    },
+    {
+     "fix": "FM025",
+     "crsMag": 195,
+     "distNm": 11.9
+    },
+    {
+     "fix": "BIBAM",
+     "altFt": 12000,
+     "crsMag": 187,
+     "distNm": 11.8
+    },
+    {
+     "fix": "NAHUM",
+     "crsMag": 253,
+     "distNm": 11.0
+    },
+    {
+     "fix": "RITGU",
+     "crsMag": 253,
+     "distNm": 13.2
+    },
+    {
+     "fix": "MIVDI",
+     "crsMag": 265,
+     "distNm": 6.3
+    },
+    {
+     "fix": "APSID",
+     "crsMag": 265,
+     "distNm": 6.3
+    },
+    {
+     "fix": "BARPE",
+     "crsMag": 279,
+     "distNm": 29.4
+    }
+   ]
+  },
+  {
+   "name": "IVGUS 1D",
+   "runway": "35L",
+   "legs": [
+    {
+     "fix": "FM026",
+     "altFt": 1800,
+     "speedKt": 250
+    },
+    {
+     "fix": "FM020",
+     "crsMag": 263,
+     "distNm": 7.9
+    },
+    {
+     "fix": "FM021",
+     "crsMag": 173,
+     "distNm": 7.8
+    },
+    {
+     "fix": "FM025",
+     "crsMag": 195,
+     "distNm": 11.9
+    },
+    {
+     "fix": "BIBAM",
+     "altFt": 12000,
+     "crsMag": 187,
+     "distNm": 11.8
+    },
+    {
+     "fix": "NAHUM",
+     "crsMag": 253,
+     "distNm": 11.0
+    },
+    {
+     "fix": "RITGU",
+     "crsMag": 253,
+     "distNm": 13.2
+    },
+    {
+     "fix": "MIVDI",
+     "crsMag": 265,
+     "distNm": 6.3
+    },
+    {
+     "fix": "IVGUS",
+     "crsMag": 203,
+     "distNm": 15.5
+    }
+   ]
+  }
+ ],
+ "approaches": [
+  {
+   "name": "ILS 16R",
+   "runway": "16R",
+   "transitions": {
+    "GAZGE": [
+     {
+      "fix": "GAZGE",
+      "altFt": 5000,
+      "speedKt": 220
+     },
+     {
+      "fix": "RUQFE",
+      "altFt": 5000,
+      "crsMag": 311,
+      "distNm": 7.7
+     },
+     {
+      "fix": "FIFAW",
+      "altFt": 5000,
+      "crsMag": 264,
+      "distNm": 5.2
+     },
+     {
+      "fix": "SAMHI",
+      "altFt": 3000,
+      "speedKt": 200,
+      "crsMag": 181,
+      "distNm": 6.7
+     }
+    ],
+    "ULQAL": [
+     {
+      "fix": "ULQAL",
+      "altFt": 6000,
+      "speedKt": 220
+     },
+     {
+      "fix": "RUQFE",
+      "altFt": 5000,
+      "crsMag": 203,
+      "distNm": 3.5
+     },
+     {
+      "fix": "FIFAW",
+      "altFt": 5000,
+      "crsMag": 264,
+      "distNm": 5.2
+     },
+     {
+      "fix": "SAMHI",
+      "altFt": 3000,
+      "speedKt": 200,
+      "crsMag": 181,
+      "distNm": 6.7
+     }
+    ],
+    "INSTA": [
+     {
+      "fix": "INSTA",
+      "altFt": 4000,
+      "speedKt": 220
+     },
+     {
+      "fix": "UZAZE",
+      "altFt": 3000,
+      "crsMag": 56,
+      "distNm": 5.0
+     },
+     {
+      "fix": "OLHIM",
+      "altFt": 3000,
+      "speedKt": 210,
+      "crsMag": 84,
+      "distNm": 3.9
+     },
+     {
+      "fix": "SAMHI",
+      "altFt": 3000,
+      "speedKt": 200,
+      "crsMag": 143,
+      "distNm": 3.0
+     }
+    ]
+   },
+   "final": [
+    {
+     "fix": "NEDBA",
+     "altFt": 3000,
+     "speedKt": 180
+    },
+    {
+     "fix": "MIVPA",
+     "altFt": 1800,
+     "speedKt": 160
+    }
+   ],
+   "missed": {
+    "altFt": 3000,
+    "fix": "FM166",
+    "holdInbound": 59,
+    "holdTurn": "L"
+   }
+  },
+  {
+   "name": "ILS 34L",
+   "runway": "34L",
+   "transitions": {
+    "IMREN": [
+     {
+      "fix": "IMREN",
+      "altFt": 4000,
+      "speedKt": 220
+     },
+     {
+      "fix": "FUNDE",
+      "altFt": 4000,
+      "crsMag": 84,
+      "distNm": 4.8
+     },
+     {
+      "fix": "LAQEW",
+      "altFt": 3000,
+      "speedKt": 210,
+      "crsMag": 96,
+      "distNm": 4.7
+     },
+     {
+      "fix": "EVGIZ",
+      "altFt": 3000,
+      "crsMag": 83,
+      "distNm": 4.0
+     },
+     {
+      "fix": "ANQEQ",
+      "altFt": 3000,
+      "speedKt": 190,
+      "crsMag": 23,
+      "distNm": 2.8
+     }
+    ],
+    "NEWPE": [
+     {
+      "fix": "NEWPE",
+      "altFt": 7000,
+      "speedKt": 220
+     },
+     {
+      "fix": "LAQEW",
+      "altFt": 3000,
+      "speedKt": 210,
+      "crsMag": 39,
+      "distNm": 8.6
+     },
+     {
+      "fix": "EVGIZ",
+      "altFt": 3000,
+      "crsMag": 83,
+      "distNm": 4.0
+     },
+     {
+      "fix": "ANQEQ",
+      "altFt": 3000,
+      "speedKt": 190,
+      "crsMag": 23,
+      "distNm": 2.8
+     }
+    ],
+    "SADIK": [
+     {
+      "fix": "SADIK",
+      "altFt": 5000,
+      "speedKt": 220
+     },
+     {
+      "fix": "PAFQA",
+      "altFt": 4000,
+      "crsMag": 259,
+      "distNm": 11.1
+     },
+     {
+      "fix": "ANQEQ",
+      "altFt": 3000,
+      "speedKt": 190,
+      "crsMag": 333,
+      "distNm": 6.8
+     }
+    ]
+   },
+   "final": [
+    {
+     "fix": "ELNUG",
+     "altFt": 3000,
+     "speedKt": 180
+    },
+    {
+     "fix": "UPNEW",
+     "altFt": 1900,
+     "speedKt": 160
+    }
+   ],
+   "missed": {
+    "altFt": 3000,
+    "fix": "FM736",
+    "holdInbound": 142,
+    "holdTurn": "L"
+   }
+  },
+  {
+   "name": "ILS 17L",
+   "runway": "17L",
+   "transitions": {
+    "ULQAL": [
+     {
+      "fix": "ULQAL",
+      "altFt": 6000,
+      "speedKt": 220
+     },
+     {
+      "fix": "FIFAW",
+      "altFt": 5000,
+      "crsMag": 240,
+      "distNm": 7.5
+     },
+     {
+      "fix": "EFQER",
+      "altFt": 5000,
+      "speedKt": 210,
+      "crsMag": 173,
+      "distNm": 5.0
+     },
+     {
+      "fix": "USROF",
+      "altFt": 5000,
+      "speedKt": 195,
+      "crsMag": 173,
+      "distNm": 2.5
+     }
+    ],
+    "GAZGE": [
+     {
+      "fix": "GAZGE",
+      "altFt": 5000,
+      "speedKt": 220
+     },
+     {
+      "fix": "BEBJE",
+      "altFt": 5000,
+      "crsMag": 303,
+      "distNm": 6.0
+     },
+     {
+      "fix": "ILCEH",
+      "altFt": 5000,
+      "crsMag": 284,
+      "distNm": 4.2
+     },
+     {
+      "fix": "EFQER",
+      "altFt": 5000,
+      "speedKt": 210,
+      "crsMag": 195,
+      "distNm": 5.0
+     },
+     {
+      "fix": "USROF",
+      "altFt": 5000,
+      "speedKt": 195,
+      "crsMag": 173,
+      "distNm": 2.5
+     }
+    ],
+    "INSTA": [
+     {
+      "fix": "INSTA",
+      "altFt": 5000,
+      "speedKt": 220
+     },
+     {
+      "fix": "IZQEP",
+      "altFt": 5000,
+      "crsMag": 25,
+      "distNm": 6.0
+     },
+     {
+      "fix": "NOQAW",
+      "altFt": 5000,
+      "speedKt": 210,
+      "crsMag": 95,
+      "distNm": 6.2
+     },
+     {
+      "fix": "EFQER",
+      "altFt": 5000,
+      "speedKt": 210,
+      "crsMag": 143,
+      "distNm": 3.0
+     },
+     {
+      "fix": "USROF",
+      "altFt": 5000,
+      "speedKt": 195,
+      "crsMag": 173,
+      "distNm": 2.5
+     }
+    ]
+   },
+   "final": [
+    {
+     "fix": "ELNIN",
+     "altFt": 4000,
+     "speedKt": 180
+    },
+    {
+     "fix": "LADUX",
+     "altFt": 3000,
+     "speedKt": 180
+    }
+   ],
+   "missed": {
+    "altFt": 5000,
+    "fix": "IRDED",
+    "holdInbound": 258,
+    "holdTurn": "R"
+   }
+  },
+  {
+   "name": "ILS 35R",
+   "runway": "35R",
+   "transitions": {
+    "IMREN": [
+     {
+      "fix": "IMREN",
+      "altFt": 5000,
+      "speedKt": 220
+     },
+     {
+      "fix": "IPUCU",
+      "altFt": 5000,
+      "crsMag": 113,
+      "distNm": 10.3
+     },
+     {
+      "fix": "INMIQ",
+      "altFt": 5000,
+      "crsMag": 65,
+      "distNm": 5.1
+     },
+     {
+      "fix": "EWREQ",
+      "altFt": 5000,
+      "speedKt": 210,
+      "crsMag": 23,
+      "distNm": 4.0
+     },
+     {
+      "fix": "EPPUQ",
+      "altFt": 5000,
+      "speedKt": 195
+     }
+    ],
+    "NEWPE": [
+     {
+      "fix": "NEWPE",
+      "altFt": 7000,
+      "speedKt": 220
+     },
+     {
+      "fix": "IPUCU",
+      "altFt": 5000,
+      "crsMag": 65,
+      "distNm": 6.0
+     },
+     {
+      "fix": "INMIQ",
+      "altFt": 5000,
+      "crsMag": 65,
+      "distNm": 5.1
+     },
+     {
+      "fix": "EWREQ",
+      "altFt": 5000,
+      "speedKt": 210,
+      "crsMag": 23,
+      "distNm": 4.0
+     },
+     {
+      "fix": "EPPUQ",
+      "altFt": 5000,
+      "speedKt": 195
+     }
+    ],
+    "SADIK": [
+     {
+      "fix": "SADIK",
+      "altFt": 5000,
+      "speedKt": 220
+     },
+     {
+      "fix": "MOLQA",
+      "altFt": 5000,
+      "crsMag": 248,
+      "distNm": 9.5
+     },
+     {
+      "fix": "TEWAW",
+      "altFt": 5000,
+      "crsMag": 328,
+      "distNm": 3.8
+     },
+     {
+      "fix": "EWREQ",
+      "altFt": 5000,
+      "speedKt": 210,
+      "crsMag": 323,
+      "distNm": 3.5
+     },
+     {
+      "fix": "EPPUQ",
+      "altFt": 5000,
+      "speedKt": 195
+     }
+    ]
+   },
+   "final": [
+    {
+     "fix": "FRUGO",
+     "altFt": 4000,
+     "speedKt": 180
+    },
+    {
+     "fix": "NASVU",
+     "altFt": 3000,
+     "speedKt": 180
+    }
+   ],
+   "missed": {
+    "altFt": 5000,
+    "fix": "GITVO",
+    "holdInbound": 54,
+    "holdTurn": "L"
+   }
+  },
+  {
+   "name": "ILS 18",
+   "runway": "18",
+   "transitions": {
+    "ULQAL": [
+     {
+      "fix": "ULQAL",
+      "altFt": 6000,
+      "speedKt": 220
+     },
+     {
+      "fix": "OMHET",
+      "altFt": 4000,
+      "crsMag": 214,
+      "distNm": 5.8
+     },
+     {
+      "fix": "FUDDI",
+      "altFt": 4000,
+      "speedKt": 200,
+      "crsMag": 203,
+      "distNm": 3.5
+     }
+    ],
+    "GAZGE": [
+     {
+      "fix": "GAZGE",
+      "altFt": 4000,
+      "speedKt": 220
+     },
+     {
+      "fix": "YOYOC",
+      "altFt": 4000,
+      "crsMag": 293,
+      "distNm": 4.3
+     },
+     {
+      "fix": "OMHET",
+      "altFt": 4000,
+      "crsMag": 293,
+      "distNm": 4.3
+     },
+     {
+      "fix": "FUDDI",
+      "altFt": 4000,
+      "speedKt": 200,
+      "crsMag": 203,
+      "distNm": 3.5
+     }
+    ],
+    "INSTA": [
+     {
+      "fix": "INSTA",
+      "altFt": 4000,
+      "speedKt": 220
+     },
+     {
+      "fix": "GITVO",
+      "altFt": 4000,
+      "crsMag": 36,
+      "distNm": 8.4
+     },
+     {
+      "fix": "OZNUQ",
+      "altFt": 4000,
+      "speedKt": 210,
+      "crsMag": 103,
+      "distNm": 5.1
+     },
+     {
+      "fix": "FUDDI",
+      "altFt": 4000,
+      "speedKt": 200,
+      "crsMag": 143,
+      "distNm": 3.0
+     }
+    ]
+   },
+   "final": [
+    {
+     "fix": "AVTEQ",
+     "altFt": 4000,
+     "speedKt": 180
+    },
+    {
+     "fix": "ISSIZ",
+     "altFt": 3000,
+     "speedKt": 180
+    }
+   ],
+   "missed": {
+    "altFt": 4000,
+    "fix": "IST",
+    "holdInbound": 166,
+    "holdTurn": "L"
+   }
+  },
+  {
+   "name": "ILS 36",
+   "runway": "36",
+   "transitions": {
+    "IMREN": [
+     {
+      "fix": "IMREN",
+      "altFt": 4000,
+      "speedKt": 220
+     },
+     {
+      "fix": "AZMUH",
+      "altFt": 4000,
+      "crsMag": 103,
+      "distNm": 3.5
+     },
+     {
+      "fix": "OFNIW",
+      "altFt": 4000,
+      "crsMag": 115,
+      "distNm": 5.6
+     },
+     {
+      "fix": "YUQUF",
+      "altFt": 4000,
+      "crsMag": 111,
+      "distNm": 6.2
+     },
+     {
+      "fix": "OLJEQ",
+      "altFt": 4000,
+      "speedKt": 210,
+      "crsMag": 21,
+      "distNm": 4.6
+     },
+     {
+      "fix": "ZOVCE",
+      "altFt": 4000,
+      "speedKt": 200,
+      "crsMag": 21,
+      "distNm": 3.0
+     }
+    ],
+    "NEWPE": [
+     {
+      "fix": "NEWPE",
+      "altFt": 7000,
+      "speedKt": 220
+     },
+     {
+      "fix": "OFNIW",
+      "altFt": 5000,
+      "crsMag": 52,
+      "distNm": 5.6
+     },
+     {
+      "fix": "YUQUF",
+      "altFt": 4000,
+      "crsMag": 111,
+      "distNm": 6.2
+     },
+     {
+      "fix": "OLJEQ",
+      "altFt": 4000,
+      "speedKt": 210,
+      "crsMag": 21,
+      "distNm": 4.6
+     },
+     {
+      "fix": "ZOVCE",
+      "altFt": 4000,
+      "speedKt": 200,
+      "crsMag": 21,
+      "distNm": 3.0
+     }
+    ],
+    "SADIK": [
+     {
+      "fix": "SADIK",
+      "altFt": 5000,
+      "speedKt": 220
+     },
+     {
+      "fix": "GEZEQ",
+      "altFt": 4000,
+      "crsMag": 270,
+      "distNm": 5.4
+     },
+     {
+      "fix": "YENQU",
+      "altFt": 4000,
+      "speedKt": 210,
+      "crsMag": 270,
+      "distNm": 4.4
+     },
+     {
+      "fix": "ZOVCE",
+      "altFt": 4000,
+      "speedKt": 200,
+      "crsMag": 323,
+      "distNm": 3.0
+     }
+    ]
+   },
+   "final": [
+    {
+     "fix": "KESKN",
+     "altFt": 4000,
+     "speedKt": 180
+    },
+    {
+     "fix": "DIKIZ",
+     "altFt": 3000,
+     "speedKt": 180
+    }
+   ],
+   "missed": {
+    "altFt": 4000,
+    "fix": "FM920",
+    "holdInbound": 136,
+    "holdTurn": "L"
+   }
+  }
+ ],
+ "airlines": [
+  {
+   "icao": "THY",
+   "telephony": "Turkish",
+   "types": [
+    "A321",
+    "A321",
+    "B738",
+    "B38M",
+    "A320",
+    "A330",
+    "A330",
+    "A359",
+    "B789",
+    "B77W"
+   ],
+   "weight": 55,
+   "routes": {
+    "EGLL": 4,
+    "LFPG": 3,
+    "EDDF": 4,
+    "EDDM": 3,
+    "EDDB": 3,
+    "EHAM": 3,
+    "LIRF": 2,
+    "LEMD": 2,
+    "LEBL": 2,
+    "LOWW": 2,
+    "LSZH": 2,
+    "UUEE": 3,
+    "ULLI": 1,
+    "UBBB": 2,
+    "UZTT": 2,
+    "UAAA": 2,
+    "OIIE": 2,
+    "ORBI": 2,
+    "OEJN": 2,
+    "OERK": 2,
+    "OMDB": 3,
+    "OTHH": 2,
+    "LLBG": 1,
+    "HECA": 3,
+    "GMMN": 1,
+    "DNMM": 1,
+    "HAAB": 1,
+    "HKJK": 1,
+    "FAOR": 1,
+    "VIDP": 2,
+    "VABB": 2,
+    "VTBS": 2,
+    "WSSS": 1,
+    "ZBAA": 1,
+    "ZSPD": 1,
+    "RKSI": 2,
+    "RJTT": 1,
+    "KJFK": 3,
+    "KLAX": 1,
+    "KORD": 1,
+    "CYYZ": 1,
+    "SBGR": 1,
+    "LTAC": 4,
+    "LTBJ": 4,
+    "LTAI": 4,
+    "LTCG": 2,
+    "LYBE": 2,
+    "LBSF": 1,
+    "LROP": 1,
+    "EPWA": 1,
+    "ENGM": 1,
+    "ESSA": 1,
+    "EKCH": 1,
+    "BIKF": 1
+   },
+   "numberRanges": [
+    [
+     1,
+     999,
+     6
+    ],
+    [
+     1000,
+     2999,
+     4
+    ]
+   ],
+   "suffixShare": 0
+  },
+  {
+   "icao": "QTR",
+   "telephony": "Qatari",
+   "types": [
+    "B77W",
+    "B789",
+    "A359",
+    "A330"
+   ],
+   "weight": 3,
+   "routes": {
+    "OTHH": 1
+   },
+   "numberRanges": [
+    [
+     239,
+     248,
+     1
+    ]
+   ],
+   "suffixShare": 0
+  },
+  {
+   "icao": "UAE",
+   "telephony": "Emirates",
+   "types": [
+    "B77W",
+    "A359"
+   ],
+   "weight": 2,
+   "routes": {
+    "OMDB": 1
+   },
+   "numberRanges": [
+    [
+     121,
+     124,
+     1
+    ]
+   ],
+   "suffixShare": 0
+  },
+  {
+   "icao": "ETD",
+   "telephony": "Etihad",
+   "types": [
+    "B789",
+    "A321"
+   ],
+   "weight": 1,
+   "routes": {
+    "OMAA": 1
+   },
+   "numberRanges": [
+    [
+     97,
+     98,
+     1
+    ]
+   ],
+   "suffixShare": 0
+  },
+  {
+   "icao": "SVA",
+   "telephony": "Saudia",
+   "types": [
+    "A320",
+    "A330",
+    "B789"
+   ],
+   "weight": 2,
+   "routes": {
+    "OEJN": 2,
+    "OERK": 1
+   },
+   "numberRanges": [
+    [
+     260,
+     269,
+     1
+    ]
+   ],
+   "suffixShare": 0
+  },
+  {
+   "icao": "KAC",
+   "telephony": "Kuwaiti",
+   "types": [
+    "A320",
+    "A330"
+   ],
+   "weight": 1,
+   "routes": {
+    "OKKK": 1
+   },
+   "numberRanges": [
+    [
+     155,
+     158,
+     1
+    ]
+   ],
+   "suffixShare": 0
+  },
+  {
+   "icao": "DLH",
+   "telephony": "Lufthansa",
+   "types": [
+    "A320",
+    "A321"
+   ],
+   "weight": 3,
+   "routes": {
+    "EDDF": 2,
+    "EDDM": 1
+   },
+   "numberRanges": [
+    [
+     1298,
+     1309,
+     1
+    ]
+   ],
+   "suffixShare": 0
+  },
+  {
+   "icao": "BAW",
+   "telephony": "Speedbird",
+   "types": [
+    "A320",
+    "A321"
+   ],
+   "weight": 2,
+   "routes": {
+    "EGLL": 1
+   },
+   "numberRanges": [
+    [
+     676,
+     681,
+     1
+    ]
+   ],
+   "suffixShare": 0
+  },
+  {
+   "icao": "AFR",
+   "telephony": "Airfrans",
+   "types": [
+    "A320",
+    "A321"
+   ],
+   "weight": 2,
+   "routes": {
+    "LFPG": 1
+   },
+   "numberRanges": [
+    [
+     1390,
+     1391,
+     1
+    ]
+   ],
+   "suffixShare": 0
+  },
+  {
+   "icao": "KLM",
+   "telephony": "KLM",
+   "types": [
+    "B738",
+    "A321"
+   ],
+   "weight": 2,
+   "routes": {
+    "EHAM": 1
+   },
+   "numberRanges": [
+    [
+     1959,
+     1963,
+     1
+    ]
+   ],
+   "suffixShare": 0
+  },
+  {
+   "icao": "AUA",
+   "telephony": "Austrian",
+   "types": [
+    "A320"
+   ],
+   "weight": 1,
+   "routes": {
+    "LOWW": 1
+   },
+   "numberRanges": [
+    [
+     799,
+     802,
+     1
+    ]
+   ],
+   "suffixShare": 0
+  },
+  {
+   "icao": "AFL",
+   "telephony": "Aeroflot",
+   "types": [
+    "B738",
+    "A330",
+    "B77W"
+   ],
+   "weight": 3,
+   "routes": {
+    "UUEE": 2,
+    "ULLI": 1
+   },
+   "numberRanges": [
+    [
+     2132,
+     2139,
+     1
+    ]
+   ],
+   "suffixShare": 0
+  },
+  {
+   "icao": "AHY",
+   "telephony": "Azal",
+   "types": [
+    "A320",
+    "B789"
+   ],
+   "weight": 1,
+   "routes": {
+    "UBBB": 1
+   },
+   "numberRanges": [
+    [
+     71,
+     76,
+     1
+    ]
+   ],
+   "suffixShare": 0
+  },
+  {
+   "icao": "UZB",
+   "telephony": "Uzbek",
+   "types": [
+    "A320",
+    "B789"
+   ],
+   "weight": 1,
+   "routes": {
+    "UZTT": 1
+   },
+   "numberRanges": [
+    [
+     271,
+     278,
+     1
+    ]
+   ],
+   "suffixShare": 0
+  },
+  {
+   "icao": "KZR",
+   "telephony": "Astanaline",
+   "types": [
+    "A321",
+    "A320"
+   ],
+   "weight": 1,
+   "routes": {
+    "UAAA": 2,
+    "UACC": 1
+   },
+   "numberRanges": [
+    [
+     911,
+     918,
+     1
+    ]
+   ],
+   "suffixShare": 0
+  },
+  {
+   "icao": "IAW",
+   "telephony": "Iraqi",
+   "types": [
+    "B738",
+    "B38M"
+   ],
+   "weight": 1,
+   "routes": {
+    "ORBI": 1
+   },
+   "numberRanges": [
+    [
+     223,
+     226,
+     1
+    ]
+   ],
+   "suffixShare": 0
+  },
+  {
+   "icao": "RJA",
+   "telephony": "Jordanian",
+   "types": [
+    "A320",
+    "A321"
+   ],
+   "weight": 1,
+   "routes": {
+    "OJAI": 1
+   },
+   "numberRanges": [
+    [
+     165,
+     168,
+     1
+    ]
+   ],
+   "suffixShare": 0
+  },
+  {
+   "icao": "MSR",
+   "telephony": "Egyptair",
+   "types": [
+    "B738",
+    "B38M"
+   ],
+   "weight": 1,
+   "routes": {
+    "HECA": 1
+   },
+   "numberRanges": [
+    [
+     735,
+     738,
+     1
+    ]
+   ],
+   "suffixShare": 0
+  },
+  {
+   "icao": "RAM",
+   "telephony": "Royalair Maroc",
+   "types": [
+    "B738",
+    "B38M"
+   ],
+   "weight": 1,
+   "routes": {
+    "GMMN": 1
+   },
+   "numberRanges": [
+    [
+     264,
+     267,
+     1
+    ]
+   ],
+   "suffixShare": 0
+  },
+  {
+   "icao": "CSN",
+   "telephony": "China Southern",
+   "types": [
+    "A330",
+    "B789"
+   ],
+   "weight": 1,
+   "routes": {
+    "ZGGG": 1,
+    "ZWWW": 1
+   },
+   "numberRanges": [
+    [
+     6001,
+     6099,
+     1
+    ]
+   ],
+   "suffixShare": 0
+  },
+  {
+   "icao": "KAL",
+   "telephony": "Koreanair",
+   "types": [
+    "B77W",
+    "B789"
+   ],
+   "weight": 1,
+   "routes": {
+    "RKSI": 1
+   },
+   "numberRanges": [
+    [
+     955,
+     956,
+     1
+    ]
+   ],
+   "suffixShare": 0
+  }
+ ],
+ "airports": [
+  {
+   "icao": "BIKF",
+   "iata": "KEF",
+   "city": "Reykjavík",
+   "lat": 63.985,
+   "lon": -22.6056
+  },
+  {
+   "icao": "CYYZ",
+   "iata": "YYZ",
+   "city": "Toronto",
+   "lat": 43.6759,
+   "lon": -79.6294
+  },
+  {
+   "icao": "DNMM",
+   "iata": "LOS",
+   "city": "Lagos",
+   "lat": 6.5774,
+   "lon": 3.3212
+  },
+  {
+   "icao": "EDDB",
+   "iata": "BER",
+   "city": "Berlin",
+   "lat": 52.3617,
+   "lon": 13.5023
+  },
+  {
+   "icao": "EDDF",
+   "iata": "FRA",
+   "city": "Frankfurt am Main",
+   "lat": 50.0267,
+   "lon": 8.5584
+  },
+  {
+   "icao": "EDDM",
+   "iata": "MUC",
+   "city": "Munich",
+   "lat": 48.3538,
+   "lon": 11.7861
+  },
+  {
+   "icao": "EGLL",
+   "iata": "LHR",
+   "city": "London",
+   "lat": 51.4707,
+   "lon": -0.4599
+  },
+  {
+   "icao": "EHAM",
+   "iata": "AMS",
+   "city": "Amsterdam",
+   "lat": 52.3086,
+   "lon": 4.7639
+  },
+  {
+   "icao": "EKCH",
+   "iata": "CPH",
+   "city": "Copenhagen",
+   "lat": 55.6179,
+   "lon": 12.656
+  },
+  {
+   "icao": "ENGM",
+   "iata": "OSL",
+   "city": "Oslo (Gardermoen)",
+   "lat": 60.1939,
+   "lon": 11.1004
+  },
+  {
+   "icao": "EPWA",
+   "iata": "WAW",
+   "city": "Warsaw",
+   "lat": 52.1657,
+   "lon": 20.9671
+  },
+  {
+   "icao": "ESSA",
+   "iata": "ARN",
+   "city": "Stockholm",
+   "lat": 59.6485,
+   "lon": 17.9288
+  },
+  {
+   "icao": "FAOR",
+   "iata": "JNB",
+   "city": "Johannesburg",
+   "lat": -26.1401,
+   "lon": 28.2468
+  },
+  {
+   "icao": "GMMN",
+   "iata": "CMN",
+   "city": "Casablanca",
+   "lat": 33.3675,
+   "lon": -7.59
+  },
+  {
+   "icao": "HAAB",
+   "iata": "ADD",
+   "city": "Addis Ababa",
+   "lat": 8.9779,
+   "lon": 38.7993
+  },
+  {
+   "icao": "HECA",
+   "iata": "CAI",
+   "city": "Cairo",
+   "lat": 30.1115,
+   "lon": 31.3967
+  },
+  {
+   "icao": "HKJK",
+   "iata": "NBO",
+   "city": "Nairobi",
+   "lat": -1.3189,
+   "lon": 36.9282
+  },
+  {
+   "icao": "KJFK",
+   "iata": "JFK",
+   "city": "New York",
+   "lat": 40.6394,
+   "lon": -73.7793
+  },
+  {
+   "icao": "KLAX",
+   "iata": "LAX",
+   "city": "Los Angeles",
+   "lat": 33.9425,
+   "lon": -118.408
+  },
+  {
+   "icao": "KORD",
+   "iata": "ORD",
+   "city": "Chicago",
+   "lat": 41.9786,
+   "lon": -87.9048
+  },
+  {
+   "icao": "LBSF",
+   "iata": "SOF",
+   "city": "Sofia",
+   "lat": 42.6964,
+   "lon": 23.4177
+  },
+  {
+   "icao": "LEBL",
+   "iata": "BCN",
+   "city": "Barcelona",
+   "lat": 41.2971,
+   "lon": 2.0785
+  },
+  {
+   "icao": "LEMD",
+   "iata": "MAD",
+   "city": "Madrid",
+   "lat": 40.4934,
+   "lon": -3.5722
+  },
+  {
+   "icao": "LFPG",
+   "iata": "CDG",
+   "city": "Paris (Roissy-en-France, Val-d'Oise)",
+   "lat": 49.009,
+   "lon": 2.5541
+  },
+  {
+   "icao": "LIRF",
+   "iata": "FCO",
+   "city": "Rome",
+   "lat": 41.8045,
+   "lon": 12.252
+  },
+  {
+   "icao": "LLBG",
+   "iata": "TLV",
+   "city": "Tel Aviv",
+   "lat": 32.0114,
+   "lon": 34.8867
+  },
+  {
+   "icao": "LOWW",
+   "iata": "VIE",
+   "city": "Vienna",
+   "lat": 48.1103,
+   "lon": 16.5697
+  },
+  {
+   "icao": "LROP",
+   "iata": "OTP",
+   "city": "Otopeni",
+   "lat": 44.5718,
+   "lon": 26.1033
+  },
+  {
+   "icao": "LSZH",
+   "iata": "ZRH",
+   "city": "Zurich",
+   "lat": 47.4581,
+   "lon": 8.5481
+  },
+  {
+   "icao": "LTAC",
+   "iata": "ESB",
+   "city": "Ankara",
+   "lat": 40.1281,
+   "lon": 32.9951
+  },
+  {
+   "icao": "LTAI",
+   "iata": "AYT",
+   "city": "Antalya",
+   "lat": 36.8987,
+   "lon": 30.8005
+  },
+  {
+   "icao": "LTBJ",
+   "iata": "ADB",
+   "city": "Gaziemir",
+   "lat": 38.2924,
+   "lon": 27.157
+  },
+  {
+   "icao": "LTCG",
+   "iata": "TZX",
+   "city": "Trabzon",
+   "lat": 40.9951,
+   "lon": 39.7897
+  },
+  {
+   "icao": "LYBE",
+   "iata": "BEG",
+   "city": "Belgrade",
+   "lat": 44.8184,
+   "lon": 20.3091
+  },
+  {
+   "icao": "OEJN",
+   "iata": "JED",
+   "city": "Jeddah",
+   "lat": 21.6802,
+   "lon": 39.1574
+  },
+  {
+   "icao": "OERK",
+   "iata": "RUH",
+   "city": "Riyadh",
+   "lat": 24.9576,
+   "lon": 46.6988
+  },
+  {
+   "icao": "OIIE",
+   "iata": "IKA",
+   "city": "Tehran",
+   "lat": 35.4161,
+   "lon": 51.1522
+  },
+  {
+   "icao": "OJAI",
+   "iata": "AMM",
+   "city": "Amman",
+   "lat": 31.7226,
+   "lon": 35.9932
+  },
+  {
+   "icao": "OKKK",
+   "iata": "KWI",
+   "city": "Kuwait City",
+   "lat": 29.2245,
+   "lon": 47.9698
+  },
+  {
+   "icao": "OMAA",
+   "iata": "AUH",
+   "city": "Abu Dhabi",
+   "lat": 24.441,
+   "lon": 54.6492
+  },
+  {
+   "icao": "OMDB",
+   "iata": "DXB",
+   "city": "Dubai",
+   "lat": 25.2498,
+   "lon": 55.371
+  },
+  {
+   "icao": "ORBI",
+   "iata": "BGW",
+   "city": "Baghdad",
+   "lat": 33.2625,
+   "lon": 44.2346
+  },
+  {
+   "icao": "OTHH",
+   "iata": "DOH",
+   "city": "Doha",
+   "lat": 25.2731,
+   "lon": 51.6081
+  },
+  {
+   "icao": "RJTT",
+   "iata": "HND",
+   "city": "Tokyo",
+   "lat": 35.5497,
+   "lon": 139.787
+  },
+  {
+   "icao": "RKSI",
+   "iata": "ICN",
+   "city": "Seoul",
+   "lat": 37.4691,
+   "lon": 126.451
+  },
+  {
+   "icao": "SBGR",
+   "iata": "GRU",
+   "city": "São Paulo",
+   "lat": -23.4313,
+   "lon": -46.47
+  },
+  {
+   "icao": "UAAA",
+   "iata": "ALA",
+   "city": "Almaty",
+   "lat": 43.3543,
+   "lon": 77.0428
+  },
+  {
+   "icao": "UACC",
+   "iata": "NQZ",
+   "city": "Astana",
+   "lat": 51.027,
+   "lon": 71.4671
+  },
+  {
+   "icao": "UBBB",
+   "iata": "GYD",
+   "city": "Baku",
+   "lat": 40.4728,
+   "lon": 50.0509
+  },
+  {
+   "icao": "ULLI",
+   "iata": "LED",
+   "city": "St. Petersburg",
+   "lat": 59.8003,
+   "lon": 30.2625
+  },
+  {
+   "icao": "UUEE",
+   "iata": "SVO",
+   "city": "Moscow",
+   "lat": 55.9775,
+   "lon": 37.3867
+  },
+  {
+   "icao": "UZTT",
+   "iata": "TAS",
+   "city": "Tashkent",
+   "lat": 41.2579,
+   "lon": 69.2812
+  },
+  {
+   "icao": "VABB",
+   "iata": "BOM",
+   "city": "Mumbai",
+   "lat": 19.0887,
+   "lon": 72.8679
+  },
+  {
+   "icao": "VIDP",
+   "iata": "DEL",
+   "city": "New Delhi",
+   "lat": 28.5556,
+   "lon": 77.0952
+  },
+  {
+   "icao": "VTBS",
+   "iata": "BKK",
+   "city": "Bangkok",
+   "lat": 13.6811,
+   "lon": 100.747
+  },
+  {
+   "icao": "WSSS",
+   "iata": "SIN",
+   "city": "Singapore",
+   "lat": 1.3502,
+   "lon": 103.994
+  },
+  {
+   "icao": "ZBAA",
+   "iata": "PEK",
+   "city": "Beijing",
+   "lat": 40.0773,
+   "lon": 116.5967
+  },
+  {
+   "icao": "ZGGG",
+   "iata": "CAN",
+   "city": "Guangzhou (Huadu)",
+   "lat": 23.3924,
+   "lon": 113.299
+  },
+  {
+   "icao": "ZSPD",
+   "iata": "PVG",
+   "city": "Shanghai (Pudong)",
+   "lat": 31.1434,
+   "lon": 121.805
+  },
+  {
+   "icao": "ZWWW",
+   "iata": "URC",
+   "city": "Ürümqi",
+   "lat": 43.9136,
+   "lon": 87.4794
+  }
+ ],
+ "notes": {
+  "_note": "Procedures, runway, navaid and fix data: DHMI AIP Turkiye, AD 2 LTFM https://www.dhmi.gov.tr/AIPDocuments/LT_AD_2_LTFM_en.pdf and the charts in the same directory (LT_AD_2_LTFM_STAR_01..14, IAC_13..18, SID_01..06, each _en.pdf), downloaded 1 Jan 2027; newest amendment seen on them: AIRAC AMDT 13/26. Not for real navigation.",
+  "_runwayUseNote": "AD 2.22 and the ILS charts: simultaneous independent triple approaches on 16R + 17L + 18 or 34L + 35R + 36. Departures from 16L and 17R or 34R and 35L (half each; simulator choice, the AIP allows departures from all). The mirrored pairs match real use (16L/34R and 17R/35L). The north flow is treated as preferred (simulator choice, prevailing north-easterly wind). Runway 09/27 crosses and is drawn only. Departures that in reality also use 16R/34L, 17L/35R or 18/36 are not modelled.",
+  "_starNote": "RNAV (GNSS) STARs of charts STAR-1..14. Each STAR is flown to the runway of its point-merge initial approach fix: INSTA 16R, ULQAL 17L, GAZGE 18, IMREN 34L, NEWPE 35R, SADIK 36. The AIP names GAZGE and ULQAL for 17L and SADIK for 35R after radio failure; the split over 18 and 36 is a simulator choice (the ILS charts allow every IAF for every runway of the flow). STARs that start more than 98 NM out are cut to the first fix inside that. Level restrictions: lower limit; levels above 15000 ft and the level at the entry fix are left out, and a target never rises again along a STAR (where a later at-or-above level is higher, the earlier lower one is kept). Point-merge legs are flown to their end (no direct-to).",
+  "_sidNote": "RNAV (GNSS) SIDs for 16L (F and T), 17R (G and U), 34R (C) and 35L (D). The initial heading leg is dropped: each SID starts direct to its first waypoint. Only at-or-above levels are kept. SIDs of other runways, conventional SIDs and the duplicate letter variants to VICEN and RATVU are left out.",
+  "_approachNote": "ILS Z charts IAC-13..18, with all three published transitions per runway. The final starts closer than the published IF where that is more than 15 NM out (34L at ELNUG, 35R at FRUGO, 36 at KESKN, 17L at ELNIN; the published IF is then the end of the transition). Speeds 180 kt on final entry and some intermediate speeds are simulator choices. Missed approaches go straight to the published hold fix (intermediate turn points not modelled); hold inbound and turn direction were read from the chart drawings.",
+  "_trafficNote": "Airlines, routes, fleet and weights are an approximation of late-2026 traffic for the simulator, not a timetable. Aircraft types are limited to those the simulator has."
+ },
+ "ground": {
+  "airlineTerminals": {
+   "_default": "Terminal"
+  },
+  "standPattern": "^([A-G]\\d{1,2}|[1-3]\\d\\d)$",
+  "maxTerminalNm": 0.45,
+  "skipTerminals": "JETEX",
+  "note": "Stands: OpenStreetMap parking positions within 0.45 NM of the main terminal; remote and cargo stands left out, L/R sub-positions not used."
+ }
+}
