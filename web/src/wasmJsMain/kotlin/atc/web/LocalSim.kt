@@ -88,12 +88,20 @@ private data class SavedRun(
     val sessionId: String = "", val startedAt: Long = 0, val uploadedUntil: Double = -1.0,
 )
 
-/** Fetches the sim's data files (airspace, ground, coastline, NLU model, scenarios) before the sim is touched. */
+private suspend fun fetchData(client: HttpClient, path: String) {
+    DataFiles.texts[path] = client.get("${origin()}/data/$path").also { check(it.status == HttpStatusCode.OK) { "$path: ${it.status}" } }.bodyAsText()
+}
+
+/** Fetches the sim's data files (the list of airports, NLU model, scenarios) before the sim is touched; an airport's own come with [loadAirport]. */
 suspend fun loadDataFiles(client: HttpClient) = coroutineScope {
-    suspend fun get(path: String) { DataFiles.texts[path] = client.get("${origin()}/data/$path").also { check(it.status == HttpStatusCode.OK) { "$path: ${it.status}" } }.bodyAsText() }
-    listOf("airports/index.json", "nlu/vocab.json", "nlu/weights.json", "scenarios/index.json").map { async { get(it) } }.awaitAll()
-    Airspace.airports.flatMap { a -> listOf("airspace", "coastline", "ground").map { "airports/${a.icao}/$it.json" } }.map { async { get(it) } }.awaitAll()
-    json.decodeFromString<List<String>>(DataFiles.texts.getValue("scenarios/index.json")).map { async { get("scenarios/$it.json") } }.awaitAll()
+    listOf("airports/index.json", "nlu/vocab.json", "nlu/weights.json", "scenarios/index.json").map { async { fetchData(client, it) } }.awaitAll()
+    json.decodeFromString<List<String>>(DataFiles.texts.getValue("scenarios/index.json")).map { async { fetchData(client, "scenarios/$it.json") } }.awaitAll()
+}
+
+/** Fetches [icao]'s data files, once: needed before the sim can be at that airport. An unknown airport is left alone. */
+suspend fun loadAirport(client: HttpClient, icao: String) = coroutineScope {
+    if (Airspace.known(icao)) listOf("airspace", "coastline", "ground").map { "airports/$icao/$it.json" }.filter { it !in DataFiles.texts }
+        .map { async { fetchData(client, it) } }.awaitAll()
 }
 
 /**
@@ -123,13 +131,15 @@ class LocalSim(private val scope: CoroutineScope, private val client: HttpClient
     }
     private fun step(dt: Double) { core.step(dt); recorder?.afterStep() }
 
-    /** Shows another airport on the scope, for the next session (or the recording about to be played). */
+    /** Shows another airport (its data loaded: [loadAirport]) on the scope, for the next session (or the recording about to be played). */
     fun selectAirport(icao: String) { if (!restoring && ::core.isInitialized) core.selectAirport(icao) }
 
     suspend fun init(airport: String, onProgress: (String?) -> Unit) {
         installUploadQueue(uploadStatus)
         loadDataFiles(client)
-        core = GameCore(Airspace.load(airport.takeIf { Airspace.known(it) } ?: DEFAULT_AIRPORT), out = deliver, parse = { parseLine(it) }, live = { live.also { it.start(core.air.def.icao) } })
+        val at = airport.takeIf { Airspace.known(it) } ?: DEFAULT_AIRPORT
+        loadAirport(client, at)
+        core = GameCore(Airspace.load(at), out = deliver, parse = { parseLine(it) }, live = { live.also { it.start(core.air.def.icao) } })
         core.record = { e ->
             val last = log.lastOrNull()
             if (e is LogEntry.Ticks && last is LogEntry.Ticks && last.dt == e.dt) log[log.lastIndex] = last.copy(n = last.n + e.n) else log += e
@@ -172,6 +182,7 @@ class LocalSim(private val scope: CoroutineScope, private val client: HttpClient
         restoring = true
         val t0 = perfNow()
         try {
+            loadAirport(client, saved.spec.airport)
             core.replaying = true
             core.start(saved.spec)
             // the recording goes on: what was uploaded already is not recorded again

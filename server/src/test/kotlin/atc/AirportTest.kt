@@ -75,13 +75,13 @@ class AirportTest {
         for (s in sims) assertTrue(s.tailwindKt() <= 0.0, "from ${s.windFrom}")
     }
 
-    @Test fun changiArrivalsLandOffEveryStar() = landOffEveryStar(sin)
+    @Test fun arrivalsLandOffEveryStarAtEveryAirport() {
+        // Kuala Lumpur's STARs are flown by SimTest
+        val failed = Airspace.airports.filter { it.icao != DEFAULT_AIRPORT }.flatMap { notLandedOffEveryStar(Airspace.load(it.icao)) }
+        assertTrue(failed.isEmpty(), failed.joinToString("\n"))
+    }
 
-    @Test fun bangkokArrivalsLandOffEveryStar() = landOffEveryStar(bkk)
-
-    @Test fun hongKongArrivalsLandOffEveryStar() = landOffEveryStar(hkg)
-
-    private fun landOffEveryStar(ap: Airspace) {
+    private fun notLandedOffEveryStar(ap: Airspace): List<String> {
         val failed = mutableListOf<String>()
         for (other in listOf(false, true)) {
             val seed = (1..40).first { Sim(ap, Random(it), flowFromWind = true).otherFlow == other }
@@ -100,10 +100,10 @@ class AirportTest {
                     if (p.phase == Phase.ON_GLIDESLOPE) sim.apply(p, parseCommands("HO")!!)
                     if (sim.simTime.toInt() % 20 == 0 && Phase.GO_AROUND !in phases) trace += "%.1f/%.1f %.0fft %.0fkt %.0f %s".fmt(p.pos.x, p.pos.y, p.alt, p.ias, p.hdg, p.phase)
                 }
-                if (p.phase != Phase.LANDED || p.fsm.rwy?.id != st.runway || Phase.GO_AROUND in phases) failed += "$name ILS ${st.runway} $type: $phases ${p.fsm.goAroundReason}; ${trace.takeLast(30)}"
+                if (p.phase != Phase.LANDED || p.fsm.rwy?.id != st.runway || Phase.GO_AROUND in phases) failed += "${ap.def.icao} $name ILS ${st.runway} $type: $phases ${p.fsm.goAroundReason}; ${trace.takeLast(30)}"
             }
         }
-        assertTrue(failed.isEmpty(), failed.joinToString("\n"))
+        return failed
     }
 
     @Test fun bangkokRunwaysAndDirections() {
@@ -147,6 +147,15 @@ class AirportTest {
         val sim = Sim(sin, Random(1)).apply { pilotCalls = false; nextSpawn = 0.0 }
         val p = generateSequence { sim.spawn() }.first()
         assertTrue(sim.initialCall(p, "Alfa").startsWith("Singapore Approach, "))
+    }
+
+    @Test fun everyTowerCanBeNamed() {
+        for (a in Airspace.airports) {
+            val tower = Airspace.load(a.icao).def.towerCall
+            assertEquals(listOf<Cmd>(Cmd.Handoff), parsePhrase("contact $tower"), tower)
+        }
+        assertEquals(listOf<Cmd>(Cmd.Handoff), parsePhrase("contact tower"))
+        assertEquals(listOf<Cmd>(Cmd.Handoff), parsePhrase("contact Abu Dhabi tower"))
     }
 
     @Test fun everyRouteReachesTheAirport() {

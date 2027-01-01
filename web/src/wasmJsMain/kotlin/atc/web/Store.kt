@@ -86,7 +86,7 @@ class Store(private val scope: CoroutineScope) {
     fun openHistory(id: String) = scope.launch {
         busy = "Loading the recording…"
         val d = runCatching {
-            atc.HistoryJson.decodeFromString(atc.SessionDetailDto.serializer(), client.get("${pageOrigin()}/sessions/$id?sid=${browserSid()}").bodyAsText())
+            atc.HistoryJson.decodeFromString(atc.SessionDetailDto.serializer(), client.get("${pageOrigin()}/sessions/$id?sid=${browserSid()}").bodyAsText()).also { loadAirport(client, it.meta.airport) }
         }.getOrNull()
         busy = null
         if (d == null) { error = "could not load that session"; return@launch }
@@ -211,7 +211,20 @@ class Store(private val scope: CoroutineScope) {
 
     /** The airport chosen for the next session; remembered in localStorage. */
     var airport by mutableStateOf(storedAirport().ifEmpty { atc.DEFAULT_AIRPORT }); private set
-    fun chooseAirport(icao: String) { airport = icao; storeAirport(icao); summary = null; trails.clear(); local.selectAirport(icao) }
+    private var choosing: Job? = null
+    /** Fetches the airport's data, then shows it; until then the last one stays chosen. */
+    fun chooseAirport(icao: String) {
+        choosing?.cancel()
+        choosing = scope.launch {
+            try {
+                busy = "Loading $icao…"
+                loadAirport(client, icao)
+                // a session or a recording opened meanwhile keeps its airport
+                if (state.running || viewer != null) return@launch
+                airport = icao; storeAirport(icao); summary = null; trails.clear(); local.selectAirport(icao)
+            } catch (e: CancellationException) { throw e } catch (e: Throwable) { error = "could not load $icao: ${e.message}" } finally { if (choosing == coroutineContext[Job]) busy = null }
+        }
+    }
     /** Best scores are kept per airport; the default one keeps the keys it had before there was a choice. */
     fun bestKey(scenario: String) = (static?.airport ?: airport).let { if (it == atc.DEFAULT_AIRPORT) scenario else "$it-$scenario" }
 

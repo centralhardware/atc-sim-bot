@@ -202,7 +202,8 @@ private val PHRASE_RULES = listOf(
         Cmd.Ils(m.groupValues[1] + (m.groupValues[2].firstOrNull()?.uppercaseChar()?.toString() ?: ""))
     },
     PhraseRule(Regex("""go around""")) { Cmd.GoAround },
-    PhraseRule(Regex("""contact (?:(?:kuala lumpur|singapore|suvarnabhumi|hong kong) )?tower""")) { Cmd.Handoff },
+    // any airport's tower by name: "contact hong kong tower"
+    PhraseRule(Regex("""contact (?:[a-z]+ ){0,3}tower""")) { Cmd.Handoff },
     PhraseRule(Regex("""resume (?:the )?(?:star|own navigation)""")) { Cmd.ResumeStar },
     // a STAR by name, "kakak 3 juliett arrival" / "kakak 3j arrival": checked against the airspace's STARs when applied
     // or by its fix alone, "cleared pulip arrival", when that names one STAR (resolved when applied)

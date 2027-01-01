@@ -47,6 +47,7 @@ import kotlin.js.ExperimentalWasmJsInterop
 import kotlin.math.*
 import org.jetbrains.compose.resources.Font
 
+private const val AIRPORTS_PER_ROW = 3
 private val BG = Color(0xFF03100A)
 private val PANEL = Color(0xFF061810)
 private val DIM = Color(0xFF1D4A32)
@@ -317,13 +318,16 @@ private fun Picker(store: Store, modifier: Modifier) {
                 val airports = store.static?.airports.orEmpty()
                 if (airports.size > 1) {
                     Text("AIRPORT", color = DIM, fontSize = 11.sp)
-                    Row(Modifier.fillMaxWidth().border(1.dp, SEL, MaterialTheme.shapes.small)) {
-                        for (a in airports) {
-                            val on = store.airport == a.icao
-                            Box(Modifier.weight(1f).background(if (on) SEL else Color.Transparent).clickable { store.chooseAirport(a.icao) }.padding(vertical = 7.dp),
-                                contentAlignment = Alignment.Center) {
-                                Text("${a.iata} · ${a.city}", color = if (on) Color.Black else SEL, fontWeight = FontWeight.Medium)
+                    Column(Modifier.fillMaxWidth().border(1.dp, SEL, MaterialTheme.shapes.small)) {
+                        for (row in airports.chunked(AIRPORTS_PER_ROW)) Row(Modifier.fillMaxWidth()) {
+                            for (a in row) {
+                                val on = store.airport == a.icao
+                                Box(Modifier.weight(1f).background(if (on) SEL else Color.Transparent).clickable { store.chooseAirport(a.icao) }.padding(vertical = 7.dp),
+                                    contentAlignment = Alignment.Center) {
+                                    Text("${a.iata} · ${a.city}", color = if (on) Color.Black else SEL, fontWeight = FontWeight.Medium, fontSize = 11.sp, maxLines = 1)
+                                }
                             }
+                            repeat(AIRPORTS_PER_ROW - row.size) { Spacer(Modifier.weight(1f)) }
                         }
                     }
                 }
