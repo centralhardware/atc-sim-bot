@@ -191,7 +191,7 @@ object AirportTables {
  * db/clickhouse/data/ (a "# table" line, then that table's rows as JSONEachRow; the airports table last, so a
  * revision counts once everything else is in). To add or change an airport or a scenario: a new file and a class here.
  */
-val DATA_MIGRATIONS: List<RowsMigration> get() = listOf(V9__Airport_data(), V11__Scenario_data(), V12__Dubai(), V13__Belgrade())
+val DATA_MIGRATIONS: List<RowsMigration> get() = listOf(V9__Airport_data(), V11__Scenario_data(), V12__Dubai(), V13__Belgrade(), V14__Abu_Dhabi())
 
 /** A rows file by table, in file order. */
 fun migrationRows(file: String): Map<String, List<JsonObject>> {
@@ -231,6 +231,10 @@ class V12__Dubai : RowsMigration("V12__OMDB.rows")
 /** Belgrade (LYBE). */
 @Suppress("ClassName")
 class V13__Belgrade : RowsMigration("V13__LYBE.rows")
+
+/** Abu Dhabi (OMAA). */
+@Suppress("ClassName")
+class V14__Abu_Dhabi : RowsMigration("V14__OMAA.rows")
 
 /** The scenarios: id → JSON, in the order the client lists them. */
 object ScenarioRows {
